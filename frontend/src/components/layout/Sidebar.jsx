@@ -1,0 +1,397 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Home, Activity, Landmark, GitBranch, Share2, Sliders,
+  MapPin, Cpu, BookOpen, Info, ShieldCheck,
+  ChevronRight, Search, Command, X, PlayCircle, Menu, ArrowRight,
+  Flag
+} from 'lucide-react';
+
+export const PRIMARY_SECTIONS = [
+  { id: 'home', label: 'Executive Pulse', icon: Home, shortcut: 'H', desc: 'Landing dashboard & executive overview' },
+  { id: 'indicators', label: 'Economic Indicators', icon: Activity, shortcut: '1', desc: '16 core macroeconomic indicators' },
+  { id: 'markets', label: 'Financial Markets', icon: Landmark, shortcut: '2', desc: 'Equities, yields, currencies & commodities' },
+  { id: 'relationships', label: 'Economic X-Ray', icon: Share2, shortcut: '3', desc: 'Causal transmission channels & elasticities' },
+  { id: 'evidence', label: 'Evidence Room', icon: ShieldCheck, shortcut: '4', desc: 'Empirical claim verification & data pipeline' },
+  { id: 'forecasts', label: 'Forecasting Observatory', icon: GitBranch, shortcut: '5', desc: 'ML/DL nowcasts & uncertainty bands' },
+  { id: 'scenarios', label: 'Scenario Laboratory', icon: Sliders, shortcut: '6', desc: '"What-if?" policy stress testing lab' },
+  { id: 'regional', label: 'Regional Economic Atlas', icon: MapPin, shortcut: '7', desc: 'Geographic convergence & state dossiers' },
+  { id: 'explainable-ai', label: 'Explainable AI', icon: Cpu, shortcut: '8', desc: 'SHAP & LIME model attributions' },
+  { id: 'learn', label: 'Economic Storylines', icon: BookOpen, shortcut: '9', desc: 'Economic literacy & historic case studies' },
+  { id: 'about', label: 'Research Desk', icon: Info, shortcut: '0', desc: 'Mission, transparency charter & methodology' }
+];
+
+const COMMAND_ITEMS = [
+  { label: 'Executive Pulse — Landing Dashboard & Headline Metrics', tab: 'home', category: 'Executive', keywords: ['home', 'dashboard', 'overview', 'main', 'pulse'] },
+  { label: 'Economic Indicators — 16 Core Indicators with 3-Layer Dossiers', tab: 'indicators', category: 'Macro Output', keywords: ['indicators', 'gdp', 'inflation', 'cpi', 'wpi', 'iip', 'debt', 'deficit', 'forex'] },
+  { label: 'Financial Markets — Equities, Sovereign Yields, FX & Commodities', tab: 'markets', category: 'Markets', keywords: ['markets', 'nifty', 'sensex', 'bonds', 'yield', 'usdinr', 'gold', 'crude'] },
+  { label: 'Economic X-Ray — Causal Transmission Mechanisms & SVAR', tab: 'relationships', category: 'Transmission', keywords: ['relationships', 'explorer', 'transmission', 'causality', 'correlation', 'xray'] },
+  { label: 'Evidence Room — Empirical Fact-Checks & Data Pipeline Audit', tab: 'evidence', category: 'Evidence', keywords: ['evidence', 'claims', 'fact check', 'transparency', 'pipeline', 'audit'] },
+  { label: 'Forecasting Observatory — ML/DL Predictions & Fan Charts', tab: 'forecasts', category: 'Forecasting', keywords: ['forecast', 'predict', 'nowcast', 'uncertainty', 'fan chart', 'xgboost', 'lstm', 'observatory'] },
+  { label: 'Scenario Laboratory — "What-If" Counterfactual Policy Simulator', tab: 'scenarios', category: 'Simulation', keywords: ['scenarios', 'simulator', 'what if', 'policy', 'stress test', 'sliders', 'laboratory'] },
+  { label: 'Regional Economic Atlas — 37 States & UTs Vector Choropleth', tab: 'regional', category: 'Geographic', keywords: ['regional', 'state', 'india', 'map', 'heatmap', 'district', 'atlas', 'maharashtra', 'karnataka'] },
+  { label: 'Explainable AI — SHAP Waterfall & LIME Surrogates', tab: 'explainable-ai', category: 'Interpretability', keywords: ['ai', 'explainable', 'xai', 'shap', 'lime', 'feature importance', 'waterfall'] },
+  { label: 'Economic Storylines — Literacy Curriculum & Historic Cases', tab: 'learn', category: 'Literacy', keywords: ['learn', 'literacy', 'concepts', 'storylines', 'repo rate', 'cpi wpi', 'case studies', 'quiz'] },
+  { label: 'Research Desk — Institutional Charter & Data Provenance', tab: 'about', category: 'Governance', keywords: ['about', 'mission', 'methodology', 'data sources', 'team', 'transparency', 'research desk'] },
+  // Common Concepts
+  { label: 'Concept: What is the Policy Repo Rate?', tab: 'learn', category: 'Concepts', keywords: ['repo rate', 'interest rate', 'rbi', 'monetary'] },
+  { label: 'Concept: CPI vs. WPI Inflation', tab: 'learn', category: 'Concepts', keywords: ['cpi', 'wpi', 'inflation difference'] },
+  { label: 'Concept: Real GDP vs. Nominal GDP', tab: 'learn', category: 'Concepts', keywords: ['real gdp', 'nominal', 'price illusion'] }
+];
+
+export function CommandPalette({ onClose, onNavigate }) {
+  const [query, setQuery] = useState('');
+  const inputRef = React.useRef(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  const filtered = query.length > 0
+    ? COMMAND_ITEMS.filter(item =>
+        item.label.toLowerCase().includes(query.toLowerCase()) ||
+        item.keywords.some(k => k.includes(query.toLowerCase()))
+      )
+    : COMMAND_ITEMS.slice(0, 8);
+
+  return (
+    <div className="command-palette-backdrop flex items-start justify-center pt-[15vh]" onClick={onClose}>
+      <div className="command-palette w-full" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center px-4 py-3.5 border-b border-soft-olive bg-warm-white">
+          <Search className="w-4 h-4 text-muted-grey shrink-0 mr-3" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="Search indicators, routes, economic concepts (Ctrl+K)..."
+            className="flex-1 text-xs sm:text-sm text-charcoal placeholder-muted-grey outline-none bg-transparent font-sans"
+            aria-label="Command palette search"
+          />
+          <kbd className="text-[10px] font-mono text-muted-grey border border-soft-olive px-2 py-0.5 rounded bg-white">ESC</kbd>
+        </div>
+
+        <div className="max-h-80 overflow-y-auto custom-scrollbar py-2 bg-white">
+          {filtered.length === 0 && (
+            <div className="px-4 py-8 text-center text-muted-grey text-xs">No matching sections or concepts found</div>
+          )}
+          {filtered.map((item, idx) => (
+            <button
+              key={idx}
+              onClick={() => { onNavigate(item.tab); onClose(); }}
+              className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-light-olive transition text-left group"
+            >
+              <div>
+                <div className="text-xs sm:text-sm text-charcoal font-medium group-hover:text-deep-olive">{item.label}</div>
+                <div className="text-[10px] text-muted-grey font-mono mt-0.5">{item.category}</div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-grey/60 group-hover:text-olive-700 shrink-0 transition-transform group-hover:translate-x-0.5" />
+            </button>
+          ))}
+        </div>
+
+        <div className="border-t border-soft-olive px-4 py-2.5 flex items-center justify-between text-[11px] text-muted-grey font-mono bg-pale-olive">
+          <span>↑↓ navigate &nbsp; ↵ select &nbsp; ESC close</span>
+          <span>Press Ctrl+K anytime</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Sidebar({
+  currentTab,
+  setCurrentTab,
+  evidenceMode,
+  setEvidenceMode,
+  onStartDemoTour,
+  demoTourActive,
+  onReplayIntro
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+
+  // Keyboard shortcut: Ctrl+K and 1-0 for tabs
+  useEffect(() => {
+    const handleKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setCommandOpen(prev => !prev);
+      }
+      if (e.key === 'Escape') {
+        setCommandOpen(false);
+        setMobileDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
+
+  return (
+    <>
+      {commandOpen && (
+        <CommandPalette
+          onClose={() => setCommandOpen(false)}
+          onNavigate={setCurrentTab}
+        />
+      )}
+
+      {/* ── TOP HEADER BAR (Frosted Glass) ── */}
+      <header className="fixed top-0 left-0 right-0 z-40 glass-header border-b border-soft-olive">
+        <div className="h-[2px] olive-accent-bar" />
+
+        <div className="flex items-center justify-between px-4 sm:px-6 py-2.5" style={{ minHeight: '58px' }}>
+          {/* Logo & Platform Tagline */}
+          <div className="flex items-center space-x-3.5">
+            <button
+              onClick={() => {
+                if (window.innerWidth < 768) {
+                  setMobileDrawerOpen(prev => !prev);
+                } else {
+                  setExpanded(prev => !prev);
+                }
+              }}
+              className="p-1.5 rounded-lg text-charcoal hover:bg-light-olive hover:text-deep-olive transition active:scale-95"
+              aria-label="Toggle navigation rail"
+            >
+              <Menu className="w-5 h-5 text-deep-olive" />
+            </button>
+
+            <div className="flex items-center space-x-2.5 cursor-pointer" onClick={() => setCurrentTab('home')}>
+              {/* Refined economic pulse logo mark */}
+              <div className="w-8 h-8 rounded-lg bg-sidebar-olive flex items-center justify-center shrink-0 shadow-xs">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="text-white">
+                  <path
+                    d="M3 13H7L10 6L14 18L17 11H21"
+                    stroke="#E1E5D8"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span
+                    className="text-base font-bold tracking-wider uppercase leading-none font-serif text-deep-olive"
+                    style={{ letterSpacing: '0.06em' }}
+                  >
+                    ECONOMIC PULSE
+                  </span>
+                  <span className="hidden lg:inline-block px-2 py-0.5 text-[10px] font-mono uppercase font-bold rounded bg-pale-olive text-olive-800 border border-soft-olive">
+                    Intelligence Layer
+                  </span>
+                </div>
+                <div className="text-[11px] text-muted-grey mt-0.5 hidden sm:block italic font-serif">
+                  Understand the Economy. Question the Claims. Explore the Trade-offs.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Header Action Controls */}
+          <div className="flex items-center gap-2.5">
+            {/* Search Pill */}
+            <button
+              onClick={() => setCommandOpen(true)}
+              className="hidden md:flex items-center space-x-2 bg-white border border-soft-olive hover:border-olive-400 rounded-lg px-3 py-1.5 text-xs text-muted-grey hover:text-charcoal transition shadow-2xs"
+            >
+              <Search className="w-3.5 h-3.5 text-olive-700" />
+              <span>Search indicators…</span>
+              <kbd className="ml-2 text-[10px] font-mono text-muted-grey border border-soft-olive bg-warm-white px-1.5 py-0.5 rounded">
+                Ctrl K
+              </kbd>
+            </button>
+
+            {/* Evidence Mode Switcher */}
+            <div className="evidence-toggle hidden sm:flex">
+              <button
+                onClick={() => setEvidenceMode(false)}
+                className={!evidenceMode ? 'active' : ''}
+              >
+                Standard
+              </button>
+              <button
+                onClick={() => setEvidenceMode(true)}
+                className={evidenceMode ? 'active' : ''}
+              >
+                Evidence
+              </button>
+            </div>
+
+            {/* Benchmark Live Pulse */}
+            <div className="hidden sm:flex items-center space-x-2 px-3 py-1 rounded-full border border-soft-olive bg-white text-[11px] font-mono text-charcoal shadow-2xs">
+              <span className="live-pulse" />
+              <span>Sept 2026 Benchmark</span>
+            </div>
+
+            {/* Guided Tour Trigger */}
+            {onStartDemoTour && (
+              <button
+                onClick={onStartDemoTour}
+                className={`hidden sm:flex items-center space-x-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition shadow-xs ${
+                  demoTourActive
+                    ? 'bg-olive-600 text-white ring-2 ring-olive-400/30'
+                    : 'bg-sidebar-olive text-white hover:bg-olive-800'
+                }`}
+              >
+                <PlayCircle className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Tour</span>
+              </button>
+            )}
+
+            {/* National Flag Ceremony / Opening Animation Trigger */}
+            {onReplayIntro && (
+              <button
+                onClick={onReplayIntro}
+                className="flex items-center space-x-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-warm-white hover:bg-pale-olive text-deep-olive border border-soft-olive transition shadow-2xs active:scale-95"
+                title="Watch Indian National Flag Opening Sequence"
+              >
+                <Flag className="w-3.5 h-3.5 text-amber-600" />
+                <span className="hidden lg:inline">Flag Intro</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ── LEFT SIDEBAR RAIL (Desktop) ── */}
+      <aside
+        className={`sidebar-nav ${expanded ? 'expanded' : ''} fixed top-[58px] left-0 bottom-0 z-30 flex-col bg-sidebar-olive border-r border-[#343D27] hidden md:flex transition-all duration-300 shadow-md`}
+        aria-label="Main platform navigation"
+      >
+        {expanded && (
+          <div className="px-4 py-3 border-b border-[#4A5739] bg-[#38432B]/70">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-[#BAC4AB] font-semibold">
+              10 PRIMARY MODULES
+            </div>
+            <div className="text-xs text-[#E1E5D8]/80 font-serif italic mt-0.5 line-clamp-1">
+              Evidence-based macro platform
+            </div>
+          </div>
+        )}
+
+        <nav className="flex-1 overflow-y-auto custom-scrollbar-dark py-3 px-2 space-y-1">
+          {PRIMARY_SECTIONS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = currentTab === tab.id;
+
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setCurrentTab(tab.id)}
+                title={!expanded ? tab.label : undefined}
+                className={`w-full flex items-center rounded-xl px-2.5 py-2.5 transition-all text-left relative group ${
+                  isActive
+                    ? 'bg-[#51603F] text-white shadow-xs font-semibold'
+                    : 'text-[#BAC4AB] hover:text-white hover:bg-[#485538]'
+                }`}
+              >
+                {isActive && (
+                  <div className="absolute left-0 top-2 bottom-2 w-1 bg-[#CBD3BD] rounded-r-full" />
+                )}
+
+                <div
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
+                    isActive ? 'bg-[#3F4A30] text-[#E1E5D8]' : 'group-hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                </div>
+
+                {expanded && (
+                  <div className="ml-3 flex-1 min-w-0 flex items-center justify-between">
+                    <span className="text-xs tracking-tight truncate leading-tight">
+                      {tab.label}
+                    </span>
+                    <span className="text-[10px] font-mono text-[#BAC4AB]/70 ml-2 px-1 rounded bg-[#353F28]/60">
+                      {tab.shortcut}
+                    </span>
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Sidebar Footer Quick Nav */}
+        <div className="border-t border-[#4A5739] py-3 px-2 space-y-1 bg-[#37422A]/50">
+          <button
+            onClick={() => setCommandOpen(true)}
+            title="Quick Navigation (Ctrl+K)"
+            className="w-full flex items-center px-2.5 py-2 rounded-xl text-[#BAC4AB] hover:text-white hover:bg-[#485538] transition"
+          >
+            <div className="w-8 h-8 flex items-center justify-center shrink-0">
+              <Command className="w-4 h-4" />
+            </div>
+            {expanded && (
+              <div className="ml-3 flex items-center justify-between flex-1">
+                <span className="text-xs font-medium">Quick Nav</span>
+                <kbd className="text-[9px] font-mono text-[#BAC4AB] border border-[#546340] px-1.5 py-0.5 rounded bg-[#353F28]">
+                  Ctrl K
+                </kbd>
+              </div>
+            )}
+          </button>
+        </div>
+      </aside>
+
+      {/* ── MOBILE DRAWER OVERLAY ── */}
+      {mobileDrawerOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex"
+          onClick={() => setMobileDrawerOpen(false)}
+        >
+          <div
+            className="w-[280px] bg-sidebar-olive text-white h-full flex flex-col p-4 shadow-2xl space-y-4"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[#4A5739]">
+              <div className="flex items-center space-x-2">
+                <div className="w-7 h-7 rounded bg-olive-700 flex items-center justify-center">
+                  <Activity className="w-4 h-4 text-white" />
+                </div>
+                <span className="font-serif font-bold text-sm">ECONOMIC PULSE</span>
+              </div>
+              <button
+                onClick={() => setMobileDrawerOpen(false)}
+                className="p-1 text-white/80 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto space-y-1">
+              {PRIMARY_SECTIONS.map(tab => {
+                const Icon = tab.icon;
+                const isActive = currentTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => { setCurrentTab(tab.id); setMobileDrawerOpen(false); }}
+                    className={`w-full flex items-center px-3 py-2.5 rounded-xl text-xs transition ${
+                      isActive ? 'bg-[#51603F] text-white font-bold' : 'text-[#BAC4AB] hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 mr-3" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {onReplayIntro && (
+              <button
+                onClick={() => { onReplayIntro(); setMobileDrawerOpen(false); }}
+                className="w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-[#E1E5D8] text-xs font-semibold border border-[#4A5739] transition"
+              >
+                <Flag className="w-3.5 h-3.5 text-amber-500" />
+                <span>Flag Ceremony Intro</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

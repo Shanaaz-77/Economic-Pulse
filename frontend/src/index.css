@@ -1,0 +1,429 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Primary White + Olive Green Colour Palette */
+    --warm-white: #FAFAF7;         /* Main application background */
+    --sidebar-olive: #3F4A30;      /* Primary sidebar background */
+    --olive-primary: #687747;      /* Primary brand colour */
+    --deep-olive: #414B32;         /* Dark olive headings */
+    --card-white: #FFFFFF;         /* Primary cards */
+    --pale-olive: #F2F4EC;         /* Secondary surfaces */
+    --soft-olive: #E1E5D8;         /* Borders and dividers */
+    --charcoal: #292D27;           /* Primary text */
+    --muted-grey: #74786E;         /* Secondary text */
+    --hover-olive: #E9EDDF;        /* Hover background */
+    --focus-olive: #687747;        /* Focus and selection */
+    
+    /* Supporting Accent Palette */
+    --olive-light: #7D8D5C;
+    --olive-darker: #28301E;
+    --accent-blue: #4A6B82;
+    --accent-amber: #C87D32;
+    --accent-neutral: #8C9283;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    background-color: var(--warm-white);
+    color: var(--charcoal);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-serif-heading {
+    font-family: 'Newsreader', Georgia, serif;
+    color: var(--deep-olive);
+  }
+
+  .font-display {
+    font-family: 'Manrope', 'Inter', sans-serif;
+  }
+
+  code, .font-mono, kbd {
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+  }
+}
+
+/* ============================================
+   WHITE + OLIVE GREEN ACCENT UTILITIES
+   ============================================ */
+.bg-warm-white { background-color: var(--warm-white); }
+.bg-pale-olive { background-color: var(--pale-olive); }
+.bg-sidebar-olive { background-color: var(--sidebar-olive); }
+.bg-olive-primary { background-color: var(--olive-primary); }
+.bg-deep-olive { background-color: var(--deep-olive); }
+.text-charcoal { color: var(--charcoal); }
+.text-muted-grey { color: var(--muted-grey); }
+.text-deep-olive { color: var(--deep-olive); }
+.text-olive-primary { color: var(--olive-primary); }
+.border-soft-olive { border-color: var(--soft-olive); }
+
+/* Editorial Accent Line */
+.olive-accent-bar {
+  background: linear-gradient(90deg, #687747 0%, #414B32 50%, #9EAE82 100%);
+}
+
+/* ============================================
+   CUSTOM SCROLLBAR (OLIVE + WARM WHITE)
+   ============================================ */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: var(--pale-olive);
+  border-radius: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #CBD3BD;
+  border-radius: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #9EAE82;
+}
+
+/* Dark scrollbar for deep olive sidebar */
+.custom-scrollbar-dark::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.custom-scrollbar-dark::-webkit-scrollbar-track {
+  background: #364028;
+  border-radius: 6px;
+}
+.custom-scrollbar-dark::-webkit-scrollbar-thumb {
+  background: #546340;
+  border-radius: 6px;
+}
+.custom-scrollbar-dark::-webkit-scrollbar-thumb:hover {
+  background: #687747;
+}
+
+/* ============================================
+   SIDEBAR NAVIGATION
+   ============================================ */
+.sidebar-nav {
+  width: 72px;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  will-change: width;
+}
+.sidebar-nav.expanded {
+  width: 260px;
+}
+
+/* ============================================
+   PREMIUM CARDS
+   ============================================ */
+.card-premium {
+  border: 1px solid var(--soft-olive);
+  border-radius: 14px;
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(41, 45, 39, 0.04), 0 4px 16px rgba(41, 45, 39, 0.02);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+.card-premium:hover {
+  border-color: #CBD3BD;
+  box-shadow: 0 6px 20px rgba(63, 74, 48, 0.08);
+  transform: translateY(-2px);
+}
+
+.pulse-card {
+  background-color: #FFFFFF;
+  border: 1px solid var(--soft-olive);
+  border-radius: 14px;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+              border-color 0.25s ease;
+}
+.pulse-card:hover {
+  transform: translateY(-3px);
+  border-color: #BAC4AB;
+  box-shadow: 0 10px 28px -6px rgba(63, 74, 48, 0.1);
+}
+
+/* ============================================
+   LIVE INDICATORS (OLIVE GREEN)
+   ============================================ */
+.live-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--olive-primary);
+  box-shadow: 0 0 0 0 rgba(104, 119, 71, 0.5);
+  animation: olive-pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  display: inline-block;
+}
+
+@keyframes olive-pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(104, 119, 71, 0.6); }
+  70% { box-shadow: 0 0 0 7px rgba(104, 119, 71, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(104, 119, 71, 0); }
+}
+
+/* ============================================
+   NUMBER COUNT-UP ANIMATION
+   ============================================ */
+.count-up {
+  animation: countUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================
+   LOADING SKELETON
+   ============================================ */
+.skeleton {
+  background: linear-gradient(90deg, #F2F4EC 25%, #E9EDDF 50%, #F2F4EC 75%);
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+@keyframes skeleton-loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ============================================
+   COMMAND PALETTE
+   ============================================ */
+.command-palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(41, 45, 39, 0.5);
+  backdrop-filter: blur(8px);
+}
+
+.command-palette {
+  background: #FFFFFF;
+  border: 1px solid var(--soft-olive);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px -12px rgba(63, 74, 48, 0.25), 0 0 0 1px rgba(63, 74, 48, 0.05);
+  max-width: 620px;
+  width: 92%;
+  overflow: hidden;
+}
+
+/* ============================================
+   PAGE TRANSITIONS
+   ============================================ */
+.page-enter {
+  animation: pageEnter 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============================================
+   ECONOMIC SYSTEM GRAPH (WHITE + OLIVE)
+   ============================================ */
+.economy-node {
+  cursor: pointer;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+.economy-node:hover {
+  transform: scale(1.05);
+  filter: drop-shadow(0 4px 10px rgba(63, 74, 48, 0.2));
+}
+.economy-node.dimmed {
+  opacity: 0.25;
+}
+.economy-node.active {
+  filter: drop-shadow(0 0 12px rgba(104, 119, 71, 0.5));
+}
+
+.economy-edge {
+  transition: opacity 0.3s ease, stroke-width 0.3s ease;
+}
+.economy-edge.active-edge {
+  stroke-dasharray: 6 3;
+  animation: edgeFlow 1.5s linear infinite;
+}
+
+@keyframes edgeFlow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -18; }
+}
+
+/* ============================================
+   DATA QUALITY BADGES
+   ============================================ */
+.badge-high { 
+  background: #E8F0DC; 
+  color: #384E20; 
+  border: 1px solid rgba(104, 119, 71, 0.3); 
+}
+.badge-medium { 
+  background: #FAF3E6; 
+  color: #8C531B; 
+  border: 1px solid rgba(200, 125, 50, 0.3); 
+}
+.badge-limited { 
+  background: #FDF0ED; 
+  color: #933833; 
+  border: 1px solid rgba(184, 84, 80, 0.25); 
+}
+.badge-olive {
+  background: var(--pale-olive);
+  color: var(--deep-olive);
+  border: 1px solid var(--soft-olive);
+}
+
+/* ============================================
+   EVIDENCE MODE TOGGLE
+   ============================================ */
+.evidence-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: var(--pale-olive);
+  border-radius: 20px;
+  padding: 3px;
+  border: 1px solid var(--soft-olive);
+  gap: 2px;
+}
+.evidence-toggle button {
+  padding: 4px 12px;
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-grey);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.evidence-toggle button.active {
+  background: var(--sidebar-olive);
+  color: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(63, 74, 48, 0.2);
+}
+
+/* ============================================
+   FOCUS / ACCESSIBILITY STATES
+   ============================================ */
+:focus-visible {
+  outline: 2px solid var(--olive-primary);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--olive-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ============================================
+   REDUCED MOTION
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================
+   GLASSMORPHISM & BLURS
+   ============================================ */
+.glass-header {
+  background: rgba(250, 250, 247, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* ============================================
+   SECTION LABELS
+   ============================================ */
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ============================================
+   DEMO DATA BANNER (SUBTLE OLIVE & WARM ACCENT)
+   ============================================ */
+.demo-banner {
+  background: #F8F9F3;
+  border: 1px solid var(--soft-olive);
+  border-left: 4px solid var(--accent-amber);
+}
+
+/* ============================================
+   CHART TOOLTIP STYLES (PURE WHITE + OLIVE BORDER)
+   ============================================ */
+.recharts-tooltip-wrapper {
+  filter: drop-shadow(0 8px 24px rgba(63, 74, 48, 0.12));
+}
+
+/* ============================================
+   CHART & GRAPH RESPONSIVENESS & CONTAINMENT
+   ============================================ */
+.recharts-responsive-container {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+.recharts-wrapper {
+  max-width: 100% !important;
+}
+
+.recharts-surface {
+  max-width: 100%;
+}
+
+/* Ensure chart containers adapt smoothly and never clip unexpectedly */
+.chart-container-fluid {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ============================================
+   CINEMATIC INTRO OVERLAY
+   ============================================ */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background-color: #0C0F08;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+}
