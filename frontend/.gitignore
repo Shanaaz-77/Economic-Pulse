@@ -1,4 +1,24 @@
-﻿node_modules/
-dist/
+﻿# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment secrets
 .env
-.env.local
+.env.*
+
+# Node
+node_modules/
+
+# Build
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
