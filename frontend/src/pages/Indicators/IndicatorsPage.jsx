@@ -559,13 +559,13 @@ export default function IndicatorsPage({ evidenceMode = false }) {
               {/* Part 8: Analytical Limitations & Epistemic Boundaries */}
               {dossier.limitations?.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-mono uppercase font-bold text-[#8C6D23] tracking-wider flex items-center space-x-1.5">
-                    <ShieldAlert className="w-3.5 h-3.5 text-[#8C6D23]" />
+                  <span className="text-[10px] font-mono uppercase font-bold text-callout-amber-text tracking-wider flex items-center space-x-1.5">
+                    <ShieldAlert className="w-3.5 h-3.5 text-callout-amber-text" />
                     <span>8. STATISTICAL LIMITATIONS & MEASUREMENT CAVEATS</span>
                   </span>
                   <div className="space-y-2">
                     {dossier.limitations.map((lim, idx) => (
-                      <div key={idx} className="bg-white p-3.5 rounded-xl border border-[#E8DCC0] text-xs font-sans">
+                      <div key={idx} className="bg-card p-3.5 rounded-xl border border-callout-amber-border text-xs font-sans">
                         <h5 className="font-bold font-serif text-charcoal">{lim.caveat}</h5>
                         <p className="text-muted-grey mt-1 text-[11px] leading-relaxed">{lim.explanation}</p>
                       </div>

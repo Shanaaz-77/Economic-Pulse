@@ -13,9 +13,12 @@ export default function IndicatorCard({
   const isDown = indicator.direction === 'down';
   const isNeutral = indicator.direction === 'neutral';
 
-  const directionColor = isUp ? 'text-olive-700 bg-olive-50 border-olive-200' :
-                         isDown ? 'text-olive-800 bg-pale-olive border-soft-olive' :
-                         'text-muted-grey bg-pale-olive border-soft-olive';
+  // Light: olive-tinted chips. Dark: chip-positive / chip-negative / chip-neutral class flips via CSS.
+  const directionClass = isUp
+    ? 'chip-positive text-olive-700 bg-olive-50 border-olive-200'
+    : isDown
+    ? 'chip-negative text-olive-800 bg-pale-olive border-soft-olive'
+    : 'chip-neutral text-muted-grey bg-pale-olive border-soft-olive';
 
   return (
     <div
@@ -32,10 +35,12 @@ export default function IndicatorCard({
       {/* Top Header Row */}
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700 bg-pale-olive px-2 py-0.5 rounded border border-soft-olive">
+          {/* Category chip */}
+          <span className="chip-category text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700 bg-pale-olive px-2 py-0.5 rounded border border-soft-olive">
             {indicator.category || 'Macro Metric'}
           </span>
-          <span className="text-[10px] font-mono text-muted-grey">
+          {/* Frequency label */}
+          <span className="chip-category text-[10px] font-mono text-muted-grey">
             {indicator.frequency}
           </span>
         </div>
@@ -55,7 +60,7 @@ export default function IndicatorCard({
             {indicator.displayValue || indicator.current}
           </div>
           <div className="flex items-center space-x-1.5 mt-1 text-xs font-mono">
-            <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border ${directionColor}`}>
+            <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border ${directionClass}`}>
               {isUp && <TrendingUp className="w-3 h-3 mr-1 inline" />}
               {isDown && <TrendingDown className="w-3 h-3 mr-1 inline" />}
               {isNeutral && <Minus className="w-3 h-3 mr-1 inline" />}
@@ -85,7 +90,7 @@ export default function IndicatorCard({
         </span>
       </div>
 
-      {/* Evidence Mode Panel (Reveals official methodology & confidence) */}
+      {/* Evidence Mode Panel */}
       {evidenceMode && (
         <div className="mt-3 pt-2.5 border-t border-dashed border-olive-300 text-[10px] font-mono text-charcoal bg-pale-olive/70 p-2.5 rounded-lg space-y-1 animate-fadeIn">
           <div className="flex items-center justify-between text-olive-800 font-bold">

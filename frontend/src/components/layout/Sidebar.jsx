@@ -3,7 +3,7 @@ import {
   Home, Activity, Landmark, GitBranch, Share2, Sliders,
   MapPin, Cpu, BookOpen, Info, ShieldCheck,
   ChevronRight, Search, Command, X, PlayCircle, Menu, ArrowRight,
-  Flag
+  Flag, Sun, Moon
 } from 'lucide-react';
 
 export const PRIMARY_SECTIONS = [
@@ -104,9 +104,16 @@ export default function Sidebar({
   setEvidenceMode,
   onStartDemoTour,
   demoTourActive,
-  onReplayIntro
+  onReplayIntro,
+  expanded: parentExpanded,
+  setExpanded: parentSetExpanded,
+  theme = 'light',
+  toggleTheme
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [internalExpanded, setInternalExpanded] = useState(false);
+  const expanded = parentExpanded !== undefined ? parentExpanded : internalExpanded;
+  const setExpanded = parentSetExpanded !== undefined ? parentSetExpanded : setInternalExpanded;
+
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
 
@@ -136,12 +143,12 @@ export default function Sidebar({
       )}
 
       {/* ── TOP HEADER BAR (Frosted Glass) ── */}
-      <header className="fixed top-0 left-0 right-0 z-40 glass-header border-b border-soft-olive">
+      <header className="fixed top-0 left-0 right-0 z-40 glass-header border-b border-soft-olive dark:border-[#2E3A27] transition-colors duration-200">
         <div className="h-[2px] olive-accent-bar" />
 
-        <div className="flex items-center justify-between px-4 sm:px-6 py-2.5" style={{ minHeight: '58px' }}>
+        <div className="flex items-center justify-between px-3 sm:px-6 h-[58px]" style={{ minHeight: '58px' }}>
           {/* Logo & Platform Tagline */}
-          <div className="flex items-center space-x-3.5">
+          <div className="flex items-center space-x-2.5 sm:space-x-3.5 min-w-0">
             <button
               onClick={() => {
                 if (window.innerWidth < 768) {
@@ -150,13 +157,13 @@ export default function Sidebar({
                   setExpanded(prev => !prev);
                 }
               }}
-              className="p-1.5 rounded-lg text-charcoal hover:bg-light-olive hover:text-deep-olive transition active:scale-95"
+              className="p-1.5 rounded-lg text-charcoal hover:bg-light-olive hover:text-deep-olive dark:hover:bg-[#263220] transition active:scale-95 shrink-0"
               aria-label="Toggle navigation rail"
             >
               <Menu className="w-5 h-5 text-deep-olive" />
             </button>
 
-            <div className="flex items-center space-x-2.5 cursor-pointer" onClick={() => setCurrentTab('home')}>
+            <div className="flex items-center space-x-2.5 cursor-pointer min-w-0" onClick={() => setCurrentTab('home')}>
               {/* Refined economic pulse logo mark */}
               <div className="w-8 h-8 rounded-lg bg-sidebar-olive flex items-center justify-center shrink-0 shadow-xs">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="text-white">
@@ -170,19 +177,19 @@ export default function Sidebar({
                 </svg>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center space-x-2">
                   <span
-                    className="text-base font-bold tracking-wider uppercase leading-none font-serif text-deep-olive"
+                    className="text-base font-bold tracking-wider uppercase leading-none font-serif text-deep-olive truncate"
                     style={{ letterSpacing: '0.06em' }}
                   >
                     ECONOMIC PULSE
                   </span>
-                  <span className="hidden lg:inline-block px-2 py-0.5 text-[10px] font-mono uppercase font-bold rounded bg-pale-olive text-olive-800 border border-soft-olive">
+                  <span className="hidden md:inline-block px-2 py-0.5 text-[10px] font-mono uppercase font-bold rounded bg-pale-olive text-olive-800 dark:text-[#BAC4AB] border border-soft-olive dark:border-[#2E3A27]">
                     Intelligence Layer
                   </span>
                 </div>
-                <div className="text-[11px] text-muted-grey mt-0.5 hidden sm:block italic font-serif">
+                <div className="text-[11px] text-muted-grey mt-0.5 hidden xl:block italic font-serif truncate max-w-md">
                   Understand the Economy. Question the Claims. Explore the Trade-offs.
                 </div>
               </div>
@@ -190,21 +197,22 @@ export default function Sidebar({
           </div>
 
           {/* Header Action Controls */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Search Pill */}
             <button
               onClick={() => setCommandOpen(true)}
-              className="hidden md:flex items-center space-x-2 bg-white border border-soft-olive hover:border-olive-400 rounded-lg px-3 py-1.5 text-xs text-muted-grey hover:text-charcoal transition shadow-2xs"
+              className="hidden md:flex items-center space-x-2 bg-white dark:bg-[#192015] border border-soft-olive dark:border-[#2E3A27] hover:border-olive-400 dark:hover:border-olive-500 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs text-muted-grey hover:text-charcoal transition shadow-2xs"
             >
-              <Search className="w-3.5 h-3.5 text-olive-700" />
-              <span>Search indicators…</span>
-              <kbd className="ml-2 text-[10px] font-mono text-muted-grey border border-soft-olive bg-warm-white px-1.5 py-0.5 rounded">
+              <Search className="w-3.5 h-3.5 text-olive-700 dark:text-[#8EA764]" />
+              <span className="hidden lg:inline">Search indicators…</span>
+              <span className="lg:hidden">Search</span>
+              <kbd className="ml-1 text-[10px] font-mono text-muted-grey border border-soft-olive dark:border-[#2E3A27] bg-warm-white dark:bg-[#222B1D] px-1.5 py-0.5 rounded">
                 Ctrl K
               </kbd>
             </button>
 
             {/* Evidence Mode Switcher */}
-            <div className="evidence-toggle hidden sm:flex">
+            <div className="evidence-toggle hidden md:flex">
               <button
                 onClick={() => setEvidenceMode(false)}
                 className={!evidenceMode ? 'active' : ''}
@@ -220,7 +228,7 @@ export default function Sidebar({
             </div>
 
             {/* Benchmark Live Pulse */}
-            <div className="hidden sm:flex items-center space-x-2 px-3 py-1 rounded-full border border-soft-olive bg-white text-[11px] font-mono text-charcoal shadow-2xs">
+            <div className="hidden xl:flex items-center space-x-2 px-3 py-1 rounded-full border border-soft-olive dark:border-[#2E3A27] bg-white dark:bg-[#192015] text-[11px] font-mono text-charcoal shadow-2xs">
               <span className="live-pulse" />
               <span>Sept 2026 Benchmark</span>
             </div>
@@ -229,22 +237,36 @@ export default function Sidebar({
             {onStartDemoTour && (
               <button
                 onClick={onStartDemoTour}
-                className={`hidden sm:flex items-center space-x-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition shadow-xs ${
+                className={`hidden sm:flex items-center space-x-1.5 text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg transition shadow-xs ${
                   demoTourActive
                     ? 'bg-olive-600 text-white ring-2 ring-olive-400/30'
                     : 'bg-sidebar-olive text-white hover:bg-olive-800'
                 }`}
               >
                 <PlayCircle className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Tour</span>
+                <span className="hidden sm:inline">Tour</span>
               </button>
             )}
+
+            {/* Bright / Dark Mode Toggle */}
+            <button
+              onClick={toggleTheme}
+              className="flex items-center justify-center w-8 h-8 rounded-lg border border-soft-olive dark:border-[#2E3A27] bg-white dark:bg-[#192015] text-charcoal dark:text-[#EBF0E6] hover:bg-pale-olive dark:hover:bg-[#222B1D] transition shadow-2xs active:scale-95"
+              title={theme === 'dark' ? 'Switch to Bright Mode' : 'Switch to Dark Mode'}
+              aria-label={theme === 'dark' ? 'Switch to Bright Mode' : 'Switch to Dark Mode'}
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4 text-amber-400 transition-transform rotate-0 hover:rotate-45" />
+              ) : (
+                <Moon className="w-4 h-4 text-olive-800 transition-transform hover:-rotate-12" />
+              )}
+            </button>
 
             {/* National Flag Ceremony / Opening Animation Trigger */}
             {onReplayIntro && (
               <button
                 onClick={onReplayIntro}
-                className="flex items-center space-x-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-warm-white hover:bg-pale-olive text-deep-olive border border-soft-olive transition shadow-2xs active:scale-95"
+                className="flex items-center space-x-1.5 text-xs font-semibold px-2 sm:px-2.5 py-1.5 rounded-lg bg-warm-white dark:bg-[#222B1D] hover:bg-pale-olive dark:hover:bg-[#263220] text-deep-olive border border-soft-olive dark:border-[#2E3A27] transition shadow-2xs active:scale-95"
                 title="Watch Indian National Flag Opening Sequence"
               >
                 <Flag className="w-3.5 h-3.5 text-amber-600" />
@@ -380,15 +402,46 @@ export default function Sidebar({
               })}
             </nav>
 
-            {onReplayIntro && (
+            {/* Mobile Actions: Tour & Theme Switcher */}
+            <div className="space-y-2 pt-2 border-t border-[#4A5739]">
+              {/* Theme Toggle Button */}
               <button
-                onClick={() => { onReplayIntro(); setMobileDrawerOpen(false); }}
-                className="w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-[#E1E5D8] text-xs font-semibold border border-[#4A5739] transition"
+                onClick={toggleTheme}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#E1E5D8] text-xs font-semibold border border-[#4A5739] transition"
               >
-                <Flag className="w-3.5 h-3.5 text-amber-500" />
-                <span>Flag Ceremony Intro</span>
+                <div className="flex items-center space-x-2.5">
+                  {theme === 'dark' ? (
+                    <Sun className="w-4 h-4 text-amber-400" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-[#CBD3BD]" />
+                  )}
+                  <span>{theme === 'dark' ? 'Bright Theme' : 'Dark Theme'}</span>
+                </div>
+                <span className="text-[10px] font-mono text-[#BAC4AB] uppercase font-bold">
+                  {theme === 'dark' ? 'Dark Active' : 'Bright Active'}
+                </span>
               </button>
-            )}
+
+              {onStartDemoTour && (
+                <button
+                  onClick={() => { onStartDemoTour(); setMobileDrawerOpen(false); }}
+                  className="w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-xl bg-olive-700 hover:bg-olive-600 text-white text-xs font-semibold transition shadow-xs"
+                >
+                  <PlayCircle className="w-3.5 h-3.5" />
+                  <span>Start 5-Min Guided Tour</span>
+                </button>
+              )}
+
+              {onReplayIntro && (
+                <button
+                  onClick={() => { onReplayIntro(); setMobileDrawerOpen(false); }}
+                  className="w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-[#E1E5D8] text-xs font-semibold border border-[#4A5739] transition"
+                >
+                  <Flag className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Flag Ceremony Intro</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

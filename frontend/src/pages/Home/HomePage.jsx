@@ -70,9 +70,9 @@ export default function HomePage({
   return (
     <div className="space-y-8 animate-fadeIn pb-12">
       {/* ── 1. HERO BRANDING & EXECUTIVE PULSE BANNER ── */}
-      <section className="bg-white rounded-3xl border border-soft-olive p-6 sm:p-8 shadow-xs relative overflow-hidden">
+      <section className="bg-card rounded-3xl border border-soft-olive p-6 sm:p-8 shadow-xs relative overflow-hidden">
         {/* Subtle decorative background pattern */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-pale-olive/50 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
+        <div className="hero-glow absolute top-0 right-0 w-96 h-96 rounded-full -mr-20 -mt-20 pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-3xl space-y-3">
@@ -90,7 +90,7 @@ export default function HomePage({
               ECONOMIC PULSE
             </h1>
 
-            <p className="text-base sm:text-lg text-charcoal/90 font-serif italic max-w-2xl">
+            <p className="text-base sm:text-lg text-charcoal font-serif italic max-w-2xl">
               "Understand the Economy. Question the Claims. Explore the Trade-offs."
             </p>
 
@@ -101,7 +101,7 @@ export default function HomePage({
           </div>
 
           {/* Region / Benchmark Selector Card */}
-          <div className="bg-pale-olive/80 border border-soft-olive p-4 rounded-2xl sm:w-72 shrink-0 space-y-2.5 shadow-2xs">
+          <div className="bg-card border border-soft-olive p-4 rounded-2xl sm:w-72 shrink-0 space-y-2.5 shadow-2xs">
             <div className="text-[10px] font-mono uppercase font-bold text-olive-800 flex items-center justify-between">
               <span>GEOGRAPHIC FILTER</span>
               <Globe className="w-3.5 h-3.5 text-olive-600" />
@@ -113,7 +113,7 @@ export default function HomePage({
                 setSelectedRegion(e.target.value);
                 if (setSelectedState) setSelectedState(e.target.value === 'all' ? '' : e.target.value);
               }}
-              className="w-full text-xs font-medium text-charcoal bg-white border border-soft-olive rounded-xl px-3 py-2 outline-none focus:border-olive-600 shadow-2xs"
+              className="w-full text-xs font-medium text-charcoal bg-card border border-soft-olive rounded-xl px-3 py-2 outline-none focus:border-olive-600 shadow-2xs"
             >
               <option value="all">India (National Benchmark)</option>
               {REGIONAL_DATA.states.map(s => (
@@ -205,7 +205,7 @@ export default function HomePage({
       {/* ── 4. CURATED ECONOMIC BRIEFS & REGIONAL SNAPSHOT ── */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Curated Macro Briefs (7 cols) */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-soft-olive p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="lg:col-span-7 bg-card rounded-2xl border border-soft-olive p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-soft-olive">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-wider text-olive-700 font-bold">
@@ -222,7 +222,7 @@ export default function HomePage({
             {curatedBriefs.map((brief, idx) => (
               <div
                 key={idx}
-                className="p-3.5 rounded-xl bg-pale-olive/50 border border-soft-olive hover:border-olive-300 transition-colors"
+                className="brief-card p-3.5 rounded-xl border border-soft-olive hover:border-olive-300 transition-colors"
               >
                 <div className="flex items-center justify-between text-[11px] font-mono text-muted-grey mb-1">
                   <span className="text-olive-800 font-semibold">{brief.source}</span>
@@ -240,7 +240,7 @@ export default function HomePage({
         </div>
 
         {/* Regional Intelligence Spotlight (5 cols) */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-soft-olive p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-5 bg-card rounded-2xl border border-soft-olive p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-soft-olive">
               <div>
@@ -259,7 +259,7 @@ export default function HomePage({
                 <div
                   key={st.id}
                   onClick={() => setCurrentTab('regional')}
-                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-pale-olive border border-transparent hover:border-soft-olive transition cursor-pointer"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-light-olive border border-transparent hover:border-soft-olive transition cursor-pointer"
                 >
                   <div>
                     <div className="text-xs font-bold font-serif text-charcoal">{st.name}</div>
@@ -316,7 +316,7 @@ export default function HomePage({
                     <div className="w-8 h-8 rounded-lg bg-pale-olive flex items-center justify-center text-olive-800 border border-soft-olive group-hover:bg-olive-800 group-hover:text-white transition-colors">
                       <Icon className="w-4 h-4" />
                     </div>
-                    <span className="text-[10px] font-mono text-muted-grey bg-warm-white px-2 py-0.5 rounded border border-soft-olive">
+                    <span className="chip-category text-[10px] font-mono text-muted-grey bg-pale-olive px-2 py-0.5 rounded border border-soft-olive">
                       {mod.count}
                     </span>
                   </div>

@@ -8,6 +8,7 @@ import {
   Zap, AlertCircle, ShieldAlert, Sparkles, Sliders, CheckCircle2, GitCompare
 } from 'lucide-react';
 import { TIME_SERIES_DATA } from '../data/macroData';
+import useThemeColors from '../hooks/useThemeColors';
 
 const METRIC_OPTIONS = [
   { id: 'gdp', name: 'Real GDP Growth', unit: '% YoY', color: '#687747', category: 'Output (Macro)' },

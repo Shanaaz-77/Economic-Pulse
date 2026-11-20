@@ -17,7 +17,7 @@ export default function MarketCard({
     >
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700 bg-pale-olive px-2 py-0.5 rounded border border-soft-olive">
+          <span className="chip-category text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border">
             {item.category}
           </span>
           <span className="text-[10px] font-mono text-muted-grey">
@@ -41,7 +41,7 @@ export default function MarketCard({
           <div className="flex items-center space-x-1.5 mt-0.5 text-xs font-mono">
             <span
               className={`inline-flex items-center font-semibold ${
-                isUp ? 'text-olive-700' : isDown ? 'text-olive-900' : 'text-muted-grey'
+                isUp ? 'chip-positive' : isDown ? 'chip-negative' : 'chip-neutral'
               }`}
             >
               {isUp ? <TrendingUp className="w-3.5 h-3.5 mr-0.5 inline" /> : <TrendingDown className="w-3.5 h-3.5 mr-0.5 inline" />}

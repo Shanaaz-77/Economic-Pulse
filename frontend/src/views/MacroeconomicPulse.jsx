@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { MACRO_PULSE_INDICATORS, MACRO_TREND_DATA } from '../data/macroPulseData';
 import Sparkline from '../components/Sparkline';
+import useThemeColors from '../hooks/useThemeColors';
 
 const TIME_RANGES = ['1M', '3M', '6M', '1Y', '5Y', 'MAX'];
 

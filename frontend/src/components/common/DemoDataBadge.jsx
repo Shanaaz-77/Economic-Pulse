@@ -5,7 +5,7 @@ export default function DemoDataBadge({ inline = false, note = '' }) {
   if (inline) {
     return (
       <span
-        className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-[#F8F9F3] text-olive-800 border border-soft-olive shadow-2xs"
+        className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-pale-olive text-olive-800 border border-soft-olive shadow-2xs"
         title="Simulated representative benchmark data for macroeconomic research."
       >
         <span className="w-1.5 h-1.5 rounded-full bg-olive-600 animate-pulse" />
@@ -20,10 +20,10 @@ export default function DemoDataBadge({ inline = false, note = '' }) {
       role="status"
     >
       <div className="flex items-center space-x-2">
-        <span className="px-2 py-0.5 rounded bg-olive-800 text-white font-bold text-[9px] uppercase tracking-wider">
+        <span className="demo-banner-badge px-2 py-0.5 rounded font-bold text-[9px] uppercase tracking-wider">
           DEMO DATA
         </span>
-        <span className="text-[11px] text-charcoal/90">
+        <span className="text-[11px] text-charcoal">
           Replace with validated official data in production. {note}
         </span>
       </div>

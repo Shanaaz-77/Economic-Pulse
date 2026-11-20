@@ -178,7 +178,7 @@ DISCLAIMER: Strictly for educational analysis. Not investment advice.`;
         scrollable content area, and fixed footer.
       */}
       <div
-        className="relative w-full max-w-6xl h-[88vh] max-h-[920px] bg-white rounded-2xl border border-soft-olive shadow-2xl flex flex-col overflow-hidden animate-fadeIn"
+        className="relative w-full max-w-6xl h-[88vh] max-h-[920px] bg-card rounded-2xl border border-soft-olive shadow-2xl flex flex-col overflow-hidden animate-fadeIn"
         onClick={e => e.stopPropagation()}
       >
         {/* ══════════════════════════════════════════════════════════════════════ */}
@@ -321,7 +321,7 @@ DISCLAIMER: Strictly for educational analysis. Not investment advice.`;
         {/* ══════════════════════════════════════════════════════════════════════ */}
         {/* SCROLLABLE CONTENT AREA (Only this region scrolls)                    */}
         {/* ══════════════════════════════════════════════════════════════════════ */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 bg-[#FAFBF8] custom-scrollbar">
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 bg-warm-white custom-scrollbar">
           {loading ? (
             <div className="py-24 flex flex-col items-center justify-center space-y-4">
               <div className="w-10 h-10 border-3 border-olive-300 border-t-olive-800 rounded-full animate-spin" />

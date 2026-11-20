@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { REGIONAL_DATA } from '../../data/regionalData';
 import { INDIA_SVG_STATES } from '../../data/indiaMapSvgData';
+import useThemeColors from '../../hooks/useThemeColors';
 
 export default function IndiaStateMap({
   selectedStateId = 'mh',
@@ -8,6 +9,7 @@ export default function IndiaStateMap({
   selectedMetric = 'gsdpGrowth'
 }) {
   const [hoveredStateId, setHoveredStateId] = useState(null);
+  const themeColors = useThemeColors();
 
   // Retrieve economic metric values for a given state
   const getMetricData = (stateId) => {
@@ -33,39 +35,40 @@ export default function IndiaStateMap({
 
   // Cohesive Olive Green Color Scale for authentic choropleth
   const getFillColor = (stateId, isSelected, isHovered) => {
-    if (isSelected) return '#3F4A30'; // Deep dark olive
-    if (isHovered) return '#7D8D5C';  // Vibrant highlight olive
+    if (isSelected) return themeColors.mapSelected;
+    if (isHovered) return themeColors.mapHover;
 
     const m = getMetricData(stateId);
     const v = Number(m.val) || 7.0;
+    const { tier1, tier2, tier3, tier4, tier5 } = themeColors.mapScale;
 
     if (selectedMetric === 'gsdpGrowth') {
-      if (v >= 8.2) return '#546237';
-      if (v >= 7.8) return '#687747';
-      if (v >= 7.4) return '#7D8D5C';
-      if (v >= 7.0) return '#9EAE82';
-      return '#CBD3BD';
+      if (v >= 8.2) return tier5;
+      if (v >= 7.8) return tier4;
+      if (v >= 7.4) return tier3;
+      if (v >= 7.0) return tier2;
+      return tier1;
     }
     if (selectedMetric === 'perCapitaIncome') {
-      if (v >= 3.0) return '#546237';
-      if (v >= 2.2) return '#687747';
-      if (v >= 1.5) return '#9EAE82';
-      return '#CBD3BD';
+      if (v >= 3.0) return tier5;
+      if (v >= 2.2) return tier4;
+      if (v >= 1.5) return tier2;
+      return tier1;
     }
     if (selectedMetric === 'unemployment') {
       // lower is better
-      if (v <= 4.5) return '#546237';
-      if (v <= 5.5) return '#687747';
-      if (v <= 6.5) return '#9EAE82';
-      return '#CBD3BD';
+      if (v <= 4.5) return tier5;
+      if (v <= 5.5) return tier4;
+      if (v <= 6.5) return tier2;
+      return tier1;
     }
     if (selectedMetric === 'infraIndex') {
-      if (v >= 84) return '#546237';
-      if (v >= 78) return '#687747';
-      if (v >= 72) return '#9EAE82';
-      return '#CBD3BD';
+      if (v >= 84) return tier5;
+      if (v >= 78) return tier4;
+      if (v >= 72) return tier2;
+      return tier1;
     }
-    return '#7D8D5C';
+    return tier3;
   };
 
   const hoveredObj = hoveredStateId ? getMetricData(hoveredStateId) : null;
@@ -139,7 +142,7 @@ export default function IndiaStateMap({
                 <path
                   d={st.path}
                   fill={fillColor}
-                  stroke={isSelected ? '#C5A059' : '#FFFFFF'}
+                  stroke={isSelected ? '#C5A059' : themeColors.mapStroke}
                   strokeWidth={isSelected ? '2.5' : '0.9'}
                   strokeLinejoin="round"
                   className="transition-all duration-150"
@@ -153,7 +156,7 @@ export default function IndiaStateMap({
                   <text
                     x={st.centroid[0]}
                     y={st.centroid[1]}
-                    fill={isSelected ? '#FFFFFF' : '#1F221E'}
+                    fill={isSelected ? themeColors.mapLabelSelected : themeColors.mapLabelDefault}
                     fontSize={isSelected ? '10' : '8.5'}
                     fontWeight={isSelected ? '800' : '600'}
                     fontFamily="'JetBrains Mono', monospace"
@@ -164,7 +167,7 @@ export default function IndiaStateMap({
                     style={{
                       textShadow: isSelected
                         ? '0 1px 2px rgba(0,0,0,0.7)'
-                        : '0 1px 2px rgba(255,255,255,0.9), 0 0 2px rgba(255,255,255,0.9)'
+                        : (themeColors.isDark ? '0 1px 2px rgba(0,0,0,0.9)' : '0 1px 2px rgba(255,255,255,0.9), 0 0 2px rgba(255,255,255,0.9)')
                     }}
                   >
                     {st.code}

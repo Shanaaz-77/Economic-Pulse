@@ -18,6 +18,7 @@ import {
   TRANSMISSION_REGIMES
 } from '../data/forecastingData';
 import { MODEL_BENCHMARK_MATRIX } from '../data/modelMetrics';
+import useThemeColors from '../hooks/useThemeColors';
 
 const MODEL_META = {
   tft: { name: 'Temporal Fusion Transformer (TFT)', shortName: 'TFT Attention (DL)', type: 'Deep Learning', color: '#687747', description: 'Multi-horizon self-attention architecture with interpretable feature weights and quantile prediction intervals.' },

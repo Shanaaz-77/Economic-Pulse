@@ -19,17 +19,17 @@ export default function NarrativeChainNav({ currentTab, setCurrentTab }) {
   const nextStep = NARRATIVE_STEPS[currentIndex + 1];
 
   return (
-    <div className="bg-[#F2F4EC] text-[#292D27] mt-12 py-8 border-t border-[#E1E5D8]">
+    <div className="bg-pale-olive text-charcoal mt-8 py-7 border-t border-soft-olive transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         
-        {/* Narrative Flow Chain Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#E1E5D8]">
+        {/* Narrative Flow Chain Header — Clean layout without harsh bottom dividing lines */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
           <div>
-            <div className="flex items-center space-x-2 text-xs font-mono uppercase tracking-wider text-[#687747]">
+            <div className="flex items-center space-x-2 text-xs font-mono uppercase tracking-wider text-olive-600">
               <Compass className="w-4 h-4" />
               <span>THE ECONOMIC EVIDENCE CHAIN</span>
             </div>
-            <h3 className="text-lg font-serif font-bold text-[#3F4A30] mt-1">
+            <h3 className="text-lg font-serif font-bold text-deep-olive mt-1">
               Every screen connects to the next logical economic question.
             </h3>
           </div>
@@ -37,7 +37,7 @@ export default function NarrativeChainNav({ currentTab, setCurrentTab }) {
           {nextStep && (
             <button
               onClick={() => setCurrentTab(nextStep.id)}
-              className="inline-flex items-center space-x-2 bg-[#687747] hover:bg-[#546237] text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm group shrink-0 active:scale-95"
+              className="inline-flex items-center space-x-2 bg-olive-600 hover:bg-olive-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm group shrink-0 active:scale-95"
             >
               <span>Next: {nextStep.question}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -45,8 +45,8 @@ export default function NarrativeChainNav({ currentTab, setCurrentTab }) {
           )}
         </div>
 
-        {/* Narrative Chain Breadcrumb Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2 mt-6">
+        {/* Narrative Chain Breadcrumb Bar — Responsive grid, no truncation, cursor-touch preview tooltip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10 gap-2.5 mt-5">
           {NARRATIVE_STEPS.map((step, idx) => {
             const isActive = step.id === currentTab;
             const isPast = idx < currentIndex;
@@ -54,18 +54,26 @@ export default function NarrativeChainNav({ currentTab, setCurrentTab }) {
               <button
                 key={step.id}
                 onClick={() => setCurrentTab(step.id)}
-                className={`p-2.5 rounded-xl text-left transition border ${
+                title={step.question}
+                className={`relative group p-2.5 rounded-xl text-left transition-all border flex flex-col justify-between min-h-[82px] hover:-translate-y-0.5 ${
                   isActive 
-                    ? 'bg-white border-2 border-[#687747] text-[#292D27] shadow-sm' 
+                    ? 'bg-card border-2 border-olive-600 text-charcoal shadow-sm' 
                     : isPast 
-                      ? 'bg-white/80 border-[#E1E5D8] text-[#555C4F] hover:bg-white' 
-                      : 'bg-white/40 border-[#E1E5D8] text-[#74786E] hover:bg-white/70'
+                      ? 'bg-card/90 border-soft-olive text-charcoal-700 hover:bg-card hover:border-olive-300' 
+                      : 'bg-card/50 border-soft-olive text-muted-grey hover:bg-card/80'
                 }`}
               >
-                <div className={`text-[10px] font-mono uppercase font-bold tracking-tight ${isActive || isPast ? 'text-[#687747]' : 'text-[#74786E]'}`}>
+                {/* Complete question tooltip preview when touched by cursor */}
+                <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex group-focus-visible:flex flex-col z-50 w-56 sm:w-64 p-3 rounded-xl bg-olive-950 text-white text-xs shadow-2xl border border-olive-700 animate-fadeIn">
+                  <span className="text-[10px] font-mono text-olive-300 font-bold uppercase tracking-wider">{step.label}</span>
+                  <span className="font-sans font-medium text-white/95 mt-1 leading-snug">{step.question}</span>
+                  <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-olive-950" />
+                </div>
+
+                <div className={`text-[10px] font-mono uppercase font-bold tracking-tight ${isActive || isPast ? 'text-olive-600' : 'text-muted-grey'}`}>
                   {step.label}
                 </div>
-                <div className="text-xs font-medium truncate mt-0.5 text-[#292D27]">
+                <div className="text-[11px] font-medium leading-snug mt-1 text-charcoal break-words">
                   {step.question}
                 </div>
               </button>
@@ -73,14 +81,14 @@ export default function NarrativeChainNav({ currentTab, setCurrentTab }) {
           })}
         </div>
 
-        {/* Permanent Landing Philosophy Message */}
-        <div className="mt-8 pt-6 border-t border-[#E1E5D8] text-center">
-          <p className="text-sm font-serif italic text-[#555C4F] max-w-2xl mx-auto">
+        {/* Permanent Landing Philosophy Message — Subtle spacing without harsh dividing border */}
+        <div className="mt-6 pt-3 text-center">
+          <p className="text-sm font-serif italic text-muted-grey max-w-2xl mx-auto">
             “Economic Pulse does not tell you what to think about the economy.
             It helps you understand the evidence well enough to think for yourself.”
           </p>
-          <div className="flex justify-center items-center space-x-2 mt-3 text-[11px] font-mono text-[#74786E]">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#687747]" />
+          <div className="flex justify-center items-center space-x-2 mt-2.5 text-[11px] font-mono text-muted-grey">
+            <ShieldCheck className="w-3.5 h-3.5 text-olive-600" />
             <span>NON-PARTISAN RESEARCH INTELLIGENCE — DEMO DATA NOTICE ACTIVE</span>
           </div>
         </div>

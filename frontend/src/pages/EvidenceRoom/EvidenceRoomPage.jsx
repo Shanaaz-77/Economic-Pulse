@@ -12,6 +12,7 @@ import { CLAIMS_DATABASE } from '../../data/claimsData';
 import { DATA_METADATA_TABLE } from '../../data/modelMetrics';
 import DemoDataBadge from '../../components/common/DemoDataBadge';
 import { DisclosureAccordion, ResearchNote } from '../../components/common/ProgressiveDisclosure';
+import useThemeColors from '../../hooks/useThemeColors';
 
 const PIPELINE_STAGES = [
   {
@@ -49,6 +50,7 @@ const PIPELINE_STAGES = [
 ];
 
 export default function EvidenceRoomPage({ evidenceMode = false }) {
+  const themeColors = useThemeColors();
   const [selectedClaimId, setSelectedClaimId] = useState('claim-1');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -64,24 +66,24 @@ export default function EvidenceRoomPage({ evidenceMode = false }) {
     if (rating?.includes('MISLEADING')) {
       return {
         label: 'MISLEADING / NEEDS CONTEXT',
-        badgeClass: 'bg-[#FAF3E6] text-[#8C531B] border-[#E8D2A8]'
+        badgeClass: 'bg-callout-amber-bg text-callout-amber-text border-callout-amber-border'
       };
     }
     if (rating?.includes('PARTIALLY')) {
       return {
         label: 'PARTIALLY ACCURATE',
-        badgeClass: 'bg-[#EFF3F6] text-[#2E4C62] border-[#D0DCE5]'
+        badgeClass: 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800'
       };
     }
     if (rating?.includes('NEEDS CONTEXT')) {
       return {
         label: 'NEEDS IMPORTANT CONTEXT',
-        badgeClass: 'bg-[#F2F4EC] text-[#414B32] border-[#CBD3BD]'
+        badgeClass: 'bg-pale-olive text-olive-800 border-olive-300'
       };
     }
     return {
       label: 'REQUIRES CAREFUL EXAMINATION',
-      badgeClass: 'bg-[#FAF0EE] text-[#7D2E2B] border-[#E5C5C2]'
+      badgeClass: 'bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 border-red-200 dark:border-red-800'
     };
   };
 
@@ -205,8 +207,8 @@ export default function EvidenceRoomPage({ evidenceMode = false }) {
               </div>
 
               <div className="p-3.5 rounded-xl bg-warm-white border border-soft-olive space-y-1">
-                <div className="flex items-center space-x-1.5 font-bold font-mono text-[#8C6D23] text-[10px] uppercase">
-                  <AlertCircle className="w-3.5 h-3.5 text-[#8C6D23]" />
+                <div className="flex items-center space-x-1.5 font-bold font-mono text-callout-amber-text text-[10px] uppercase">
+                  <AlertCircle className="w-3.5 h-3.5 text-callout-amber-text" />
                   <span>WHAT THE DATA DOES NOT IMPLY</span>
                 </div>
                 <p className="text-charcoal leading-relaxed text-[11px]">
@@ -226,9 +228,9 @@ export default function EvidenceRoomPage({ evidenceMode = false }) {
                 <div className="w-full min-w-0 overflow-hidden h-[230px] bg-pale-olive/20 rounded-2xl border border-soft-olive p-2 relative">
                   <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                     <LineChart data={activeClaim.chartData} margin={{ top: 10, right: 15, bottom: 0, left: 10 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" vertical={false} />
-                      <XAxis dataKey="year" tick={{ fill: '#74786E', fontSize: 10, fontFamily: 'JetBrains Mono' }} />
-                      <YAxis width={45} tick={{ fill: '#74786E', fontSize: 10, fontFamily: 'JetBrains Mono' }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
+                      <XAxis dataKey="year" tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }} />
+                      <YAxis width={45} tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }} />
                       <Tooltip />
                       <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'JetBrains Mono' }} />
                       {Object.keys(activeClaim.chartData[0]).filter(k => k !== 'year').map((key, i) => (
@@ -326,13 +328,13 @@ export default function EvidenceRoomPage({ evidenceMode = false }) {
             defaultOpen={false}
           >
             <div className="space-y-4 pt-3 text-xs font-mono">
-              <div className="text-[10px] font-bold text-[#8C6D23] uppercase tracking-wider">
+              <div className="text-[10px] font-bold text-callout-amber-text uppercase tracking-wider">
                 END-TO-END DATA PROCESSING & EMBARGO INTEGRITY PIPELINE
               </div>
 
               <div className="space-y-2.5">
                 {PIPELINE_STAGES.map((st) => (
-                  <div key={st.id} className="p-3 rounded-xl bg-white border border-[#E8DCC0] space-y-1">
+                  <div key={st.id} className="p-3 rounded-xl bg-card border border-callout-amber-border space-y-1">
                     <div className="flex items-center space-x-2">
                       <span className="w-5 h-5 rounded-md bg-pale-olive flex items-center justify-center font-bold text-olive-800 text-[10px] border border-soft-olive">
                         {st.step}

@@ -13,6 +13,7 @@ import {
 
 import { FINANCIAL_MARKETS_DATA } from '../../data/marketsData';
 import MarketsService from '../../services/marketsService';
+import useThemeColors from '../../hooks/useThemeColors';
 import DemoDataBadge from '../../components/common/DemoDataBadge';
 import { DisclosureAccordion } from '../../components/common/ProgressiveDisclosure';
 import AIInvestmentModal from '../../components/markets/AIInvestmentModal';
@@ -47,6 +48,7 @@ const ASSET_COLOR_MAP = {
 };
 
 export default function FinancialMarketsPage({ evidenceMode = false }) {
+  const themeColors = useThemeColors();
   // Main view state
   const [activeCategory, setActiveCategory] = useState('All Instruments');
   const [selectedAssetId, setSelectedAssetId] = useState('nifty50');
@@ -582,18 +584,18 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
                           <stop offset="95%" stopColor={ASSET_COLOR_MAP[activeAsset.id] || '#687747'} stopOpacity={0.0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
                       <XAxis
                         dataKey="period"
-                        tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: '#CBD3BD' }}
+                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                        axisLine={{ stroke: themeColors.axisStroke }}
                         tickLine={false}
                       />
                       <YAxis
                         width={54}
                         domain={['auto', 'auto']}
-                        tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: '#CBD3BD' }}
+                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                        axisLine={{ stroke: themeColors.axisStroke }}
                         tickLine={false}
                         unit={activeAsset.unit ? ` ${activeAsset.unit}` : ''}
                       />
@@ -626,18 +628,18 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
                     </AreaChart>
                   ) : chartType === 'line' ? (
                     <LineChart data={historyData} margin={{ top: 10, right: 15, left: 10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
                       <XAxis
                         dataKey="period"
-                        tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: '#CBD3BD' }}
+                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                        axisLine={{ stroke: themeColors.axisStroke }}
                         tickLine={false}
                       />
                       <YAxis
                         width={54}
                         domain={['auto', 'auto']}
-                        tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: '#CBD3BD' }}
+                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                        axisLine={{ stroke: themeColors.axisStroke }}
                         tickLine={false}
                         unit={activeAsset.unit ? ` ${activeAsset.unit}` : ''}
                       />
@@ -652,18 +654,18 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
                     </LineChart>
                   ) : (
                     <BarChart data={historyData} margin={{ top: 10, right: 15, left: 10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
                       <XAxis
                         dataKey="period"
-                        tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: '#CBD3BD' }}
+                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                        axisLine={{ stroke: themeColors.axisStroke }}
                         tickLine={false}
                       />
                       <YAxis
                         width={54}
                         domain={['auto', 'auto']}
-                        tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: '#CBD3BD' }}
+                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                        axisLine={{ stroke: themeColors.axisStroke }}
                         tickLine={false}
                         unit={activeAsset.unit ? ` ${activeAsset.unit}` : ''}
                       />
@@ -868,8 +870,8 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
             defaultOpen={false}
           >
             <div className="space-y-4 pt-3 text-xs font-mono">
-              <div className="bg-white p-4 rounded-xl border border-[#E8DCC0] space-y-2">
-                <span className="text-[10px] font-bold text-[#8C6D23] uppercase tracking-wider">
+              <div className="bg-card p-4 rounded-xl border border-callout-amber-border space-y-2">
+                <span className="text-[10px] font-bold text-callout-amber-text uppercase tracking-wider">
                   EQUITY RISK PREMIUM & SOVEREIGN SPREAD FORMULATION
                 </span>
                 <p className="text-charcoal font-sans text-xs leading-relaxed">
@@ -1015,18 +1017,18 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
             <div className="w-full min-w-0 overflow-hidden relative" style={{ height: 340 }}>
               <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <LineChart data={compareData?.combined_timeline || []} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
                   <XAxis
                     dataKey="period"
-                    tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                    axisLine={{ stroke: '#CBD3BD' }}
+                    tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                    axisLine={{ stroke: themeColors.axisStroke }}
                     tickLine={false}
                   />
                   <YAxis
                     width={52}
                     domain={['auto', 'auto']}
-                    tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                    axisLine={{ stroke: '#CBD3BD' }}
+                    tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                    axisLine={{ stroke: themeColors.axisStroke }}
                     tickLine={false}
                     unit=" pts"
                   />
@@ -1104,10 +1106,10 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
               </div>
 
               {/* Critical Epistemic Disclaimer */}
-              <div className="p-3 rounded-xl bg-[#FFFDF5] border border-[#E8DCC0] flex items-start space-x-2.5 text-xs text-charcoal">
-                <AlertTriangle className="w-4 h-4 text-[#8C6D23] shrink-0 mt-0.5" />
+              <div className="p-3 rounded-xl bg-callout-amber-bg border border-callout-amber-border flex items-start space-x-2.5 text-xs text-charcoal">
+                <AlertTriangle className="w-4 h-4 text-callout-amber-text shrink-0 mt-0.5" />
                 <div className="font-sans leading-relaxed">
-                  <strong className="text-[#8C6D23] font-mono text-[10px] uppercase block">
+                  <strong className="text-callout-amber-text font-mono text-[10px] uppercase block">
                     CRITICAL CAUSALITY & METHODOLOGY DISCLAIMER:
                   </strong>
                   Correlation does not establish causation. Observed statistical co-movements often stem from common exogenous macro shocks (such as changes in global liquidity, Federal Reserve rate pivots, or geopolitical conflicts) rather than a direct bilateral causal relationship.

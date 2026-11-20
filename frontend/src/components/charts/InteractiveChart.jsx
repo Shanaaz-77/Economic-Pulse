@@ -3,6 +3,7 @@ import {
   ResponsiveContainer, AreaChart, Area, LineChart, Line, BarChart, Bar,
   XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine
 } from 'recharts';
+import useThemeColors from '../../hooks/useThemeColors';
 
 export default function InteractiveChart({
   data = [],
@@ -16,11 +17,12 @@ export default function InteractiveChart({
   showBaseline = true
 }) {
   const [activeType, setActiveType] = useState(chartType);
+  const themeColors = useThemeColors();
 
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white/95 backdrop-blur-md border border-soft-olive p-3 rounded-xl shadow-lg text-xs font-mono space-y-1">
+        <div className="bg-card/95 backdrop-blur-md border border-soft-olive p-3 rounded-xl shadow-lg text-xs font-mono space-y-1">
           <div className="text-muted-grey font-bold text-[11px] pb-1 border-b border-soft-olive">
             Period: {label}
           </div>
@@ -81,17 +83,17 @@ export default function InteractiveChart({
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           {activeType === 'line' ? (
             <LineChart data={data} margin={{ top: 12, right: 16, left: 8, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
               <XAxis
                 dataKey={xAxisKey}
-                tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                axisLine={{ stroke: '#CBD3BD' }}
+                tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                axisLine={{ stroke: themeColors.axisStroke }}
                 tickLine={false}
               />
               <YAxis
                 width={48}
-                tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                axisLine={{ stroke: '#CBD3BD' }}
+                tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                axisLine={{ stroke: themeColors.axisStroke }}
                 tickLine={false}
                 unit={unit}
               />
@@ -101,14 +103,14 @@ export default function InteractiveChart({
                 dataKey={dataKey}
                 stroke={color}
                 strokeWidth={2.5}
-                dot={{ fill: '#FFFFFF', stroke: color, strokeWidth: 2, r: 3.5 }}
+                dot={{ fill: themeColors.cardBg, stroke: color, strokeWidth: 2, r: 3.5 }}
                 activeDot={{ r: 6, fill: color }}
               />
               {showBaseline && data[0]?.[baselineKey] !== undefined && (
                 <Line
                   type="monotone"
                   dataKey={baselineKey}
-                  stroke="#A0A595"
+                  stroke={themeColors.baselineStroke}
                   strokeDasharray="4 4"
                   strokeWidth={1.5}
                   dot={false}
@@ -117,17 +119,17 @@ export default function InteractiveChart({
             </LineChart>
           ) : activeType === 'bar' ? (
             <BarChart data={data} margin={{ top: 12, right: 16, left: 8, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
               <XAxis
                 dataKey={xAxisKey}
-                tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                axisLine={{ stroke: '#CBD3BD' }}
+                tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                axisLine={{ stroke: themeColors.axisStroke }}
                 tickLine={false}
               />
               <YAxis
                 width={48}
-                tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                axisLine={{ stroke: '#CBD3BD' }}
+                tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                axisLine={{ stroke: themeColors.axisStroke }}
                 tickLine={false}
                 unit={unit}
               />
@@ -142,17 +144,17 @@ export default function InteractiveChart({
                   <stop offset="95%" stopColor={color} stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
               <XAxis
                 dataKey={xAxisKey}
-                tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                axisLine={{ stroke: '#CBD3BD' }}
+                tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                axisLine={{ stroke: themeColors.axisStroke }}
                 tickLine={false}
               />
               <YAxis
                 width={48}
-                tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                axisLine={{ stroke: '#CBD3BD' }}
+                tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                axisLine={{ stroke: themeColors.axisStroke }}
                 tickLine={false}
                 unit={unit}
               />
@@ -169,7 +171,7 @@ export default function InteractiveChart({
                 <Line
                   type="monotone"
                   dataKey={baselineKey}
-                  stroke="#A0A595"
+                  stroke={themeColors.baselineStroke}
                   strokeDasharray="4 4"
                   strokeWidth={1.5}
                   dot={false}

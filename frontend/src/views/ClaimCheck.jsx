@@ -5,6 +5,7 @@ import {
   Microscope, ChevronDown, ChevronRight, HelpCircle
 } from 'lucide-react';
 import { CLAIMS_DATABASE } from '../data/claimsData';
+import useThemeColors from '../hooks/useThemeColors';
 
 const INVESTIGATION_STAGES = ['CLAIM', 'BREAK DOWN', 'COMPARE DATA', 'CHECK CONTEXT', 'EVIDENCE', 'INTERPRETATION'];
 

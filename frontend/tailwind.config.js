@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -7,29 +8,35 @@ export default {
   theme: {
     extend: {
       colors: {
-        'warm-white': '#FAFAF7',
-        'pale-olive': '#F2F4EC',
-        'soft-olive': '#E1E5D8',
-        'light-olive': '#E9EDDF',
+        card: 'rgb(var(--c-card) / <alpha-value>)',
+        'warm-white': 'rgb(var(--c-warm-white) / <alpha-value>)',
+        'pale-olive': 'rgb(var(--c-pale-olive) / <alpha-value>)',
+        'soft-olive': 'rgb(var(--c-soft-olive) / <alpha-value>)',
+        'light-olive': 'rgb(var(--c-light-olive) / <alpha-value>)',
         charcoal: {
-          DEFAULT: '#292D27',
-          900: '#1F221E',
-          800: '#292D27',
-          700: '#3D423A',
+          DEFAULT: 'rgb(var(--c-charcoal) / <alpha-value>)',
+          900: 'rgb(var(--c-charcoal-900) / <alpha-value>)',
+          800: 'rgb(var(--c-charcoal) / <alpha-value>)',
+          700: 'rgb(var(--c-charcoal-700) / <alpha-value>)',
         },
-        'muted-grey': '#74786E',
+        'muted-grey': 'rgb(var(--c-muted-grey) / <alpha-value>)',
         olive: {
-          50: '#F7F9F3',
-          100: '#F2F4EC',
-          200: '#E1E5D8',
-          300: '#CBD3BD',
-          400: '#9EAE82',
-          500: '#7D8D5C',
-          600: '#687747', // Primary brand colour
-          700: '#546237',
-          800: '#414B32', // Dark olive headings
-          900: '#3F4A30', // Deep olive sidebar background
-          950: '#28301E',
+          50: 'rgb(var(--c-olive-50) / <alpha-value>)',
+          100: 'rgb(var(--c-olive-100) / <alpha-value>)',
+          200: 'rgb(var(--c-olive-200) / <alpha-value>)',
+          300: 'rgb(var(--c-olive-300) / <alpha-value>)',
+          400: 'rgb(var(--c-olive-400) / <alpha-value>)',
+          500: 'rgb(var(--c-olive-500) / <alpha-value>)',
+          600: 'rgb(var(--c-olive-600) / <alpha-value>)', // Primary brand colour
+          700: 'rgb(var(--c-olive-700) / <alpha-value>)',
+          800: 'rgb(var(--c-olive-800) / <alpha-value>)', // Dark olive headings (flipped in dark)
+          900: 'rgb(var(--c-olive-900) / <alpha-value>)', // Deep olive sidebar background
+          950: 'rgb(var(--c-olive-950) / <alpha-value>)',
+        },
+        callout: {
+          'amber-bg': 'rgb(var(--c-callout-amber-bg) / <alpha-value>)',
+          'amber-border': 'rgb(var(--c-callout-amber-border) / <alpha-value>)',
+          'amber-text': 'rgb(var(--c-callout-amber-text) / <alpha-value>)',
         },
         slate: {
           850: '#1e293b',
@@ -43,10 +50,10 @@ export default {
           900: '#0b1b2b',
         },
         accent: {
-          olive: '#687747',
-          blue: '#4A6B82',
+          olive: 'rgb(var(--c-olive-600) / <alpha-value>)',
+          blue: 'rgb(var(--c-accent-blue) / <alpha-value>)',
           teal: '#537A6A',
-          amber: '#C87D32',
+          amber: 'rgb(var(--c-accent-amber) / <alpha-value>)',
           rose: '#B85450',
           indigo: '#5A6577'
         }

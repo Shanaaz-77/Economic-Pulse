@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import DemoDataBadge from '../../components/common/DemoDataBadge';
 import { DisclosureAccordion, ResearchNote } from '../../components/common/ProgressiveDisclosure';
+import useThemeColors from '../../hooks/useThemeColors';
 
 const TARGET_VARIABLES = [
   { id: 'gdp', name: 'Real GDP Growth (% YoY)', unit: '%', currentVal: '7.4%', forecastVal: '7.2%', uncertainty: '±0.45 pp', horizon: 'Q2 2026 to Q4 2027' },
@@ -57,6 +58,7 @@ const FORECAST_TRAJECTORIES = {
 };
 
 export default function ForecastsPage({ evidenceMode = false }) {
+  const themeColors = useThemeColors();
   const [selectedTarget, setSelectedTarget] = useState('gdp');
   const [selectedModel, setSelectedModel] = useState('ensemble');
   const [horizon, setHorizon] = useState('4Q'); // '2Q' | '4Q' | '8Q'
@@ -275,9 +277,9 @@ export default function ForecastsPage({ evidenceMode = false }) {
                       <stop offset="100%" stopColor="#9EAE82" stopOpacity={0.1} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" vertical={false} />
-                  <XAxis dataKey="period" tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={{ stroke: '#CBD3BD' }} />
-                  <YAxis width={48} tick={{ fill: '#74786E', fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={{ stroke: '#CBD3BD' }} unit={targetObj.unit} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
+                  <XAxis dataKey="period" tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={{ stroke: themeColors.axisStroke }} />
+                  <YAxis width={48} tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }} axisLine={{ stroke: themeColors.axisStroke }} unit={targetObj.unit} />
                   <Tooltip content={<CustomTooltip />} />
 
                   {/* 95% Confidence Band */}
@@ -300,7 +302,7 @@ export default function ForecastsPage({ evidenceMode = false }) {
             {/* Legend explaining line vs bands */}
             <div className="flex flex-wrap items-center justify-between text-xs font-mono text-muted-grey pt-2 border-t border-soft-olive gap-3">
               <div className="flex items-center space-x-1.5">
-                <span className="w-3 h-1 bg-[#292D27] inline-block" />
+                <span className="w-3 h-1 bg-charcoal inline-block" />
                 <span>Historical Actual</span>
               </div>
               <div className="flex items-center space-x-1.5">
@@ -308,11 +310,11 @@ export default function ForecastsPage({ evidenceMode = false }) {
                 <span>Model Median Forecast</span>
               </div>
               <div className="flex items-center space-x-1.5">
-                <span className="w-3 h-3 bg-[#9EAE82]/50 inline-block rounded-xs" />
+                <span className="w-3 h-3 bg-olive-400/50 inline-block rounded-xs" />
                 <span>80% Confidence Interval</span>
               </div>
               <div className="flex items-center space-x-1.5">
-                <span className="w-3 h-3 bg-[#CBD3BD]/50 inline-block rounded-xs" />
+                <span className="w-3 h-3 bg-olive-300/50 inline-block rounded-xs" />
                 <span>95% Confidence Interval</span>
               </div>
             </div>
@@ -425,8 +427,8 @@ export default function ForecastsPage({ evidenceMode = false }) {
             defaultOpen={false}
           >
             <div className="space-y-4 pt-3 text-xs font-mono">
-              <div className="bg-white p-4 rounded-xl border border-[#E8DCC0] space-y-2">
-                <span className="text-[10px] font-bold text-[#8C6D23] uppercase tracking-wider">
+              <div className="bg-card p-4 rounded-xl border border-callout-amber-border space-y-2">
+                <span className="text-[10px] font-bold text-callout-amber-text uppercase tracking-wider">
                   BAYESIAN VECTOR AUTOREGRESSION (B-VAR) STRUCTURAL SPECIFICATION
                 </span>
                 <p className="text-charcoal font-sans text-xs leading-relaxed">

@@ -50,29 +50,29 @@ export default function CitizenLiteracyModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#292D27]/60 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl border border-[#E1E5D8] max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal/60 backdrop-blur-sm">
+      <div className="bg-card rounded-2xl shadow-2xl border border-soft-olive max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         
         {/* Modal Header */}
-        <div className="bg-[#3F4A30] text-white px-6 py-4 flex items-center justify-between">
+        <div className="bg-olive-900 text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <BookOpen className="w-5 h-5 text-[#CBD3BD]" />
+            <BookOpen className="w-5 h-5 text-olive-300" />
             <h2 className="text-lg font-serif font-bold tracking-tight">
               Ordinary Citizen Economic Literacy Guide
             </h2>
           </div>
           <button 
             onClick={onClose}
-            className="p-1 hover:bg-[#51603F] rounded-lg transition text-[#BAC4AB] hover:text-white"
+            className="p-1 hover:bg-olive-800 rounded-lg transition text-olive-200 hover:text-white"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-3 bg-[#FAFAF7]">
-          <div className="bg-[#F2F4EC] border border-[#CBD3BD] text-[#292D27] p-3.5 rounded-xl text-xs font-medium">
-            💡 <strong className="text-[#3F4A30]">The Ordinary Citizen Test:</strong> This guide answers 10 foundational economic questions in plain, non-academic language to empower users to understand data for themselves.
+        <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-3 bg-warm-white">
+          <div className="bg-pale-olive border border-olive-300 text-charcoal p-3.5 rounded-xl text-xs font-medium">
+            💡 <strong className="text-olive-800">The Ordinary Citizen Test:</strong> This guide answers 10 foundational economic questions in plain, non-academic language to empower users to understand data for themselves.
           </div>
 
           <div className="space-y-2 mt-4">
@@ -82,22 +82,22 @@ export default function CitizenLiteracyModal({ isOpen, onClose }) {
                 <div 
                   key={idx} 
                   className={`border rounded-xl transition-all ${
-                    isOpen ? 'border-[#687747] bg-[#F2F4EC]/60 shadow-sm' : 'border-[#E1E5D8] hover:border-[#CBD3BD] bg-white'
+                    isOpen ? 'border-olive-600 bg-pale-olive/60 shadow-sm' : 'border-soft-olive hover:border-olive-300 bg-card'
                   }`}
                 >
                   <button
                     onClick={() => setOpenIdx(isOpen ? null : idx)}
-                    className="w-full px-4 py-3 text-left font-semibold text-[#292D27] text-sm flex items-center justify-between"
+                    className="w-full px-4 py-3 text-left font-semibold text-charcoal text-sm flex items-center justify-between"
                   >
                     <span className="flex items-center space-x-2">
-                      <HelpCircle className="w-4 h-4 text-[#687747] shrink-0" />
+                      <HelpCircle className="w-4 h-4 text-olive-600 shrink-0" />
                       <span>{item.q}</span>
                     </span>
-                    {isOpen ? <ChevronUp className="w-4 h-4 text-[#74786E]" /> : <ChevronDown className="w-4 h-4 text-[#74786E]" />}
+                    {isOpen ? <ChevronUp className="w-4 h-4 text-muted-grey" /> : <ChevronDown className="w-4 h-4 text-muted-grey" />}
                   </button>
 
                   {isOpen && (
-                    <div className="px-4 pb-4 pt-1 text-xs text-[#555C4F] leading-relaxed border-t border-[#E1E5D8] font-sans">
+                    <div className="px-4 pb-4 pt-1 text-xs text-charcoal-700 leading-relaxed border-t border-soft-olive font-sans">
                       {item.a}
                     </div>
                   )}
@@ -108,10 +108,10 @@ export default function CitizenLiteracyModal({ isOpen, onClose }) {
         </div>
 
         {/* Modal Footer */}
-        <div className="bg-[#FAF7F0] px-6 py-3 border-t border-[#E8DFC8] flex justify-end">
+        <div className="bg-callout-amber-bg px-6 py-3 border-t border-callout-amber-border flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-[#687747] hover:bg-[#546237] text-white rounded-xl text-xs font-semibold transition shadow-sm"
+            className="px-4 py-2 bg-olive-600 hover:bg-olive-700 text-white rounded-xl text-xs font-semibold transition shadow-sm"
           >
             Got it, return to app
           </button>

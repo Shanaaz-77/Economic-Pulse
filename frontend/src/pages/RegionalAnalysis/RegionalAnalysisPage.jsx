@@ -12,6 +12,7 @@ import { REGIONAL_DATA } from '../../data/regionalData';
 import IndiaStateMap from '../../components/maps/IndiaStateMap';
 import DemoDataBadge from '../../components/common/DemoDataBadge';
 import { DisclosureAccordion, ResearchNote } from '../../components/common/ProgressiveDisclosure';
+import useThemeColors from '../../hooks/useThemeColors';
 
 const METRIC_OPTIONS = [
   { id: 'gsdpGrowth', name: 'Real GSDP Growth (% YoY)', unit: '%' },
@@ -24,6 +25,7 @@ const METRIC_OPTIONS = [
 ];
 
 export default function RegionalAnalysisPage({ evidenceMode = false }) {
+  const themeColors = useThemeColors();
   const [selectedStateId, setSelectedStateId] = useState('mh'); // Default to Maharashtra
   const [activeMetric, setActiveMetric] = useState('gsdpGrowth');
 
@@ -199,9 +201,9 @@ export default function RegionalAnalysisPage({ evidenceMode = false }) {
               <div className="w-full min-w-0 overflow-hidden h-[190px] bg-pale-olive/20 rounded-2xl border border-soft-olive p-2 relative">
                 <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                   <LineChart data={selectedState.historicalGrowth} margin={{ top: 10, right: 15, bottom: 0, left: 10 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" vertical={false} />
-                    <XAxis dataKey="year" tick={{ fill: '#74786E', fontSize: 10, fontFamily: 'JetBrains Mono' }} />
-                    <YAxis width={45} tick={{ fill: '#74786E', fontSize: 10, fontFamily: 'JetBrains Mono' }} unit="%" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
+                    <XAxis dataKey="year" tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }} />
+                    <YAxis width={45} tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }} unit="%" />
                     <Tooltip />
                     <Line type="monotone" name={`${selectedState.name} Growth`} dataKey="growth" stroke="#687747" strokeWidth={2.5} dot={{ r: 4 }} />
                   </LineChart>
@@ -318,8 +320,8 @@ export default function RegionalAnalysisPage({ evidenceMode = false }) {
             defaultOpen={false}
           >
             <div className="space-y-4 pt-3 text-xs font-mono">
-              <div className="bg-white p-4 rounded-xl border border-[#E8DCC0] space-y-2">
-                <span className="text-[10px] font-bold text-[#8C6D23] uppercase tracking-wider">
+              <div className="bg-card p-4 rounded-xl border border-callout-amber-border space-y-2">
+                <span className="text-[10px] font-bold text-callout-amber-text uppercase tracking-wider">
                   FINANCE COMMISSION HORIZONTAL TAX DEVOLUTION WEIGHTS
                 </span>
                 <p className="text-charcoal font-sans text-xs leading-relaxed">

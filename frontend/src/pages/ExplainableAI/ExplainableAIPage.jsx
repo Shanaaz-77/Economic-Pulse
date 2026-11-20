@@ -10,8 +10,10 @@ import {
 import { XAI_DATA } from '../../data/explainableAIData';
 import DemoDataBadge from '../../components/common/DemoDataBadge';
 import { DisclosureAccordion, ResearchNote } from '../../components/common/ProgressiveDisclosure';
+import useThemeColors from '../../hooks/useThemeColors';
 
 export default function ExplainableAIPage({ evidenceMode = false }) {
+  const themeColors = useThemeColors();
   const [activeTab, setActiveTab] = useState('waterfall'); // 'waterfall' | 'global' | 'lime'
   const [testCapex, setTestCapex] = useState(11.1); // in Lakh Cr
   const [testOil, setTestOil] = useState(74.2);
@@ -144,7 +146,7 @@ export default function ExplainableAIPage({ evidenceMode = false }) {
                     {!isBase && !isFinal && (
                       <span
                         className={`text-xs font-bold px-2 py-0.5 rounded ${
-                          isPos ? 'bg-[#E8F0DC] text-[#384E20]' : 'bg-[#FDF0ED] text-[#933833]'
+                          isPos ? 'bg-pale-olive text-olive-800' : 'bg-callout-amber-bg text-callout-amber-text'
                         }`}
                       >
                         {item.contribution > 0 ? '+' : ''}{item.contribution}%
@@ -179,9 +181,9 @@ export default function ExplainableAIPage({ evidenceMode = false }) {
                 layout="vertical"
                 margin={{ top: 10, right: 20, left: 10, bottom: 5 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" horizontal={false} />
-                <XAxis type="number" tick={{ fill: '#74786E', fontSize: 10, fontFamily: 'JetBrains Mono' }} />
-                <YAxis width={110} dataKey="feature" type="category" tick={{ fill: '#74786E', fontSize: 10, fontFamily: 'JetBrains Mono' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} horizontal={false} />
+                <XAxis type="number" tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }} />
+                <YAxis width={110} dataKey="feature" type="category" tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }} />
                 <Tooltip />
                 <Bar dataKey="importance" fill="#687747" radius={[0, 4, 4, 0]} />
               </BarChart>
@@ -352,8 +354,8 @@ export default function ExplainableAIPage({ evidenceMode = false }) {
         defaultOpen={false}
       >
         <div className="space-y-4 pt-3 text-xs font-mono">
-          <div className="bg-white p-4 rounded-xl border border-[#E8DCC0] space-y-2">
-            <span className="text-[10px] font-bold text-[#8C6D23] uppercase tracking-wider">
+          <div className="bg-card p-4 rounded-xl border border-callout-amber-border space-y-2">
+            <span className="text-[10px] font-bold text-callout-amber-text uppercase tracking-wider">
               SHAPLEY VALUE MATHEMATICAL DEFINITION
             </span>
             <p className="text-charcoal font-sans text-xs leading-relaxed">

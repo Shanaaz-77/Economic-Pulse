@@ -18,12 +18,12 @@ export function DisclosureAccordion({
 
   const badgeStyles = {
     olive: 'bg-pale-olive text-olive-800 border-soft-olive',
-    gold: 'bg-[#FAF5E8] text-[#8C6D23] border-[#E8DCC0]',
+    gold: 'bg-callout-amber-bg text-callout-amber-text border-callout-amber-border',
     charcoal: 'bg-warm-white text-charcoal border-soft-olive'
   };
 
   return (
-    <div className="rounded-2xl border border-soft-olive bg-white overflow-hidden transition-all duration-300 shadow-2xs">
+    <div className="rounded-2xl border border-soft-olive bg-card overflow-hidden transition-all duration-300 shadow-2xs">
       <button
         onClick={() => setIsOpen(prev => !prev)}
         className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-pale-olive/40 transition-colors focus:outline-none"
@@ -61,7 +61,7 @@ export function DisclosureAccordion({
       </button>
 
       {isOpen && (
-        <div className="px-5 pb-5 pt-2 border-t border-soft-olive bg-warm-white/60 animate-fadeIn">
+        <div className="px-5 pb-5 pt-2 border-t border-soft-olive bg-warm-white animate-fadeIn">
           {children}
         </div>
       )}
@@ -79,7 +79,7 @@ export function ResearchNote({
   category = 'RESEARCH MEMORANDUM'
 }) {
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-white border border-soft-olive shadow-2xs space-y-2 relative overflow-hidden">
+    <div className="p-4 sm:p-5 rounded-2xl bg-card border border-soft-olive shadow-2xs space-y-2 relative overflow-hidden">
       <div className="flex items-center justify-between border-b border-soft-olive pb-2">
         <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-olive-800">
           {category}
@@ -117,7 +117,7 @@ export function ContextualActionPill({
       className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold transition shadow-2xs active:scale-95 ${
         active
           ? 'bg-olive-800 text-white border border-olive-900'
-          : 'bg-white/80 backdrop-blur-md border border-soft-olive text-olive-800 hover:bg-pale-olive hover:text-deep-olive'
+          : 'bg-card/80 backdrop-blur-md border border-soft-olive text-olive-800 hover:bg-pale-olive hover:text-deep-olive'
       }`}
     >
       <span>{label}</span>

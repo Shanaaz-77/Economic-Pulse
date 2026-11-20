@@ -11,8 +11,10 @@ import {
 import { RELATIONSHIPS_DATA } from '../../data/relationshipsData';
 import DemoDataBadge from '../../components/common/DemoDataBadge';
 import { DisclosureAccordion, ResearchNote } from '../../components/common/ProgressiveDisclosure';
+import useThemeColors from '../../hooks/useThemeColors';
 
 export default function RelationshipsPage({ evidenceMode = false }) {
+  const themeColors = useThemeColors();
   const [selectedRelId, setSelectedRelId] = useState('oil-inflation');
 
   const activeRel = RELATIONSHIPS_DATA.find(r => r.id === selectedRelId) || RELATIONSHIPS_DATA[0];
@@ -139,19 +141,19 @@ export default function RelationshipsPage({ evidenceMode = false }) {
                 <div className="w-full min-w-0 overflow-hidden h-[240px] bg-pale-olive/20 rounded-2xl border border-soft-olive p-2 relative">
                   <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                     <ScatterChart margin={{ top: 10, right: 15, bottom: 10, left: 10 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E1E5D8" />
+                      <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} />
                       <XAxis
                         dataKey={Object.keys(activeRel.scatterData[0])[0]}
                         name={activeRel.sourceVariable}
-                        tick={{ fill: '#74786E', fontSize: 10, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: '#CBD3BD' }}
+                        tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                        axisLine={{ stroke: themeColors.axisStroke }}
                       />
                       <YAxis
                         width={45}
                         dataKey={Object.keys(activeRel.scatterData[0])[1]}
                         name={activeRel.targetVariable}
-                        tick={{ fill: '#74786E', fontSize: 10, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: '#CBD3BD' }}
+                        tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                        axisLine={{ stroke: themeColors.axisStroke }}
                       />
                       <Tooltip cursor={{ strokeDasharray: '3 3' }} />
                       <Scatter
@@ -286,8 +288,8 @@ export default function RelationshipsPage({ evidenceMode = false }) {
             defaultOpen={false}
           >
             <div className="space-y-4 pt-3 text-xs font-mono">
-              <div className="bg-white p-4 rounded-xl border border-[#E8DCC0] space-y-2">
-                <span className="text-[10px] font-bold text-[#8C6D23] uppercase tracking-wider">
+              <div className="bg-card p-4 rounded-xl border border-callout-amber-border space-y-2">
+                <span className="text-[10px] font-bold text-callout-amber-text uppercase tracking-wider">
                   STRUCTURAL VECTOR AUTOREGRESSION (SVAR) IDENTIFICATION STRATEGY
                 </span>
                 <p className="text-charcoal font-sans text-xs leading-relaxed">

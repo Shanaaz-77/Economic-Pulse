@@ -440,8 +440,8 @@ export default function ScenariosPage({ evidenceMode = false }) {
             defaultOpen={false}
           >
             <div className="space-y-4 pt-3 text-xs font-mono">
-              <div className="bg-white p-4 rounded-xl border border-[#E8DCC0] space-y-2">
-                <span className="text-[10px] font-bold text-[#8C6D23] uppercase tracking-wider">
+              <div className="bg-card p-4 rounded-xl border border-callout-amber-border space-y-2">
+                <span className="text-[10px] font-bold text-callout-amber-text uppercase tracking-wider">
                   STRUCTURAL PARTIAL-EQUILIBRIUM ELASTICITY SPECIFICATION
                 </span>
                 <p className="text-charcoal font-sans text-xs leading-relaxed">

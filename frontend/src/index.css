@@ -6,20 +6,51 @@
 
 @layer base {
   :root {
-    /* Primary White + Olive Green Colour Palette */
-    --warm-white: #FAFAF7;         /* Main application background */
-    --sidebar-olive: #3F4A30;      /* Primary sidebar background */
-    --olive-primary: #687747;      /* Primary brand colour */
-    --deep-olive: #414B32;         /* Dark olive headings */
-    --card-white: #FFFFFF;         /* Primary cards */
-    --pale-olive: #F2F4EC;         /* Secondary surfaces */
-    --soft-olive: #E1E5D8;         /* Borders and dividers */
-    --charcoal: #292D27;           /* Primary text */
-    --muted-grey: #74786E;         /* Secondary text */
-    --hover-olive: #E9EDDF;        /* Hover background */
-    --focus-olive: #687747;        /* Focus and selection */
+    color-scheme: light;
+
+    /* Primary RGB Palette tokens for Tailwind rgb(var(--c-x) / <alpha-value>) */
+    --c-card: 255 255 255;            /* #FFFFFF */
+    --c-warm-white: 250 250 247;      /* #FAFAF7 */
+    --c-pale-olive: 242 244 236;      /* #F2F4EC */
+    --c-soft-olive: 225 229 216;      /* #E1E5D8 */
+    --c-light-olive: 233 237 223;     /* #E9EDDF */
     
-    /* Supporting Accent Palette */
+    --c-charcoal: 41 45 39;           /* #292D27 */
+    --c-charcoal-900: 31 34 30;       /* #1F221E */
+    --c-charcoal-700: 61 66 58;       /* #3D423A */
+    --c-muted-grey: 116 120 110;      /* #74786E */
+    
+    --c-olive-50: 247 249 243;        /* #F7F9F3 */
+    --c-olive-100: 242 244 236;       /* #F2F4EC */
+    --c-olive-200: 225 229 216;       /* #E1E5D8 */
+    --c-olive-300: 203 211 189;       /* #CBD3BD */
+    --c-olive-400: 158 174 130;       /* #9EAE82 */
+    --c-olive-500: 125 141 92;        /* #7D8D5C */
+    --c-olive-600: 104 119 71;        /* #687747 */
+    --c-olive-700: 84 98 55;          /* #546237 */
+    --c-olive-800: 65 75 50;          /* #414B32 */
+    --c-olive-900: 63 74 48;          /* #3F4A30 */
+    --c-olive-950: 40 48 30;          /* #28301E */
+
+    --c-callout-amber-bg: 250 247 240;      /* #FAF7F0 */
+    --c-callout-amber-border: 232 220 192;  /* #E8DCC0 */
+    --c-callout-amber-text: 140 109 35;     /* #8C6D23 */
+
+    --c-accent-blue: 74 107 130;      /* #4A6B82 */
+    --c-accent-amber: 200 125 50;     /* #C87D32 */
+
+    /* Supporting Legacy Hex Palette */
+    --warm-white: #FAFAF7;
+    --sidebar-olive: #3F4A30;
+    --olive-primary: #687747;
+    --deep-olive: #414B32;
+    --card-white: #FFFFFF;
+    --pale-olive: #F2F4EC;
+    --soft-olive: #E1E5D8;
+    --charcoal: #292D27;
+    --muted-grey: #74786E;
+    --hover-olive: #E9EDDF;
+    --focus-olive: #687747;
     --olive-light: #7D8D5C;
     --olive-darker: #28301E;
     --accent-blue: #4A6B82;
@@ -27,8 +58,72 @@
     --accent-neutral: #8C9283;
   }
 
+  .dark {
+    color-scheme: dark;
+
+    /* Complementary Dark Olive + Deep Charcoal Palette (RGB for Tailwind) */
+    --c-card: 25 32 21;               /* #192015 elevated card */
+    --c-warm-white: 17 21 15;         /* #11150F dark canvas */
+    --c-pale-olive: 34 43 29;         /* #222B1D secondary surfaces */
+    --c-soft-olive: 46 58 39;         /* #2E3A27 borders & dividers */
+    --c-light-olive: 38 50 32;        /* #263220 hover surfaces */
+
+    --c-charcoal: 235 240 230;        /* #EBF0E6 crisp primary text */
+    --c-charcoal-900: 245 248 242;    /* #F5F8F2 */
+    --c-charcoal-700: 210 218 201;    /* #D2DAC9 */
+    --c-muted-grey: 159 169 150;      /* #9FA996 secondary text */
+
+    /* Flipped Olive scale for dark mode so olive-800 is a light heading colour */
+    --c-olive-50: 20 26 17;           /* #141A11 deep background */
+    --c-olive-100: 25 33 20;          /* #192114 */
+    --c-olive-200: 34 44 28;          /* #222C1C */
+    --c-olive-300: 46 59 38;          /* #2E3B26 */
+    --c-olive-400: 75 95 62;          /* #4B5F3E */
+    --c-olive-500: 107 132 85;        /* #6B8455 */
+    --c-olive-600: 142 167 100;       /* #8EA764 crisp brand olive */
+    --c-olive-700: 181 200 150;       /* #B5C896 */
+    --c-olive-800: 226 234 216;       /* #E2EAD8 crisp light heading */
+    --c-olive-900: 238 244 232;       /* #EEF4E8 brightest heading */
+    --c-olive-950: 245 248 242;       /* #F5F8F2 */
+
+    --c-callout-amber-bg: 42 34 21;         /* #2A2215 */
+    --c-callout-amber-border: 92 68 32;     /* #5C4420 */
+    --c-callout-amber-text: 232 193 114;    /* #E8C172 */
+
+    --c-accent-blue: 106 140 166;     /* #6A8CA6 */
+    --c-accent-amber: 217 149 76;     /* #D9954C */
+
+    /* Supporting Legacy Hex Palette */
+    --warm-white: #11150F;
+    --sidebar-olive: #182014;
+    --olive-primary: #8EA764;
+    --deep-olive: #E2EAD8;
+    --card-white: #192015;
+    --pale-olive: #222B1D;
+    --soft-olive: #2E3A27;
+    --charcoal: #EBF0E6;
+    --muted-grey: #9FA996;
+    --hover-olive: #263220;
+    --focus-olive: #8EA764;
+    --olive-light: #9BB370;
+    --olive-darker: #131A0F;
+    --accent-blue: #6A8CA6;
+    --accent-amber: #D9954C;
+    --accent-neutral: #9FA596;
+  }
+
   * {
     box-sizing: border-box;
+  }
+
+  /* Dark mode text selection */
+  .dark ::selection {
+    background-color: #3C4A32;
+    color: #FFFFFF;
+  }
+  .dark ::-moz-selection {
+    background-color: #3C4A32;
+    color: #FFFFFF;
   }
 
   body {
@@ -128,7 +223,7 @@
 .card-premium {
   border: 1px solid var(--soft-olive);
   border-radius: 14px;
-  background-color: #FFFFFF;
+  background-color: var(--card-white);
   box-shadow: 0 1px 3px rgba(41, 45, 39, 0.04), 0 4px 16px rgba(41, 45, 39, 0.02);
   transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
 }
@@ -139,7 +234,7 @@
 }
 
 .pulse-card {
-  background-color: #FFFFFF;
+  background-color: var(--card-white);
   border: 1px solid var(--soft-olive);
   border-radius: 14px;
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
@@ -150,6 +245,89 @@
   transform: translateY(-3px);
   border-color: #BAC4AB;
   box-shadow: 0 10px 28px -6px rgba(63, 74, 48, 0.1);
+}
+
+/* ============================================
+   DARK MODE — GLOBAL TOKEN OVERRIDES
+   These override hardcoded bg/border/text that
+   aren't reachable via Tailwind dark: variants.
+   ============================================ */
+/* bg-white surfaces → card token */
+.dark .card-premium,
+.dark .pulse-card {
+  background-color: var(--card-white) !important;
+  border-color: var(--soft-olive) !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.25);
+}
+.dark .card-premium:hover,
+.dark .pulse-card:hover {
+  border-color: #4F5E3E !important;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+}
+
+/* Any remaining bg-white element (sections, panels not using card-premium) */
+.dark section.bg-white,
+.dark div.bg-white,
+.dark article.bg-white {
+  background-color: var(--card-white) !important;
+}
+
+/* bg-white/95 tooltips (Recharts custom tooltips) */
+.dark .bg-white\/95 {
+  background-color: rgba(25, 32, 21, 0.97) !important;
+}
+
+/* Demo banner */
+.dark .demo-banner {
+  background: #1C2417 !important;
+  border-color: var(--soft-olive) !important;
+}
+
+/* Category/frequency chips (bg-pale-olive + border-soft-olive combos) */
+.dark .chip-category {
+  background-color: #222B1D !important;
+  border-color: #2E3A27 !important;
+  color: #BAC4AB !important;
+}
+
+/* Change chips — positive / negative / neutral */
+.dark .chip-positive {
+  background-color: #1F2B18 !important;
+  color: #B7D18F !important;
+  border-color: #3C4A32 !important;
+}
+.dark .chip-negative {
+  background-color: #2E1B18 !important;
+  color: #E58C86 !important;
+  border-color: #4A2A26 !important;
+}
+.dark .chip-neutral {
+  background-color: #222B1D !important;
+  color: #9FA996 !important;
+  border-color: #2E3A27 !important;
+}
+
+/* Hover backgrounds on row items */
+.dark .hover-row:hover {
+  background-color: #1D2518 !important;
+}
+
+/* Nuance / amber callout boxes */
+.dark .nuance-callout {
+  background-color: #2A2211 !important;
+  border-color: #5C4420 !important;
+  color: #E8C172 !important;
+}
+
+/* bg-pale-olive/50 half-opaque used in brief cards, regional rows */
+.dark .brief-card {
+  background-color: #1D2518 !important;
+  border-color: var(--soft-olive) !important;
+}
+
+/* hero decorative radial glow — override in dark */
+.dark .hero-glow {
+  background: radial-gradient(ellipse at top right, rgba(142,167,100,0.12) 0%, transparent 70%) !important;
 }
 
 /* ============================================
@@ -379,6 +557,11 @@ input:focus-visible {
   border-left: 4px solid var(--accent-amber);
 }
 
+.demo-banner-badge {
+  background: #3F4A30;
+  color: #FFFFFF;
+}
+
 /* ============================================
    CHART TOOLTIP STYLES (PURE WHITE + OLIVE BORDER)
    ============================================ */
@@ -427,3 +610,200 @@ input:focus-visible {
   overflow: hidden;
   user-select: none;
 }
+
+/* ============================================
+   DARK THEME GLOBAL STYLES & OVERRIDES
+   ============================================ */
+.dark body {
+  background-color: var(--warm-white);
+  color: var(--charcoal);
+}
+
+.dark h1,
+.dark h2,
+.dark h3,
+.dark h4,
+.dark .font-serif-heading {
+  color: var(--deep-olive);
+}
+
+.dark .bg-white {
+  background-color: var(--card-white) !important;
+}
+
+.dark .bg-warm-white {
+  background-color: var(--warm-white) !important;
+}
+
+.dark .bg-pale-olive {
+  background-color: var(--pale-olive) !important;
+}
+
+.dark .bg-sidebar-olive {
+  background-color: var(--sidebar-olive) !important;
+}
+
+.dark .text-charcoal {
+  color: var(--charcoal) !important;
+}
+
+.dark .text-deep-olive {
+  color: var(--deep-olive) !important;
+}
+
+.dark .text-muted-grey {
+  color: var(--muted-grey) !important;
+}
+
+.dark .border-soft-olive {
+  border-color: var(--soft-olive) !important;
+}
+
+.dark .card-premium,
+.dark .pulse-card {
+  background-color: var(--card-white);
+  border-color: var(--soft-olive);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.dark .card-premium:hover,
+.dark .pulse-card:hover {
+  border-color: #4F5E3E;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.dark .glass-header {
+  background: rgba(17, 21, 15, 0.94);
+  border-color: var(--soft-olive);
+}
+
+.dark .command-palette {
+  background-color: var(--card-white);
+  border-color: var(--soft-olive);
+}
+
+.dark .command-palette-backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.dark .demo-banner {
+  background: #1C2417;
+  border-color: var(--soft-olive);
+}
+
+.dark .demo-banner-badge {
+  background: #2E3A27;
+  color: #E2EAD8;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-track {
+  background: var(--pale-olive);
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #36442E;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #4E6041;
+}
+
+.dark .recharts-cartesian-grid line {
+  stroke: #2E3A27 !important;
+}
+
+.dark .recharts-text {
+  fill: #9FA996 !important;
+}
+
+.dark .recharts-tooltip-cursor {
+  stroke: #4F5E3E !important;
+}
+
+.dark select {
+  background-color: var(--pale-olive) !important;
+  color: var(--charcoal) !important;
+  border-color: var(--soft-olive) !important;
+}
+
+.dark input {
+  color: var(--charcoal) !important;
+}
+
+.dark .evidence-toggle {
+  background: var(--pale-olive);
+  border-color: var(--soft-olive);
+}
+
+.dark .evidence-toggle button {
+  color: var(--muted-grey);
+}
+
+.dark .evidence-toggle button.active {
+  background: var(--sidebar-olive);
+  color: #FFFFFF;
+  border: 1px solid var(--soft-olive);
+}
+
+.dark .bg-white {
+  background-color: rgb(var(--c-card)) !important;
+}
+
+.dark .bg-white\/95,
+.dark .bg-white\/90,
+.dark .bg-white\/80 {
+  background-color: rgba(25, 32, 21, 0.95) !important;
+}
+
+.dark .border-soft-olive,
+.dark .border-\[\#E1E5D8\] {
+  border-color: rgb(var(--c-soft-olive)) !important;
+}
+
+.dark .border-\[\#CBD3BD\] {
+  border-color: rgb(var(--c-olive-300)) !important;
+}
+
+.dark .bg-\[\#F2F4EC\] {
+  background-color: rgb(var(--c-pale-olive)) !important;
+}
+
+.dark .bg-\[\#FAF7F0\],
+.dark .bg-\[\#FAF3E6\] {
+  background-color: rgb(var(--c-callout-amber-bg)) !important;
+}
+
+.dark .border-\[\#E8DCC0\],
+.dark .border-\[\#E8DFC8\],
+.dark .border-\[\#E8D2A8\] {
+  border-color: rgb(var(--c-callout-amber-border)) !important;
+}
+
+.dark .text-\[\#8C6D23\],
+.dark .text-\[\#8A5A20\],
+.dark .text-\[\#A66B38\],
+.dark .text-\[\#7A4A20\] {
+  color: rgb(var(--c-callout-amber-text)) !important;
+}
+
+.dark .text-\[\#292D27\] {
+  color: rgb(var(--c-charcoal)) !important;
+}
+
+.dark .text-\[\#74786E\] {
+  color: rgb(var(--c-muted-grey)) !important;
+}
+
+.dark .text-\[\#555C4F\] {
+  color: rgb(var(--c-charcoal-700)) !important;
+}
+
+.dark .text-\[\#3F4A30\],
+.dark .text-\[\#414B32\] {
+  color: rgb(var(--c-olive-800)) !important;
+}
+
+.dark svg path[stroke="#FFFFFF"] {
+  stroke: #1F2718;
+}
+

@@ -114,24 +114,24 @@ export default function DemoStoryTour({
   };
 
   return (
-    <div className="bg-[#FAF7F0] text-[#292D27] px-4 py-3 border-b border-[#E8DFC8] shadow-sm transition-all">
+    <div className="bg-callout-amber-bg text-charcoal px-4 py-3 border-b border-callout-amber-border shadow-sm transition-colors duration-200">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         {/* Left: Step Info */}
         <div className="flex items-start space-x-3">
-          <div className="bg-[#3F4A30] text-white p-2 rounded-xl font-mono font-bold text-xs shrink-0 mt-0.5">
+          <div className="bg-olive-900 text-white p-2 rounded-xl font-mono font-bold text-xs shrink-0 mt-0.5 border border-olive-700">
             {stepObj.step}/10
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <span className="font-bold text-sm tracking-tight font-serif text-[#3F4A30]">{stepObj.title}</span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#F2F4EC] text-[#546237] border border-[#CBD3BD] uppercase">
+              <span className="font-bold text-sm tracking-tight font-serif text-deep-olive">{stepObj.title}</span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-pale-olive text-olive-700 border border-olive-300 uppercase">
                 Demo Walkthrough
               </span>
             </div>
-            <p className="text-xs font-semibold text-[#292D27] mt-0.5">
-              <span className="text-[#687747] font-mono">User Question:</span> {stepObj.userQuestion}
+            <p className="text-xs font-semibold text-charcoal mt-0.5">
+              <span className="text-olive-600 font-mono">User Question:</span> {stepObj.userQuestion}
             </p>
-            <p className="text-xs text-[#555C4F] mt-0.5 max-w-3xl">
+            <p className="text-xs text-muted-grey mt-0.5 max-w-3xl leading-relaxed">
               {stepObj.guidance}
             </p>
           </div>
@@ -143,7 +143,7 @@ export default function DemoStoryTour({
             value={currentStep}
             onChange={(e) => handleStepJump(Number(e.target.value))}
             aria-label="Jump to Demo Step"
-            className="bg-white border border-[#CBD3BD] text-[#292D27] text-xs font-medium rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-[#687747] cursor-pointer"
+            className="bg-card border border-soft-olive text-charcoal text-xs font-medium rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-olive-600 cursor-pointer"
           >
             {DEMO_STEPS.map(s => (
               <option key={s.step} value={s.step}>Step {s.step}: {s.tab.toUpperCase()}</option>
@@ -153,7 +153,7 @@ export default function DemoStoryTour({
           <button
             onClick={handlePrev}
             disabled={currentStep === 1}
-            className="p-1.5 rounded-lg bg-white border border-[#CBD3BD] text-[#3F4A30] hover:bg-[#F2F4EC] disabled:opacity-40 transition"
+            className="p-1.5 rounded-lg bg-card border border-soft-olive text-charcoal hover:bg-pale-olive disabled:opacity-40 transition"
             title="Previous Step"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -162,7 +162,7 @@ export default function DemoStoryTour({
           <button
             onClick={handleNext}
             disabled={currentStep === 10}
-            className="flex items-center space-x-1 px-3.5 py-1.5 rounded-lg bg-[#687747] hover:bg-[#546237] text-white font-semibold text-xs transition shadow-sm"
+            className="flex items-center space-x-1 px-3.5 py-1.5 rounded-lg bg-olive-600 hover:bg-olive-700 text-white font-semibold text-xs transition shadow-sm"
           >
             <span>{currentStep === 10 ? 'Finish Tour' : 'Next Step'}</span>
             <ChevronRight className="w-4 h-4" />
@@ -170,7 +170,7 @@ export default function DemoStoryTour({
 
           <button
             onClick={onClose}
-            className="p-1.5 text-[#74786E] hover:text-[#292D27] hover:bg-[#E1E5D8]/50 rounded-lg transition ml-1"
+            className="p-1.5 text-muted-grey hover:text-charcoal hover:bg-light-olive rounded-lg transition ml-1"
             title="Close Demo Tour"
           >
             <X className="w-4 h-4" />

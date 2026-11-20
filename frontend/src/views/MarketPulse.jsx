@@ -16,6 +16,7 @@ import {
   MARKET_INFLUENCE_FACTORS,
   RUPEE_TRANSMISSION_MODEL
 } from '../data/marketData';
+import useThemeColors from '../hooks/useThemeColors';
 
 const MARKET_TIME_RANGES = ['1D', '1W', '1M', '3M', '1Y', '5Y'];
 const CURRENCY_TIME_RANGES = ['1M', '3M', '1Y', '5Y'];

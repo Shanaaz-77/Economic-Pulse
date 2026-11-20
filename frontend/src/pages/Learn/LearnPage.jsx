@@ -229,9 +229,9 @@ export default function LearnPage({ evidenceMode = false }) {
                       let btnStyle = 'bg-white border-soft-olive text-charcoal hover:bg-pale-olive';
                       if (showResults) {
                         if (optIdx === q.correctAnswer) {
-                          btnStyle = 'bg-[#E8F0DC] border-olive-500 text-[#384E20] font-bold';
+                          btnStyle = 'bg-pale-olive border-olive-500 text-deep-olive font-bold';
                         } else if (isOptionSelected) {
-                          btnStyle = 'bg-[#FDF0ED] border-red-300 text-[#933833]';
+                          btnStyle = 'bg-callout-amber-bg border-callout-amber-border text-callout-amber-text';
                         }
                       } else if (isOptionSelected) {
                         btnStyle = 'bg-sidebar-olive text-white border-sidebar-olive font-bold';

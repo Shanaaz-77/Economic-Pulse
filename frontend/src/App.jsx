@@ -33,6 +33,32 @@ export default function App() {
 
   // UI state
   const [evidenceMode, setEvidenceMode] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+
+  // Theme state: Bright ('light') vs Dark ('dark') with localStorage persistence
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('economic_pulse_theme') || 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('economic_pulse_theme', theme);
+    } catch {}
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   // Modals & Guided Tour state
   const [demoTourActive, setDemoTourActive] = useState(false);
@@ -140,11 +166,15 @@ export default function App() {
           onStartDemoTour={startDemoTour}
           demoTourActive={demoTourActive}
           onReplayIntro={handleReplayIntro}
+          expanded={sidebarExpanded}
+          setExpanded={setSidebarExpanded}
+          theme={theme}
+          toggleTheme={toggleTheme}
         />
 
         {/* Guided Tour Banner (when active) */}
         {demoTourActive && (
-          <div className="fixed top-[58px] left-0 right-0 z-40 md:left-[72px]">
+          <div className={`fixed top-[58px] left-0 right-0 z-40 transition-all duration-300 ${sidebarExpanded ? 'md:left-[260px]' : 'md:left-[72px]'}`}>
             <DemoStoryTour
               currentStep={demoStep}
               setCurrentStep={setDemoStep}
@@ -156,8 +186,10 @@ export default function App() {
 
         {/* Main Content Area — Offset for Sidebar Rail & Header */}
         <main
-          className="flex-1 pt-[58px] md:pl-[72px] pb-16 md:pb-0 transition-all duration-300"
-          style={{ minHeight: '100vh', backgroundColor: '#FAFAF7' }}
+          className={`flex-1 pt-[58px] pb-10 md:pb-0 transition-all duration-300 ${
+            sidebarExpanded ? 'md:pl-[260px]' : 'md:pl-[72px]'
+          }`}
+          style={{ minHeight: '100vh', backgroundColor: 'var(--warm-white)' }}
           id="main-content"
           aria-label="Main content"
         >
@@ -196,7 +228,7 @@ export default function App() {
         </main>
 
         {/* The Economic Evidence Chain Navigation Footer */}
-        <div className="md:pl-[72px]">
+        <div className={`transition-all duration-300 ${sidebarExpanded ? 'md:pl-[260px]' : 'md:pl-[72px]'}`}>
           <NarrativeChainNav currentTab={currentTab} setCurrentTab={handleTabChange} />
         </div>
 
