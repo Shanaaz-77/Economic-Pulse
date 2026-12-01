@@ -5,7 +5,9 @@ cross-asset normalized comparison, transmission mechanisms, and intelligence dos
 """
 
 from typing import List, Optional
-from fastapi import APIRouter, Query, Path, HTTPException
+from fastapi import APIRouter, Depends, Query, Path, HTTPException
+
+from app.core.permissions import AuthenticatedPrincipal, Permission, require_permission
 
 from app.schemas.markets import (
     MarketsOverviewResponse,
@@ -128,10 +130,11 @@ def get_single_instrument(
     "/investigate/{instrument_id}",
     response_model=AIInvestmentInvestigationResponse,
     summary="Get AI Investment Intelligence Dossier",
-    description="Returns deep AI macroeconomic investigation for an asset: investment context, positive drivers, downside risks, scenario analysis, default simulation, 11-section research report, and AI transparency metadata."
+    description="Returns deep AI macroeconomic investigation for an asset: investment context, positive drivers, downside risks, scenario analysis, default simulation, 11-section research report, and AI transparency metadata. Requires registered user or admin role."
 )
 def get_investment_investigation(
-    instrument_id: str = Path(..., description="ID of instrument, e.g. 'nifty50', 'sensex', 'banknifty', 'usdinr', 'gsec10y', 'gold', 'crude'")
+    instrument_id: str = Path(..., description="ID of instrument, e.g. 'nifty50', 'sensex', 'banknifty', 'usdinr', 'gsec10y', 'gold', 'crude'"),
+    _principal: AuthenticatedPrincipal = Depends(require_permission(Permission.ANALYTICS_USE)),
 ):
     return AIInvestmentService.get_investigation(instrument_id)
 
@@ -139,11 +142,12 @@ def get_investment_investigation(
     "/investigate/{instrument_id}/simulate",
     response_model=SimulationResponse,
     summary="Run AI Investment Scenario Simulation",
-    description="Calculates deterministic investment outcomes across Optimistic, Base, and Adverse scenarios for a given principal amount and duration."
+    description="Calculates deterministic investment outcomes across Optimistic, Base, and Adverse scenarios for a given principal amount and duration. Requires registered user or admin role."
 )
 def run_investment_simulation(
     instrument_id: str = Path(..., description="ID of instrument"),
-    request: SimulationRequest = SimulationRequest()
+    request: SimulationRequest = SimulationRequest(),
+    _principal: AuthenticatedPrincipal = Depends(require_permission(Permission.ANALYTICS_USE)),
 ):
     return AIInvestmentService.run_simulation(instrument_id, request)
 

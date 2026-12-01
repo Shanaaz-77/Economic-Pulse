@@ -6,6 +6,7 @@ import {
   ExternalLink, BarChart3, Activity, ShieldCheck
 } from 'lucide-react';
 import MarketsService from '../../services/marketsService';
+import { useAuth } from '../../context/AuthContext';
 
 /**
  * AIInvestmentModal — Institutional Financial Research Terminal Interface
@@ -18,10 +19,12 @@ import MarketsService from '../../services/marketsService';
  * - Fixed Footer: Pinned command bar with report copy trigger and modal dismissal.
  */
 export default function AIInvestmentModal({ asset, isOpen, onClose }) {
+  const { isAuthenticated, openAuthModal } = useAuth();
   const [activeTab, setActiveTab] = useState('investigation'); // 'investigation' | 'simulation' | 'report' | 'transparency'
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [authRequired, setAuthRequired] = useState(false);
 
   // Simulation inputs
   const [simAmount, setSimAmount] = useState(10000);
@@ -30,12 +33,13 @@ export default function AIInvestmentModal({ asset, isOpen, onClose }) {
   const [simLoading, setSimLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Fetch AI investigation data when asset changes or modal opens
+  // Fetch AI investigation data when asset changes, modal opens, or auth state changes
   useEffect(() => {
     if (!isOpen || !asset?.id) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setAuthRequired(false);
 
     MarketsService.getInvestmentInvestigation(asset.id)
       .then(res => {
@@ -47,8 +51,13 @@ export default function AIInvestmentModal({ asset, isOpen, onClose }) {
       })
       .catch(err => {
         if (!cancelled) {
+          if (err?.status === 401) {
+            setAuthRequired(true);
+            setLoading(false);
+            return;
+          }
           console.error("AI Investment Investigation failed:", err);
-          setError("Failed to generate AI investment dossier from server.");
+          setError(err?.message || "Failed to generate AI investment dossier from server.");
           setLoading(false);
         }
       });
@@ -56,7 +65,7 @@ export default function AIInvestmentModal({ asset, isOpen, onClose }) {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, asset?.id]);
+  }, [isOpen, asset?.id, isAuthenticated]);
 
   // Handle dynamic simulation trigger
   const runDynamicSimulation = (amount, horizon) => {
@@ -328,6 +337,34 @@ DISCLAIMER: Strictly for educational analysis. Not investment advice.`;
               <div className="text-center space-y-1">
                 <p className="text-sm font-serif font-bold text-deep-olive">Synthesizing Macroeconomic Intelligence</p>
                 <p className="text-xs font-mono text-muted-grey">Evaluating causal matrices, transmission channels & scenario boundaries…</p>
+              </div>
+            </div>
+          ) : authRequired ? (
+            <div className="p-8 bg-card border border-soft-olive rounded-2xl text-center space-y-4 max-w-lg mx-auto my-12 shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-pale-olive border border-soft-olive text-olive-800 mx-auto flex items-center justify-center">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h3 className="font-serif font-bold text-lg text-deep-olive">
+                Registered Account Required
+              </h3>
+              <p className="text-xs font-sans text-muted-grey leading-relaxed">
+                AI Macroeconomic Investigations and scenario stress simulations are protected analytical tools available to signed-in Registered Users and Administrators.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('login')}
+                  className="px-5 py-2 bg-sidebar-olive hover:bg-olive-800 text-white rounded-xl text-xs font-semibold transition"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('register')}
+                  className="px-5 py-2 border border-soft-olive bg-warm-white hover:bg-pale-olive text-deep-olive rounded-xl text-xs font-semibold transition"
+                >
+                  Create Account
+                </button>
               </div>
             </div>
           ) : error ? (

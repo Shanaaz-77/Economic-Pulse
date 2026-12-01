@@ -5,8 +5,10 @@ import DemoStoryTour from './components/DemoStoryTour';
 import NarrativeChainNav from './components/NarrativeChainNav';
 import CitizenLiteracyModal from './components/CitizenLiteracyModal';
 import ArchitectureModal from './components/ArchitectureModal';
+import AuthModal from './components/auth/AuthModal';
+import { useAuth } from './context/AuthContext';
 
-// 10 Primary Section Pages
+// 10 Primary Section Pages + Admin Console
 import HomePage from './pages/Home/HomePage';
 import IndicatorsPage from './pages/Indicators/IndicatorsPage';
 import FinancialMarketsPage from './pages/FinancialMarkets/FinancialMarketsPage';
@@ -18,6 +20,7 @@ import RegionalAnalysisPage from './pages/RegionalAnalysis/RegionalAnalysisPage'
 import ExplainableAIPage from './pages/ExplainableAI/ExplainableAIPage';
 import LearnPage from './pages/Learn/LearnPage';
 import AboutPage from './pages/About/AboutPage';
+import AdminDashboardPage from './pages/Admin/AdminDashboardPage';
 
 export default function App() {
   // Intro state: strictly in-memory startup lifecycle state
@@ -140,6 +143,8 @@ export default function App() {
         return <LearnPage {...commonProps} />;
       case 'about':
         return <AboutPage {...commonProps} />;
+      case 'admin':
+        return <AdminDashboardPage {...commonProps} />;
       default:
         return <HomePage {...commonProps} />;
     }
@@ -149,7 +154,11 @@ export default function App() {
     <>
       {/* Cinematic Intro (Seen on first launch) */}
       {showIntro && (
-        <CinematicIntro onComplete={handleIntroComplete} />
+        <CinematicIntro
+          onComplete={handleIntroComplete}
+          theme={theme}
+          toggleTheme={toggleTheme}
+        />
       )}
 
       {/* Main App Container */}
@@ -241,6 +250,7 @@ export default function App() {
           isOpen={archModalOpen}
           onClose={() => setArchModalOpen(false)}
         />
+        <AuthModal />
       </div>
     </>
   );

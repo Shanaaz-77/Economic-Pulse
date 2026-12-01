@@ -4,6 +4,8 @@
  * Implements fallback mechanisms and caching for institutional data integrity.
  */
 
+import { apiRequest } from './httpClient';
+
 const API_BASE_URL = '/api/v1/markets';
 
 export const MarketsService = {
@@ -104,9 +106,7 @@ export const MarketsService = {
    */
   async getInvestmentInvestigation(instrumentId) {
     try {
-      const res = await fetch(`${API_BASE_URL}/investigate/${encodeURIComponent(instrumentId)}`);
-      if (!res.ok) throw new Error(`HTTP error ${res.status}: ${res.statusText}`);
-      return await res.json();
+      return await apiRequest(`${API_BASE_URL}/investigate/${encodeURIComponent(instrumentId)}`);
     } catch (err) {
       console.warn(`MarketsService.getInvestmentInvestigation(${instrumentId}) failed`, err);
       throw err;
@@ -120,13 +120,10 @@ export const MarketsService = {
    */
   async simulateInvestment(instrumentId, payload) {
     try {
-      const res = await fetch(`${API_BASE_URL}/investigate/${encodeURIComponent(instrumentId)}/simulate`, {
+      return await apiRequest(`${API_BASE_URL}/investigate/${encodeURIComponent(instrumentId)}/simulate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error(`HTTP error ${res.status}: ${res.statusText}`);
-      return await res.json();
     } catch (err) {
       console.warn(`MarketsService.simulateInvestment(${instrumentId}) failed`, err);
       throw err;

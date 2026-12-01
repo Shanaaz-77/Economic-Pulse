@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import {
   Home, Activity, Landmark, GitBranch, Share2, Sliders,
-  MapPin, Cpu, BookOpen, Info, ShieldCheck,
+  MapPin, Cpu, BookOpen, Info, ShieldCheck, Shield,
   ChevronRight, Search, Command, X, PlayCircle, Menu, ArrowRight,
-  Flag, Sun, Moon
+  Flag, Sun, Moon, LogOut, User
 } from 'lucide-react';
+import AccountMenu from '../auth/AccountMenu';
+import { useAuth } from '../../context/AuthContext';
 
 export const PRIMARY_SECTIONS = [
   { id: 'home', label: 'Executive Pulse', icon: Home, shortcut: 'H', desc: 'Landing dashboard & executive overview' },
@@ -38,7 +40,7 @@ const COMMAND_ITEMS = [
   { label: 'Concept: Real GDP vs. Nominal GDP', tab: 'learn', category: 'Concepts', keywords: ['real gdp', 'nominal', 'price illusion'] }
 ];
 
-export function CommandPalette({ onClose, onNavigate }) {
+export function CommandPalette({ onClose, onNavigate, isAdmin = false }) {
   const [query, setQuery] = useState('');
   const inputRef = React.useRef(null);
 
@@ -46,12 +48,24 @@ export function CommandPalette({ onClose, onNavigate }) {
     inputRef.current?.focus();
   }, []);
 
+  const availableItems = isAdmin
+    ? [
+        ...COMMAND_ITEMS,
+        {
+          label: 'Admin Console — Users, Roles, Account Status & Audit Trail',
+          tab: 'admin',
+          category: 'Administration',
+          keywords: ['admin', 'users', 'roles', 'audit', 'security', 'status'],
+        },
+      ]
+    : COMMAND_ITEMS;
+
   const filtered = query.length > 0
-    ? COMMAND_ITEMS.filter(item =>
+    ? availableItems.filter(item =>
         item.label.toLowerCase().includes(query.toLowerCase()) ||
         item.keywords.some(k => k.includes(query.toLowerCase()))
       )
-    : COMMAND_ITEMS.slice(0, 8);
+    : availableItems.slice(0, 8);
 
   return (
     <div className="command-palette-backdrop flex items-start justify-center pt-[15vh]" onClick={onClose}>
@@ -116,6 +130,20 @@ export default function Sidebar({
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const { isAuthenticated, isAdmin, user, openAuthModal, logout } = useAuth();
+
+  const navigationSections = isAdmin
+    ? [
+        ...PRIMARY_SECTIONS,
+        {
+          id: 'admin',
+          label: 'Admin Console',
+          icon: Shield,
+          shortcut: 'A',
+          desc: 'Users, roles, status & security audit trail',
+        },
+      ]
+    : PRIMARY_SECTIONS;
 
   // Keyboard shortcut: Ctrl+K and 1-0 for tabs
   useEffect(() => {
@@ -139,6 +167,7 @@ export default function Sidebar({
         <CommandPalette
           onClose={() => setCommandOpen(false)}
           onNavigate={setCurrentTab}
+          isAdmin={isAdmin}
         />
       )}
 
@@ -273,6 +302,9 @@ export default function Sidebar({
                 <span className="hidden lg:inline">Flag Intro</span>
               </button>
             )}
+
+            {/* User Account & Auth Control */}
+            <AccountMenu onNavigateAdmin={() => setCurrentTab('admin')} />
           </div>
         </div>
       </header>
@@ -294,7 +326,7 @@ export default function Sidebar({
         )}
 
         <nav className="flex-1 overflow-y-auto custom-scrollbar-dark py-3 px-2 space-y-1">
-          {PRIMARY_SECTIONS.map((tab) => {
+          {navigationSections.map((tab) => {
             const Icon = tab.icon;
             const isActive = currentTab === tab.id;
 
@@ -384,7 +416,7 @@ export default function Sidebar({
             </div>
 
             <nav className="flex-1 overflow-y-auto space-y-1">
-              {PRIMARY_SECTIONS.map(tab => {
+              {navigationSections.map(tab => {
                 const Icon = tab.icon;
                 const isActive = currentTab === tab.id;
                 return (
@@ -402,8 +434,32 @@ export default function Sidebar({
               })}
             </nav>
 
-            {/* Mobile Actions: Tour & Theme Switcher */}
+            {/* Mobile Actions: Account, Tour & Theme Switcher */}
             <div className="space-y-2 pt-2 border-t border-[#4A5739]">
+              {isAuthenticated && user && (
+                <div className="space-y-1.5 pb-2 border-b border-[#4A5739]">
+                  <div className="px-2 text-[11px] text-[#E1E5D8] font-semibold truncate">
+                    {user.full_name} ({isAdmin ? 'Admin' : 'Registered'})
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      onClick={() => { openAuthModal('account'); setMobileDrawerOpen(false); }}
+                      className="flex items-center justify-center space-x-1.5 py-2 px-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#E1E5D8] text-xs font-semibold border border-[#4A5739]"
+                    >
+                      <User className="w-3.5 h-3.5" />
+                      <span>Account</span>
+                    </button>
+                    <button
+                      onClick={() => { logout(); setMobileDrawerOpen(false); }}
+                      className="flex items-center justify-center space-x-1.5 py-2 px-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#E1E5D8] text-xs font-semibold border border-[#4A5739]"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Theme Toggle Button */}
               <button
                 onClick={toggleTheme}
