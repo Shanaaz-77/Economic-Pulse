@@ -214,3 +214,37 @@ def test_bootstrap_admin_verify_via_email_cli(db_session):
 
     user = db_session.query(User).filter(User.email == "cli-verify-admin@example.org").one()
     assert user.email_verified is False
+
+
+def test_get_settings_reloads_when_env_file_mtime_changes(tmp_path, monkeypatch):
+    from app.core import config as config_mod
+
+    fake_env = tmp_path / ".env"
+    fake_env.write_text(
+        "DATABASE_URL=postgresql+psycopg://economic_pulse_app:pass1234@127.0.0.1:5432/economic_pulse_test\n"
+        "AUTH_SECRET_KEY=0123456789abcdef0123456789abcdef0123456789\n"
+        "EMAIL_MODE=smtp\n"
+        "SMTP_PASSWORD=\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(config_mod, "ENV_FILE_PATH", fake_env)
+    monkeypatch.delenv("SMTP_PASSWORD", raising=False)
+    config_mod.get_settings.cache_clear()
+
+    s1 = config_mod.get_settings()
+    assert s1.SMTP_PASSWORD == ""
+
+    # Simulate user updating .env while server is running (bump mtime explicitly)
+    fake_env.write_text(
+        "DATABASE_URL=postgresql+psycopg://economic_pulse_app:pass1234@127.0.0.1:5432/economic_pulse_test\n"
+        "AUTH_SECRET_KEY=0123456789abcdef0123456789abcdef0123456789\n"
+        "EMAIL_MODE=smtp\n"
+        "SMTP_PASSWORD=freshapppassword\n",
+        encoding="utf-8",
+    )
+    new_mtime = fake_env.stat().st_mtime_ns + 1_000_000_000
+    os.utime(fake_env, ns=(new_mtime, new_mtime))
+
+    s2 = config_mod.get_settings()
+    assert s2.SMTP_PASSWORD == "freshapppassword"
+    config_mod.get_settings.cache_clear()

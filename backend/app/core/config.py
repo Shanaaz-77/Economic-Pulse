@@ -1,8 +1,8 @@
 """Typed application configuration loaded from environment variables."""
 
-from functools import lru_cache
 from pathlib import Path
-from typing import List
+import threading
+from typing import List, Optional, Tuple
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -13,7 +13,7 @@ ENV_FILE_PATH = BACKEND_DIR / ".env"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE_PATH),
-        env_file_encoding="utf-8",
+        env_file_encoding="utf-8-sig",
         extra="ignore",
         case_sensitive=False,
     )
@@ -116,6 +116,31 @@ class Settings(BaseSettings):
         return p
 
 
-@lru_cache
+_settings_lock = threading.Lock()
+_cached_settings: Optional[Tuple[Optional[int], Settings]] = None
+
+
+def _get_env_mtime_ns() -> Optional[int]:
+    try:
+        return ENV_FILE_PATH.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
 def get_settings() -> Settings:
-    return Settings()
+    """Return Settings, automatically reloading if backend/.env changes on disk."""
+    global _cached_settings
+    current_mtime = _get_env_mtime_ns()
+    with _settings_lock:
+        if _cached_settings is None or _cached_settings[0] != current_mtime:
+            _cached_settings = (current_mtime, Settings(_env_file=ENV_FILE_PATH))
+        return _cached_settings[1]
+
+
+def _clear_settings_cache() -> None:
+    global _cached_settings
+    with _settings_lock:
+        _cached_settings = None
+
+
+get_settings.cache_clear = _clear_settings_cache
