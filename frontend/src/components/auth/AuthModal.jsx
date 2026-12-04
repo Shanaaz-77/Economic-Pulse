@@ -124,11 +124,11 @@ export default function AuthModal() {
       try {
         await AuthService.verifyEmail(authModalToken);
         if (!cancelled) {
-          setSuccessMsg('Email verified successfully. You can now sign in to your account.');
+          setSuccessMsg('OTP verified! Your email address is now confirmed and you may sign in.');
         }
       } catch (err) {
         if (!cancelled) {
-          setErrorMsg(err.message || 'Verification token is invalid or expired.');
+          setErrorMsg(err.message || 'This OTP is invalid or has expired.');
         }
       } finally {
         if (!cancelled) setSubmitting(false);
@@ -233,17 +233,18 @@ export default function AuthModal() {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
-    if (!tokenInput.trim()) {
-      setErrorMsg('Please enter the verification token from your email.');
+    const cleanedOtp = tokenInput.trim();
+    if (!/^\d{5}$/.test(cleanedOtp)) {
+      setErrorMsg('Please enter the 5-digit numeric OTP sent to your email.');
       return;
     }
     setSubmitting(true);
     try {
-      await AuthService.verifyEmail(tokenInput.trim());
-      setSuccessMsg('Email verified successfully. You may now sign in.');
+      await AuthService.verifyEmail(cleanedOtp, (needsVerificationEmail || email).trim());
+      setSuccessMsg('OTP verified successfully! You may now sign in.');
       setTokenInput('');
     } catch (err) {
-      setErrorMsg(err.message || 'Verification failed.');
+      setErrorMsg(err.message || 'OTP verification failed.');
     } finally {
       setSubmitting(false);
     }
@@ -252,7 +253,7 @@ export default function AuthModal() {
   const handleResendVerification = async (targetEmail) => {
     const mail = (targetEmail || email).trim();
     if (!mail) {
-      setErrorMsg('Enter your email address to resend the verification link.');
+      setErrorMsg('Enter your email address to resend the OTP.');
       return;
     }
     setSubmitting(true);
@@ -261,7 +262,7 @@ export default function AuthModal() {
       const res = await AuthService.resendVerification(mail);
       setSuccessMsg(res.message);
     } catch (err) {
-      setErrorMsg(err.message || 'Unable to resend verification email.');
+      setErrorMsg(err.message || 'Unable to resend OTP.');
     } finally {
       setSubmitting(false);
     }
@@ -369,7 +370,7 @@ export default function AuthModal() {
   const titleMap = {
     login: 'Sign In to Economic Pulse',
     register: 'Create a Research Account',
-    'verify-email': 'Verify Your Email Address',
+    'verify-email': 'Verify Email with OTP',
     'forgot-password': 'Recover Account Access',
     'reset-password': 'Set a New Password',
     account: 'Account & Session Security',
@@ -429,7 +430,7 @@ export default function AuthModal() {
                     onClick={() => handleResendVerification(needsVerificationEmail)}
                     className="font-mono font-bold underline hover:opacity-80"
                   >
-                    Resend verification email to {needsVerificationEmail}
+                    Resend OTP to {needsVerificationEmail}
                   </button>
                 )}
               </div>
@@ -528,7 +529,7 @@ export default function AuthModal() {
                   onClick={() => setAuthModalView('verify-email')}
                   className="font-mono text-[11px] text-olive-700 hover:underline"
                 >
-                  Verify email token
+                  Verify email with OTP
                 </button>
               </div>
             </form>
@@ -623,7 +624,7 @@ export default function AuthModal() {
 
               <p className="text-[11px] text-muted-grey leading-relaxed">
                 New accounts are granted the standard <strong>Registered User</strong> role and require email
-                verification before signing in.
+                OTP verification before signing in.
               </p>
 
               <button
@@ -647,21 +648,25 @@ export default function AuthModal() {
             </form>
           )}
 
-          {/* ── VERIFY EMAIL VIEW ── */}
+          {/* ── VERIFY EMAIL (OTP) VIEW ── */}
           {authModalView === 'verify-email' && (
             <div className="space-y-4">
               <form onSubmit={handleVerifyEmailSubmit} className="space-y-3" noValidate>
                 <div className="space-y-1.5">
                   <label htmlFor="verify-token" className="block text-xs font-semibold text-charcoal">
-                    Verification Token
+                    5-Digit One-Time Password (OTP)
                   </label>
                   <input
                     id="verify-token"
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={5}
+                    pattern="[0-9]{5}"
                     value={tokenInput}
-                    onChange={(e) => setTokenInput(e.target.value)}
-                    placeholder="Paste verification token from your email..."
-                    className="w-full px-3 py-2.5 rounded-xl border border-soft-olive bg-warm-white text-xs font-mono text-charcoal focus:border-olive-600 outline-none"
+                    onChange={(e) => setTokenInput(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                    placeholder="Enter 5-digit OTP"
+                    className="w-full px-3 py-2.5 rounded-xl border border-soft-olive bg-warm-white text-sm font-mono tracking-[0.25em] text-charcoal focus:border-olive-600 outline-none"
                   />
                 </div>
 
@@ -670,13 +675,13 @@ export default function AuthModal() {
                   disabled={submitting}
                   className="w-full py-2.5 rounded-xl bg-olive-700 hover:bg-olive-800 text-white text-xs sm:text-sm font-semibold transition shadow-xs disabled:opacity-50"
                 >
-                  {submitting ? 'Verifying...' : 'Verify Email Address'}
+                  {submitting ? 'Verifying OTP...' : 'Verify OTP'}
                 </button>
               </form>
 
               <div className="p-3.5 rounded-xl bg-pale-olive/50 border border-soft-olive space-y-2">
                 <div className="text-[11px] font-semibold text-deep-olive">
-                  Need a new verification link?
+                  Need a new OTP?
                 </div>
                 <div className="flex gap-2">
                   <input
@@ -687,7 +692,7 @@ export default function AuthModal() {
                       setEmail(e.target.value);
                     }}
                     placeholder="Enter your registered email"
-                    aria-label="Email for resending verification link"
+                    aria-label="Email for resending OTP"
                     className="flex-1 px-3 py-2 rounded-xl border border-soft-olive bg-card text-xs text-charcoal outline-none"
                   />
                   <button
@@ -696,7 +701,7 @@ export default function AuthModal() {
                     onClick={() => handleResendVerification(needsVerificationEmail || email)}
                     className="px-3 py-2 rounded-xl border border-soft-olive bg-card hover:bg-pale-olive text-xs font-semibold text-deep-olive transition shrink-0"
                   >
-                    Resend
+                    Resend OTP
                   </button>
                 </div>
               </div>

@@ -26,9 +26,9 @@ if str(BACKEND_DIR) not in sys.path:
 from app.core.config import get_settings  # noqa: E402
 from app.core.permissions import RoleName  # noqa: E402
 from app.core.security import (  # noqa: E402
-    generate_opaque_token,
+    generate_numeric_otp,
     hash_password,
-    hash_token,
+    hash_verification_otp,
     normalize_email,
     validate_password_strength,
 )
@@ -128,14 +128,14 @@ def main() -> int:
         UserRepository.assign_role(db, admin_user, admin_role, assigned_by=admin_user.id)
 
         if require_email_verify:
-            raw_token = generate_opaque_token(32)
+            raw_otp = generate_numeric_otp(5)
             expires_at = datetime.now(timezone.utc) + timedelta(
                 minutes=settings.EMAIL_VERIFICATION_TTL_MINUTES
             )
             UserRepository.create_verification_token(
                 db,
                 user_id=admin_user.id,
-                token_hash=hash_token(raw_token),
+                token_hash=hash_verification_otp(raw_otp, str(admin_user.id)),
                 expires_at=expires_at,
             )
 
@@ -157,7 +157,7 @@ def main() -> int:
             EmailService.send_verification_email(
                 to_email=admin_user.email,
                 full_name=admin_user.full_name,
-                raw_token=raw_token,
+                raw_token=raw_otp,
                 expires_minutes=settings.EMAIL_VERIFICATION_TTL_MINUTES,
             )
 

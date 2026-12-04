@@ -3,7 +3,7 @@ import {
   Home, Activity, Landmark, GitBranch, Share2, Sliders,
   MapPin, Cpu, BookOpen, Info, ShieldCheck, Shield,
   ChevronRight, Search, Command, X, PlayCircle, Menu, ArrowRight,
-  Flag, Sun, Moon, LogOut, User
+  Sun, Moon, LogOut, User
 } from 'lucide-react';
 import AccountMenu from '../auth/AccountMenu';
 import { useAuth } from '../../context/AuthContext';
@@ -118,7 +118,6 @@ export default function Sidebar({
   setEvidenceMode,
   onStartDemoTour,
   demoTourActive,
-  onReplayIntro,
   expanded: parentExpanded,
   setExpanded: parentSetExpanded,
   theme = 'light',
@@ -291,18 +290,6 @@ export default function Sidebar({
               )}
             </button>
 
-            {/* National Flag Ceremony / Opening Animation Trigger */}
-            {onReplayIntro && (
-              <button
-                onClick={onReplayIntro}
-                className="flex items-center space-x-1.5 text-xs font-semibold px-2 sm:px-2.5 py-1.5 rounded-lg bg-warm-white dark:bg-[#222B1D] hover:bg-pale-olive dark:hover:bg-[#263220] text-deep-olive border border-soft-olive dark:border-[#2E3A27] transition shadow-2xs active:scale-95"
-                title="Watch Indian National Flag Opening Sequence"
-              >
-                <Flag className="w-3.5 h-3.5 text-amber-600" />
-                <span className="hidden lg:inline">Flag Intro</span>
-              </button>
-            )}
-
             {/* User Account & Auth Control */}
             <AccountMenu onNavigateAdmin={() => setCurrentTab('admin')} />
           </div>
@@ -450,7 +437,10 @@ export default function Sidebar({
                       <span>Account</span>
                     </button>
                     <button
-                      onClick={() => { logout(); setMobileDrawerOpen(false); }}
+                      onClick={async () => {
+                        setMobileDrawerOpen(false);
+                        await logout();
+                      }}
                       className="flex items-center justify-center space-x-1.5 py-2 px-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#E1E5D8] text-xs font-semibold border border-[#4A5739]"
                     >
                       <LogOut className="w-3.5 h-3.5" />
@@ -485,16 +475,6 @@ export default function Sidebar({
                 >
                   <PlayCircle className="w-3.5 h-3.5" />
                   <span>Start 5-Min Guided Tour</span>
-                </button>
-              )}
-
-              {onReplayIntro && (
-                <button
-                  onClick={() => { onReplayIntro(); setMobileDrawerOpen(false); }}
-                  className="w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-[#E1E5D8] text-xs font-semibold border border-[#4A5739] transition"
-                >
-                  <Flag className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Flag Ceremony Intro</span>
                 </button>
               )}
             </div>

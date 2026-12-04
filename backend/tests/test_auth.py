@@ -1,5 +1,6 @@
 """PostgreSQL integration tests for registration, email verification, login, logout, sessions, recovery, and rate limits."""
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from app.core.config import get_settings
@@ -22,13 +23,15 @@ def _register_and_verify(client, outbox, email="analyst@example.org", name="Asha
     body = reg.json()
     assert body["email"] == email.lower()
     assert body["email_verified"] is False
+    assert "OTP" in body["message"]
     assert "token" not in body  # Never expose verification token in HTTP response
 
     matching = [m for m in outbox if m["to"] == email.lower() and m["kind"] == "email_verification"]
     assert len(matching) >= 1
     token = matching[-1]["token"]
+    assert re.fullmatch(r"\d{5}", token), f"Expected 5-digit OTP, got {token!r}"
 
-    ver = client.post("/api/v1/auth/verify-email", json={"token": token})
+    ver = client.post("/api/v1/auth/verify-email", json={"token": token, "email": email})
     assert ver.status_code == 200, ver.text
     assert ver.json()["email_verified"] is True
     assert ver.json()["roles"] == ["registered_user"]
@@ -70,35 +73,44 @@ def test_registration_password_validation_and_argon2_hashing(client, db_session,
     assert dup.status_code == 409
 
 
-def test_email_verification_one_time_and_expiry(client, db_session, outbox):
+def test_email_verification_one_time_and_expiry(client, db_session, outbox, monkeypatch):
     profile, token = _register_and_verify(client, outbox, email="verifytest@example.org")
     assert profile["email_verified"] is True
 
-    # Reusing same verification token must fail
+    # Reusing same 5-digit OTP must fail
     reused = client.post("/api/v1/auth/verify-email", json={"token": token})
     assert reused.status_code == 400
 
-    # Invalid token must fail
-    invalid = client.post("/api/v1/auth/verify-email", json={"token": "not-a-real-token-123456"})
+    # Non-5-digit formats must fail validation (422)
+    for bad_fmt in ("1234", "123456", "12a45", "not-a-real-token-123456"):
+        bad = client.post("/api/v1/auth/verify-email", json={"token": bad_fmt})
+        assert bad.status_code == 422
+
+    # Non-matching 5-digit OTP must fail (400)
+    wrong_otp = "00001" if token != "00001" else "00002"
+    invalid = client.post("/api/v1/auth/verify-email", json={"token": wrong_otp})
     assert invalid.status_code == 400
 
-    # Expired token test
+    # Expired OTP test
     reg2 = client.post(
         "/api/v1/auth/register",
         json={"full_name": "Expired User", "email": "expired@example.org", "password": STRONG_PASS},
     )
     assert reg2.status_code == 201
     exp_token = outbox[-1]["token"]
+    assert re.fullmatch(r"\d{5}", exp_token)
+    exp_user = db_session.query(User).filter(User.email == "expired@example.org").one()
     tok_row = db_session.query(EmailVerificationToken).filter(
-        EmailVerificationToken.token_hash == hash_token(exp_token)
+        EmailVerificationToken.user_id == exp_user.id,
+        EmailVerificationToken.used_at.is_(None),
     ).one()
     tok_row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
     db_session.commit()
 
-    exp_resp = client.post("/api/v1/auth/verify-email", json={"token": exp_token})
+    exp_resp = client.post("/api/v1/auth/verify-email", json={"token": exp_token, "email": "expired@example.org"})
     assert exp_resp.status_code == 400
 
-    # Resend verification sends a fresh working token and returns generic response even for unknown email
+    # Resend verification sends a fresh working 5-digit OTP and returns generic response even for unknown email
     resend_unknown = client.post("/api/v1/auth/resend-verification", json={"email": "nobody@example.org"})
     assert resend_unknown.status_code == 200
     resend_known = client.post("/api/v1/auth/resend-verification", json={"email": "expired@example.org"})
@@ -106,8 +118,41 @@ def test_email_verification_one_time_and_expiry(client, db_session, outbox):
     assert resend_known.json()["message"] == resend_unknown.json()["message"]
 
     fresh_token = outbox[-1]["token"]
+    assert re.fullmatch(r"\d{5}", fresh_token)
     ver2 = client.post("/api/v1/auth/verify-email", json={"token": fresh_token})
     assert ver2.status_code == 200
+
+
+def test_five_digit_otp_leading_zero_and_collision_safety(client, db_session, outbox, monkeypatch):
+    # Force OTP generator to return leading-zero "04217" for two separate users
+    monkeypatch.setattr("app.services.auth_service.generate_numeric_otp", lambda length=5: "04217")
+
+    r1 = client.post(
+        "/api/v1/auth/register",
+        json={"full_name": "Leading Zero One", "email": "lead1@example.org", "password": STRONG_PASS},
+    )
+    r2 = client.post(
+        "/api/v1/auth/register",
+        json={"full_name": "Leading Zero Two", "email": "lead2@example.org", "password": STRONG_PASS},
+    )
+    assert r1.status_code == 201
+    assert r2.status_code == 201
+    assert outbox[-2]["token"] == "04217"
+    assert outbox[-1]["token"] == "04217"
+
+    # Scoped verification verifies only the specified user without DB hash collision
+    v1 = client.post("/api/v1/auth/verify-email", json={"token": "04217", "email": "lead1@example.org"})
+    assert v1.status_code == 200
+    assert v1.json()["email"] == "lead1@example.org"
+    assert v1.json()["email_verified"] is True
+
+    # Second user remains unverified until their own verification succeeds
+    lead2 = db_session.query(User).filter(User.email == "lead2@example.org").one()
+    assert lead2.email_verified is False
+
+    v2 = client.post("/api/v1/auth/verify-email", json={"token": "04217", "email": "lead2@example.org"})
+    assert v2.status_code == 200
+    assert v2.json()["email_verified"] is True
 
 
 def test_login_logout_csrf_and_session_lifecycle(client, db_session, outbox):

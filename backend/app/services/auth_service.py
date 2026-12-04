@@ -12,13 +12,16 @@ from app.core.errors import AppError
 from app.core.permissions import RoleName, get_effective_permissions
 from app.core.security import (
     generate_csrf_token,
+    generate_numeric_otp,
     generate_opaque_token,
     hash_password,
     hash_token,
+    hash_verification_otp,
     needs_password_rehash,
     normalize_email,
     validate_password_strength,
     verify_password,
+    verify_verification_otp_hash,
 )
 from app.db.models.user import User, UserSession
 from app.repositories.user_repo import UserRepository
@@ -112,14 +115,14 @@ class AuthService:
         )
         UserRepository.assign_role(db, user, default_role)
 
-        raw_token = generate_opaque_token(32)
+        raw_otp = generate_numeric_otp(5)
         expires_at = datetime.now(timezone.utc) + timedelta(
             minutes=settings.EMAIL_VERIFICATION_TTL_MINUTES
         )
         UserRepository.create_verification_token(
             db,
             user_id=user.id,
-            token_hash=hash_token(raw_token),
+            token_hash=hash_verification_otp(raw_otp, str(user.id)),
             expires_at=expires_at,
         )
 
@@ -138,7 +141,7 @@ class AuthService:
             EmailService.send_verification_email(
                 to_email=user.email,
                 full_name=user.full_name,
-                raw_token=raw_token,
+                raw_token=raw_otp,
                 expires_minutes=settings.EMAIL_VERIFICATION_TTL_MINUTES,
             )
         except AppError:
@@ -149,8 +152,8 @@ class AuthService:
 
         return RegisterResponse(
             message=(
-                f"Registration successful. A verification email has been sent to {user.email}. "
-                "Please verify your account before signing in."
+                f"Registration successful. A 5-digit OTP has been sent to {user.email}. "
+                "Please enter the 5-digit OTP to verify your account before signing in."
             ),
             email=user.email,
             email_verified=False,
@@ -162,11 +165,35 @@ class AuthService:
         db: Session,
         *,
         raw_token: str,
+        email: Optional[str] = None,
         ip_address: Optional[str] = None,
     ) -> UserProfileResponse:
-        token_digest = hash_token(raw_token.strip())
-        token_row = UserRepository.get_verification_token_by_hash(db, token_digest)
+        cleaned_otp = raw_token.strip()
         now = datetime.now(timezone.utc)
+
+        scoped_user_id = None
+        if email:
+            scoped_user = UserRepository.get_by_email(db, normalize_email(email))
+            if scoped_user is not None:
+                scoped_user_id = scoped_user.id
+
+        candidate_rows = (
+            UserRepository.get_unused_verification_tokens(db, user_id=scoped_user_id)
+            if (not email or scoped_user_id is not None)
+            else []
+        )
+        token_row = None
+        expired_match = None
+        for row in candidate_rows:
+            if verify_verification_otp_hash(cleaned_otp, row.token_hash, str(row.user_id)):
+                if row.expires_at > now:
+                    token_row = row
+                    break
+                if expired_match is None:
+                    expired_match = row
+
+        if token_row is None:
+            token_row = expired_match
 
         if token_row is None or token_row.used_at is not None or token_row.expires_at <= now:
             AuditService.record(
@@ -180,7 +207,7 @@ class AuthService:
             db.commit()
             raise AppError(
                 code="INVALID_VERIFICATION_TOKEN",
-                message="This verification link is invalid or has expired. Please request a new verification email.",
+                message="This OTP is invalid or has expired. Please request a new OTP.",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -188,7 +215,7 @@ class AuthService:
         if user is None:
             raise AppError(
                 code="INVALID_VERIFICATION_TOKEN",
-                message="Verification token is no longer valid.",
+                message="This OTP is no longer valid.",
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -225,20 +252,20 @@ class AuthService:
         user = UserRepository.get_by_email(db, normalized_email)
 
         # Generic response prevents email enumeration
-        generic_msg = "If an unverified active account exists for that email, a new verification link has been sent."
+        generic_msg = "If an unverified active account exists for that email, a new OTP has been sent."
 
         if user is None or user.email_verified or user.status != "active":
             return generic_msg
 
         UserRepository.invalidate_unused_verification_tokens(db, user.id)
-        raw_token = generate_opaque_token(32)
+        raw_otp = generate_numeric_otp(5)
         expires_at = datetime.now(timezone.utc) + timedelta(
             minutes=settings.EMAIL_VERIFICATION_TTL_MINUTES
         )
         UserRepository.create_verification_token(
             db,
             user_id=user.id,
-            token_hash=hash_token(raw_token),
+            token_hash=hash_verification_otp(raw_otp, str(user.id)),
             expires_at=expires_at,
         )
         AuditService.record(
@@ -255,7 +282,7 @@ class AuthService:
             EmailService.send_verification_email(
                 to_email=user.email,
                 full_name=user.full_name,
-                raw_token=raw_token,
+                raw_token=raw_otp,
                 expires_minutes=settings.EMAIL_VERIFICATION_TTL_MINUTES,
             )
         except AppError:
@@ -371,7 +398,7 @@ class AuthService:
             db.commit()
             raise AppError(
                 code="EMAIL_NOT_VERIFIED",
-                message="Please verify your email address before signing in.",
+                message="Please verify your email address using the OTP sent to your email before signing in.",
                 status_code=status.HTTP_403_FORBIDDEN,
             )
 

@@ -116,6 +116,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
     isAdmin,
     login,
     logout,
+    logoutCounter,
     authModalOpen,
     authModalView,
     authModalToken,
@@ -152,6 +153,18 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
     }, 450);
   };
 
+  // Reset intro form state when user signs out
+  useEffect(() => {
+    if (logoutCounter === 0) return;
+    setIsExiting(false);
+    setActiveSection('home');
+    setAuthTab('login');
+    setPassword('');
+    setConfirmPassword('');
+    setErrorMsg('');
+    setSuccessMsg('You have been signed out safely.');
+  }, [logoutCounter]);
+
   // Sync deep-link verification / password-reset tokens detected by AuthContext on initial load
   useEffect(() => {
     if (
@@ -177,12 +190,12 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
       try {
         await AuthService.verifyEmail(authModalToken);
         if (!cancelled) {
-          setSuccessMsg('Email verified successfully. Please sign in to continue.');
+          setSuccessMsg('Email verified with OTP successfully. Please sign in to continue.');
           setTokenInput('');
         }
       } catch (err) {
         if (!cancelled) {
-          setErrorMsg(err.message || 'Verification link is invalid or expired.');
+          setErrorMsg(err.message || 'This OTP is invalid or has expired.');
         }
       } finally {
         if (!cancelled) setSubmitting(false);
@@ -202,6 +215,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
     setConfirmPassword('');
     setNewPassword('');
     setConfirmNewPassword('');
+    setTokenInput('');
     setShowPassword(false);
   };
 
@@ -278,18 +292,19 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
-    if (!tokenInput.trim()) {
-      setErrorMsg('Please paste the verification token from your email.');
+    const cleanedOtp = tokenInput.trim();
+    if (!/^\d{5}$/.test(cleanedOtp)) {
+      setErrorMsg('Please enter the 5-digit numeric OTP sent to your email.');
       return;
     }
     setSubmitting(true);
     try {
-      await AuthService.verifyEmail(tokenInput.trim());
-      setSuccessMsg('Email verified! You can now sign in with your credentials.');
+      await AuthService.verifyEmail(cleanedOtp, (needsVerificationEmail || email).trim());
+      setSuccessMsg('OTP verified! Your email is confirmed and you can now sign in.');
       setTokenInput('');
       setAuthTab('login');
     } catch (err) {
-      setErrorMsg(err.message || 'Verification failed.');
+      setErrorMsg(err.message || 'OTP verification failed.');
     } finally {
       setSubmitting(false);
     }
@@ -307,7 +322,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
       const res = await AuthService.resendVerification(targetEmail);
       setSuccessMsg(res.message);
     } catch (err) {
-      setErrorMsg(err.message || 'Could not resend verification email.');
+      setErrorMsg(err.message || 'Could not resend OTP.');
     } finally {
       setSubmitting(false);
     }
@@ -730,14 +745,14 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                       <h2 className="text-2xl font-bold font-serif text-[#182B1B] dark:text-[#EEF4E8]">
                         {authTab === 'login' && 'Welcome Back!'}
                         {authTab === 'register' && 'Create Account'}
-                        {authTab === 'verify-email' && 'Verify Your Email'}
+                        {authTab === 'verify-email' && 'Verify Email with OTP'}
                         {authTab === 'forgot-password' && 'Recover Password'}
                         {authTab === 'reset-password' && 'Set New Password'}
                       </h2>
                       <p className="text-xs text-[#5B645A] dark:text-[#9FA996] mt-1">
                         {authTab === 'login' && 'Sign in to continue exploring insights'}
                         {authTab === 'register' && 'Register to unlock full analytical access'}
-                        {authTab === 'verify-email' && 'Enter the verification token sent to your email'}
+                        {authTab === 'verify-email' && 'Enter the 5-digit OTP sent to your email address'}
                         {authTab === 'forgot-password' && 'We will send a one-time recovery link'}
                         {authTab === 'reset-password' && 'Choose a strong new password'}
                       </p>
@@ -788,7 +803,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                               onClick={() => switchAuthTab('verify-email')}
                               className="font-mono font-bold underline"
                             >
-                              Verify email / resend link
+                              Verify OTP / Resend OTP
                             </button>
                           )}
                         </div>
@@ -848,7 +863,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                             onClick={() => switchAuthTab('verify-email')}
                             className="text-[#5B645A] dark:text-[#9FA996] hover:underline"
                           >
-                            Have a verification token?
+                            Have an OTP?
                           </button>
                           <button
                             type="button"
@@ -999,24 +1014,37 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                       </form>
                     )}
 
-                    {/* ── VERIFY EMAIL FORM ── */}
+                    {/* ── VERIFY EMAIL (OTP) FORM ── */}
                     {authTab === 'verify-email' && (
                       <div className="space-y-3">
                         <form onSubmit={handleVerifyEmailSubmit} className="space-y-2.5" noValidate>
-                          <input
-                            type="text"
-                            value={tokenInput}
-                            onChange={(e) => setTokenInput(e.target.value)}
-                            placeholder="Paste verification token..."
-                            aria-label="Verification token"
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#DEDCD3] dark:border-[#34442C] bg-white/85 dark:bg-[#141A11]/90 text-xs font-mono text-[#1F2C20] dark:text-[#EBF0E6] outline-none"
-                          />
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="intro-verify-otp"
+                              className="block text-[11px] font-semibold text-[#2A3B28] dark:text-[#D5E2C8]"
+                            >
+                              5-Digit One-Time Password (OTP)
+                            </label>
+                            <input
+                              id="intro-verify-otp"
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              maxLength={5}
+                              pattern="[0-9]{5}"
+                              value={tokenInput}
+                              onChange={(e) => setTokenInput(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                              placeholder="Enter 5-digit OTP"
+                              aria-label="5-digit OTP"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DEDCD3] dark:border-[#34442C] bg-white/85 dark:bg-[#141A11]/90 text-sm font-mono tracking-[0.25em] text-[#1F2C20] dark:text-[#EBF0E6] outline-none"
+                            />
+                          </div>
                           <button
                             type="submit"
                             disabled={submitting}
                             className="w-full py-2.5 rounded-xl bg-[#163F22] hover:bg-[#103019] text-white text-sm font-semibold transition shadow-md disabled:opacity-50"
                           >
-                            {submitting ? 'Verifying...' : 'Verify Email'}
+                            {submitting ? 'Verifying OTP...' : 'Verify OTP'}
                           </button>
                         </form>
                         <div className="flex items-center justify-between text-[11px] pt-1">
@@ -1026,7 +1054,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                             disabled={submitting}
                             className="text-[#163F22] dark:text-[#8EA764] font-semibold hover:underline"
                           >
-                            Resend verification email
+                            Resend OTP
                           </button>
                           <button
                             type="button"

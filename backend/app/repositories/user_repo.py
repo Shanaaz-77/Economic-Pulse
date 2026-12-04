@@ -222,6 +222,16 @@ class UserRepository:
         )
 
     @staticmethod
+    def get_unused_verification_tokens(
+        db: Session, user_id: Optional[uuid.UUID] = None
+    ) -> List[EmailVerificationToken]:
+        stmt = select(EmailVerificationToken).where(EmailVerificationToken.used_at.is_(None))
+        if user_id is not None:
+            stmt = stmt.where(EmailVerificationToken.user_id == user_id)
+        stmt = stmt.order_by(EmailVerificationToken.created_at.desc())
+        return list(db.scalars(stmt).all())
+
+    @staticmethod
     def invalidate_unused_reset_tokens(db: Session, user_id: uuid.UUID) -> None:
         now = datetime.now(timezone.utc)
         tokens = list(

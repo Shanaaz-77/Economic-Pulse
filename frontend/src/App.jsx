@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import CinematicIntro from './components/CinematicIntro';
 import Sidebar from './components/layout/Sidebar';
 import DemoStoryTour from './components/DemoStoryTour';
@@ -22,7 +22,18 @@ import LearnPage from './pages/Learn/LearnPage';
 import AboutPage from './pages/About/AboutPage';
 import AdminDashboardPage from './pages/Admin/AdminDashboardPage';
 
+const PROTECTED_TABS = new Set(['admin']);
+
 export default function App() {
+  const {
+    isAuthenticated,
+    isAdmin,
+    loading: authLoading,
+    logoutCounter,
+    refreshSession,
+    closeAuthModal,
+  } = useAuth();
+
   // Intro state: strictly in-memory startup lifecycle state
   // On every browser page load or refresh (F5 / Ctrl+R / reload button), this starts as true.
   // During internal SPA navigation, this remains false.
@@ -33,6 +44,23 @@ export default function App() {
   const [prevTab, setPrevTab] = useState(null);
   const [selectedState, setSelectedState] = useState('');
   const [timeHorizon, setTimeHorizon] = useState('5Y');
+
+  // Refs to enforce session-aware browser history / Back-Forward protection
+  const authEpochRef = useRef(0);
+  const wasAuthenticatedRef = useRef(false);
+  const lastLogoutCounterRef = useRef(0);
+  const isAuthenticatedRef = useRef(isAuthenticated);
+  const isAdminRef = useRef(isAdmin);
+  const currentTabRef = useRef(currentTab);
+
+  useEffect(() => {
+    isAuthenticatedRef.current = isAuthenticated;
+    isAdminRef.current = isAdmin;
+  }, [isAuthenticated, isAdmin]);
+
+  useEffect(() => {
+    currentTabRef.current = currentTab;
+  }, [currentTab]);
 
   // UI state
   const [evidenceMode, setEvidenceMode] = useState(false);
@@ -69,6 +97,143 @@ export default function App() {
   const [literacyModalOpen, setLiteracyModalOpen] = useState(false);
   const [archModalOpen, setArchModalOpen] = useState(false);
 
+  const pushDashboardHistoryState = useCallback((tab, { replace = false } = {}) => {
+    if (typeof window === 'undefined') return;
+    const state = {
+      epIntro: false,
+      tab,
+      authRequired: isAuthenticatedRef.current,
+      epGuest: !isAuthenticatedRef.current,
+      authEpoch: authEpochRef.current,
+    };
+    const nextHash = `#${tab}`;
+    const nextUrl = `${window.location.pathname}${window.location.search}${nextHash}`;
+    if (replace) {
+      window.history.replaceState(state, '', nextUrl);
+    } else {
+      window.history.pushState(state, '', nextUrl);
+    }
+  }, []);
+
+  const redirectToIntro = useCallback(({ replaceHistory = true } = {}) => {
+    setDemoTourActive(false);
+    setLiteracyModalOpen(false);
+    setArchModalOpen(false);
+    closeAuthModal();
+    setPrevTab(null);
+    setCurrentTab('home');
+    setShowIntro(true);
+    if (typeof window !== 'undefined') {
+      const introState = {
+        epIntro: true,
+        tab: 'home',
+        authEpoch: authEpochRef.current,
+        signedOut: true,
+      };
+      const introUrl = `${window.location.pathname}${window.location.search}#intro`;
+      if (replaceHistory) {
+        window.history.replaceState(introState, '', introUrl);
+      } else {
+        window.history.pushState(introState, '', introUrl);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [closeAuthModal]);
+
+  // Handle explicit Sign Out -> revoke authEpoch, clear protected state, and redirect to Intro
+  useEffect(() => {
+    if (logoutCounter > lastLogoutCounterRef.current) {
+      lastLogoutCounterRef.current = logoutCounter;
+      authEpochRef.current += 1;
+      wasAuthenticatedRef.current = false;
+      redirectToIntro({ replaceHistory: true });
+    }
+  }, [logoutCounter, redirectToIntro]);
+
+  // Track login / unexpected session expiration transitions
+  useEffect(() => {
+    if (isAuthenticated) {
+      if (!wasAuthenticatedRef.current) {
+        authEpochRef.current += 1;
+      }
+      wasAuthenticatedRef.current = true;
+    } else if (!authLoading && wasAuthenticatedRef.current) {
+      // Session disappeared (e.g., expired or signed out from another tab)
+      authEpochRef.current += 1;
+      wasAuthenticatedRef.current = false;
+      redirectToIntro({ replaceHistory: true });
+    }
+  }, [isAuthenticated, authLoading, redirectToIntro]);
+
+  // Guard protected tabs against unauthorized render or URL state
+  useEffect(() => {
+    if (authLoading) return;
+    if (PROTECTED_TABS.has(currentTab) && (!isAuthenticated || !isAdmin)) {
+      if (!isAuthenticated) {
+        redirectToIntro({ replaceHistory: true });
+      } else {
+        setCurrentTab('home');
+        pushDashboardHistoryState('home', { replace: true });
+      }
+    }
+  }, [authLoading, currentTab, isAuthenticated, isAdmin, redirectToIntro, pushDashboardHistoryState]);
+
+  // Prevent browser Back/Forward/bfcache navigation from reopening protected or pre-logout views
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handlePopState = (event) => {
+      const state = event.state || {};
+      const hashTab = (window.location.hash || '').replace(/^#/, '');
+      const targetTab = state.tab || (hashTab && hashTab !== 'intro' ? hashTab : 'home');
+      const wantsIntro = Boolean(state.epIntro) || hashTab === 'intro' || (!state.tab && !hashTab);
+
+      if (wantsIntro) {
+        setCurrentTab('home');
+        setShowIntro(true);
+        return;
+      }
+
+      const staleAuthEntry = Boolean(state.authRequired) && (
+        !isAuthenticatedRef.current || state.authEpoch !== authEpochRef.current
+      );
+      const unauthorizedProtected = PROTECTED_TABS.has(targetTab) && (
+        !isAuthenticatedRef.current || !isAdminRef.current
+      );
+
+      if (staleAuthEntry || unauthorizedProtected) {
+        redirectToIntro({ replaceHistory: true });
+        return;
+      }
+
+      setShowIntro(false);
+      setCurrentTab(targetTab);
+    };
+
+    const handlePageShow = (event) => {
+      if (event.persisted) {
+        refreshSession().then((sessionData) => {
+          const stillAuth = Boolean(sessionData && sessionData.authenticated && sessionData.user);
+          const stillAdmin = Boolean(sessionData?.user?.roles?.includes('admin'));
+          if (!stillAuth && (wasAuthenticatedRef.current || PROTECTED_TABS.has(currentTabRef.current))) {
+            authEpochRef.current += 1;
+            wasAuthenticatedRef.current = false;
+            redirectToIntro({ replaceHistory: true });
+          } else if (PROTECTED_TABS.has(currentTabRef.current) && !stillAdmin) {
+            setCurrentTab('home');
+          }
+        });
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, [redirectToIntro, refreshSession]);
+
   // Handle tab navigation with backward compatibility mapping
   const handleTabChange = useCallback((tab) => {
     setPrevTab(currentTab);
@@ -94,17 +259,24 @@ export default function App() {
       'research-desk': 'about'
     };
     const targetTab = normalizedMap[tab] || tab;
+    if (PROTECTED_TABS.has(targetTab) && (!isAuthenticated || !isAdmin)) {
+      if (!isAuthenticated) {
+        redirectToIntro({ replaceHistory: true });
+        return;
+      }
+      setCurrentTab('home');
+      pushDashboardHistoryState('home');
+      return;
+    }
     setCurrentTab(targetTab);
+    pushDashboardHistoryState(targetTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [currentTab]);
+  }, [currentTab, isAuthenticated, isAdmin, pushDashboardHistoryState, redirectToIntro]);
 
   const handleIntroComplete = useCallback(() => {
     setShowIntro(false);
-  }, []);
-
-  const handleReplayIntro = useCallback(() => {
-    setShowIntro(true);
-  }, []);
+    pushDashboardHistoryState(currentTabRef.current || 'home');
+  }, [pushDashboardHistoryState]);
 
   const startDemoTour = () => {
     setDemoTourActive(true);
@@ -174,7 +346,6 @@ export default function App() {
           setEvidenceMode={setEvidenceMode}
           onStartDemoTour={startDemoTour}
           demoTourActive={demoTourActive}
-          onReplayIntro={handleReplayIntro}
           expanded={sidebarExpanded}
           setExpanded={setSidebarExpanded}
           theme={theme}

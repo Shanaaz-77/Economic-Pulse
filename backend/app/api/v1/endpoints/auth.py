@@ -90,7 +90,7 @@ def register(
 @router.post(
     "/verify-email",
     response_model=UserProfileResponse,
-    summary="Verify email address using one-time verification token",
+    summary="Verify email address using 5-digit one-time OTP",
 )
 def verify_email(
     payload: VerifyEmailRequest,
@@ -99,13 +99,20 @@ def verify_email(
 ):
     ip = extract_client_ip(request)
     auth_rate_limiter.check(f"verify:{ip}")
-    return AuthService.verify_email(db, raw_token=payload.token, ip_address=ip)
+    if payload.email:
+        auth_rate_limiter.check(f"verify_email:{normalize_email(payload.email)}", max_requests=10)
+    return AuthService.verify_email(
+        db,
+        raw_token=payload.token,
+        email=payload.email,
+        ip_address=ip,
+    )
 
 
 @router.post(
     "/resend-verification",
     response_model=MessageResponse,
-    summary="Request a new email verification link",
+    summary="Request a new email verification OTP",
 )
 def resend_verification(
     payload: ResendVerificationRequest,

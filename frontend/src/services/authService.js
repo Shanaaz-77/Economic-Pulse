@@ -22,10 +22,11 @@ export const AuthService = {
     });
   },
 
-  async verifyEmail(token) {
+  async verifyEmail(token, email = '') {
+    const payload = email ? { token, email } : { token };
     return apiRequest(`${AUTH_BASE}/verify-email`, {
       method: 'POST',
-      body: JSON.stringify({ token }),
+      body: JSON.stringify(payload),
     });
   },
 

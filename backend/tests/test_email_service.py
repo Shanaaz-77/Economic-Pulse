@@ -64,7 +64,7 @@ def test_smtp_starttls_sends_verification_and_reset_emails_from_official_sender(
             EmailService.send_verification_email(
                 to_email="citizen@example.org",
                 full_name="Meera Nair",
-                raw_token="VerifyToken123456",
+                raw_token="04217",
                 expires_minutes=60,
             )
             EmailService.send_password_reset_email(
@@ -80,12 +80,19 @@ def test_smtp_starttls_sends_verification_and_reset_emails_from_official_sender(
         assert len(sent_messages) == 2
 
         ver_msg, reset_msg = sent_messages
+        assert "OTP" in ver_msg["Subject"]
         assert "economicpulse.support@gmail.com" in ver_msg["From"]
         assert ver_msg["Reply-To"] == "economicpulse.support@gmail.com"
         assert ver_msg["To"] == "citizen@example.org"
-        assert "VerifyToken123456" in ver_msg.get_body(preferencelist=("plain",)).get_content()
-        assert "?auth=verify-email&token=VerifyToken123456" in ver_msg.get_body(preferencelist=("plain",)).get_content()
-        assert "?auth=verify-email&amp;token=VerifyToken123456" in ver_msg.get_body(preferencelist=("html",)).get_content()
+        ver_plain = ver_msg.get_body(preferencelist=("plain",)).get_content()
+        ver_html = ver_msg.get_body(preferencelist=("html",)).get_content()
+        assert "OTP: 04217" in ver_plain
+        assert "Verification Code" not in ver_plain
+        assert "Verification Code" not in ver_html
+        assert "?auth=verify-email" not in ver_plain
+        assert "?auth=verify-email" not in ver_html
+        assert "5-DIGIT ONE-TIME PASSWORD (OTP)" in ver_html.upper()
+        assert "04217" in ver_html
 
         assert "economicpulse.support@gmail.com" in reset_msg["From"]
         assert reset_msg["To"] == "citizen@example.org"

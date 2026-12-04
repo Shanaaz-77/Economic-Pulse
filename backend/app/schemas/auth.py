@@ -34,7 +34,15 @@ class LoginRequest(BaseModel):
 
 
 class VerifyEmailRequest(BaseModel):
-    token: str = Field(..., min_length=10, max_length=256)
+    token: str = Field(..., min_length=5, max_length=5, pattern=r"^\d{5}$")
+    email: Optional[EmailStr] = None
+
+    @field_validator("token", mode="before")
+    @classmethod
+    def strip_otp_whitespace(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.strip()
+        return v
 
 
 class ResendVerificationRequest(BaseModel):

@@ -80,6 +80,13 @@ def generate_opaque_token(nbytes: int = 32) -> str:
     return secrets.token_urlsafe(nbytes)
 
 
+def generate_numeric_otp(length: int = 5) -> str:
+    """Generate a cryptographically random zero-padded numeric OTP (supports leading zeros)."""
+    if length < 1:
+        raise ValueError("OTP length must be positive.")
+    return f"{secrets.randbelow(10 ** length):0{length}d}"
+
+
 def generate_csrf_token() -> str:
     return secrets.token_urlsafe(24)
 
@@ -88,6 +95,26 @@ def hash_token(raw_token: str) -> str:
     """Compute keyed HMAC-SHA256 hex digest of a session/verification/reset token."""
     secret = get_settings().AUTH_SECRET_KEY.encode("utf-8")
     return hmac.new(secret, raw_token.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def hash_verification_otp(raw_otp: str, user_id: str | None = None) -> str:
+    """Compute salted keyed HMAC-SHA256 digest (`<salt>:<hmac>`) for short numeric OTPs."""
+    salt = secrets.token_hex(8)
+    payload = f"otp:{user_id or ''}:{salt}:{raw_otp}".encode("utf-8")
+    secret = get_settings().AUTH_SECRET_KEY.encode("utf-8")
+    digest = hmac.new(secret, payload, hashlib.sha256).hexdigest()
+    return f"{salt}:{digest}"
+
+
+def verify_verification_otp_hash(raw_otp: str, stored_hash: str, user_id: str | None = None) -> bool:
+    """Constant-time verification of a 5-digit OTP against a salted HMAC digest."""
+    if ":" in stored_hash:
+        salt, expected_digest = stored_hash.split(":", 1)
+        payload = f"otp:{user_id or ''}:{salt}:{raw_otp}".encode("utf-8")
+        secret = get_settings().AUTH_SECRET_KEY.encode("utf-8")
+        actual_digest = hmac.new(secret, payload, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(actual_digest, expected_digest)
+    return hmac.compare_digest(hash_token(raw_otp), stored_hash)
 
 
 def constant_time_equals(a: str, b: str) -> bool:

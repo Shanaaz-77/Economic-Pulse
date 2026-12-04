@@ -256,20 +256,16 @@ class EmailService:
         expires_minutes: int,
     ) -> None:
         settings = get_settings()
-        base_url = settings.FRONTEND_BASE_URL.rstrip("/")
-        verify_url = f"{base_url}/?auth=verify-email&token={raw_token}"
-        subject = "Verify your Economic Pulse account"
+        subject = "Your Economic Pulse Verification OTP"
         safe_name = html.escape(full_name)
-        safe_url = html.escape(verify_url, quote=True)
-        safe_token = html.escape(raw_token)
+        safe_otp = html.escape(raw_token)
 
         body = (
             f"Hello {full_name},\n\n"
             "Thank you for registering with Economic Pulse.\n"
-            "Please verify your email address using the link or verification code below:\n\n"
-            f"Verification Link:\n{verify_url}\n\n"
-            f"Verification Code:\n{raw_token}\n\n"
-            f"This verification code expires in {expires_minutes} minutes and can only be used once.\n"
+            "Please verify your email address using the 5-digit OTP below:\n\n"
+            f"OTP: {raw_token}\n\n"
+            f"This 5-digit OTP expires in {expires_minutes} minutes and can only be used once.\n"
             "If you did not create this account, you may safely ignore this email.\n\n"
             "— Economic Pulse Support\n"
             f"{settings.EMAIL_FROM}\n"
@@ -279,16 +275,15 @@ class EmailService:
             "<!DOCTYPE html><html><body style='font-family:Inter,Arial,sans-serif;background:#FAFAF7;padding:24px;color:#292D27;'>"
             "<div style='max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #E1E5D8;border-radius:16px;padding:28px;'>"
             "<div style='font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#687747;margin-bottom:8px;'>ECONOMIC PULSE</div>"
-            "<h2 style='margin:0 0 12px;color:#183820;font-family:Georgia,serif;'>Verify Your Email Address</h2>"
+            "<h2 style='margin:0 0 12px;color:#183820;font-family:Georgia,serif;'>Verify Your Email with OTP</h2>"
             f"<p style='font-size:14px;line-height:1.6;margin:0 0 16px;'>Hello {safe_name},</p>"
-            "<p style='font-size:14px;line-height:1.6;margin:0 0 20px;'>"
-            "Please confirm your email address to activate your Economic Pulse account.</p>"
-            f"<p style='margin:0 0 22px;'><a href='{safe_url}' style='display:inline-block;background:#163F22;color:#FFFFFF;text-decoration:none;padding:12px 22px;border-radius:10px;font-size:14px;font-weight:600;'>Verify Email Address</a></p>"
-            "<div style='background:#F2F4EC;border:1px solid #DDE2D5;border-radius:10px;padding:14px;margin:0 0 18px;'>"
-            "<div style='font-size:11px;font-weight:700;text-transform:uppercase;color:#414B32;margin-bottom:6px;'>Or paste this single-use verification code:</div>"
-            f"<code style='font-family:Consolas,monospace;font-size:13px;word-break:break-all;color:#183820;'>{safe_token}</code>"
+            "<p style='font-size:14px;line-height:1.6;margin:0 0 18px;'>"
+            "Thank you for registering with Economic Pulse. Enter the 5-digit OTP below to verify your email address and activate your account:</p>"
+            "<div style='background:#EDF3E3;border:1.5px solid #9EAE82;border-radius:12px;padding:20px;margin:0 0 20px;text-align:center;'>"
+            "<div style='font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#414B32;margin-bottom:10px;'>YOUR 5-DIGIT ONE-TIME PASSWORD (OTP)</div>"
+            f"<code style='font-family:Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.35em;color:#163F22;'>{safe_otp}</code>"
             "</div>"
-            f"<p style='font-size:12px;color:#646B61;line-height:1.5;margin:0;'>This code expires in {expires_minutes} minutes and can only be used once. "
+            f"<p style='font-size:12px;color:#646B61;line-height:1.5;margin:0;'>This 5-digit OTP expires in {expires_minutes} minutes and can only be used once. "
             "If you did not request this, you can safely ignore this message.</p>"
             "</div></body></html>"
         )
@@ -298,7 +293,7 @@ class EmailService:
             subject=subject,
             body_text=body,
             body_html=body_html,
-            metadata={"kind": "email_verification", "action_url": verify_url, "token": raw_token},
+            metadata={"kind": "email_verification", "token": raw_token},
         )
 
     @staticmethod

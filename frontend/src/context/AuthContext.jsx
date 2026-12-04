@@ -14,6 +14,7 @@ export function AuthProvider({ children }) {
   const [authModalView, setAuthModalView] = useState('login'); // 'login' | 'register' | 'verify-email' | 'forgot-password' | 'reset-password' | 'account'
   const [authModalToken, setAuthModalToken] = useState('');
   const [authBannerMessage, setAuthBannerMessage] = useState('');
+  const [logoutCounter, setLogoutCounter] = useState(0);
 
   const applySessionPayload = useCallback((payload) => {
     if (payload && payload.authenticated && payload.user) {
@@ -93,6 +94,9 @@ export function AuthProvider({ children }) {
       await AuthService.logout();
     } finally {
       applySessionPayload(null);
+      setAuthModalOpen(false);
+      setAuthBannerMessage('');
+      setLogoutCounter((prev) => prev + 1);
     }
   }, [applySessionPayload]);
 
@@ -101,6 +105,9 @@ export function AuthProvider({ children }) {
       await AuthService.logoutAll();
     } finally {
       applySessionPayload(null);
+      setAuthModalOpen(false);
+      setAuthBannerMessage('');
+      setLogoutCounter((prev) => prev + 1);
     }
   }, [applySessionPayload]);
 
@@ -127,6 +134,7 @@ export function AuthProvider({ children }) {
     login,
     logout,
     logoutAll,
+    logoutCounter,
     authModalOpen,
     authModalView,
     authModalToken,
