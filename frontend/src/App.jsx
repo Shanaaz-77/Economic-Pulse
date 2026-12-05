@@ -6,6 +6,7 @@ import NarrativeChainNav from './components/NarrativeChainNav';
 import CitizenLiteracyModal from './components/CitizenLiteracyModal';
 import ArchitectureModal from './components/ArchitectureModal';
 import AuthModal from './components/auth/AuthModal';
+import RagAssistant from './components/assistant/RagAssistant';
 import { useAuth } from './context/AuthContext';
 
 // 10 Primary Section Pages + Admin Console
@@ -423,6 +424,11 @@ export default function App() {
         />
         <AuthModal />
       </div>
+
+      {/* RAG AI Assistant (Only inside main app for signed-in Registered Users & Admins) */}
+      {!showIntro && isAuthenticated && (
+        <RagAssistant onNavigateTab={handleTabChange} />
+      )}
     </>
   );
 }

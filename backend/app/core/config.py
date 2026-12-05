@@ -61,6 +61,14 @@ class Settings(BaseSettings):
     SMTP_USE_SSL: bool = Field(default=False)
     SMTP_TIMEOUT_SECONDS: int = Field(default=15, ge=3, le=60)
 
+    # RAG AI Assistant (defaults to local grounded extractive RAG; optional external LLM provider)
+    RAG_LLM_PROVIDER: str = Field(default="extractive")  # "extractive", "gemini", or "openai"
+    RAG_LLM_API_KEY: str = Field(default="")
+    RAG_LLM_MODEL: str = Field(default="")
+    RAG_LLM_BASE_URL: str = Field(default="")
+    RAG_TOP_K: int = Field(default=5, ge=1, le=10)
+    RAG_TIMEOUT_SECONDS: int = Field(default=20, ge=3, le=60)
+
     @field_validator("DATABASE_URL", "TEST_DATABASE_URL")
     @classmethod
     def validate_postgres_url(cls, value: str | None) -> str | None:
@@ -99,6 +107,14 @@ class Settings(BaseSettings):
         v = value.lower().strip()
         if v not in {"local_outbox", "smtp"}:
             raise ValueError("EMAIL_MODE must be one of: local_outbox, smtp")
+        return v
+
+    @field_validator("RAG_LLM_PROVIDER")
+    @classmethod
+    def validate_rag_provider(cls, value: str) -> str:
+        v = value.lower().strip()
+        if v not in {"extractive", "gemini", "openai"}:
+            raise ValueError("RAG_LLM_PROVIDER must be one of: extractive, gemini, openai")
         return v
 
     @property
