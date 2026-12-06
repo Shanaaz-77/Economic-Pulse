@@ -53,6 +53,24 @@ An evidence-driven, non-partisan macroeconomic intelligence platform built with 
    cd backend
    .\venv\Scripts\python.exe -m scripts.bootstrap_admin
    ```
+   Follow the interactive prompts (email, full name, and password) to create the first verified `admin` user. No default or hardcoded admin credentials exist in the codebase.
+
+## Admin Console Access & Features
+
+- **Required Role**: `admin` (active and email-verified). Standard `registered_user` accounts and `guest` visitors do not see Admin navigation links and receive `401`/`403` from `/api/v1/admin/*`.
+- **How to Access (after signing in as an `admin`)**:
+  - **Account Menu** (top-right header) → **Admin Console**
+  - **Left Sidebar Rail** (bottom navigation item) → **Admin Console** (shortcut `A`)
+  - **Command Palette** (`Ctrl+K`) → search `Admin Console`
+  - **URL Hash** (while signed in as `admin`): `/#admin`
+- **Implemented Features**:
+  - Live PostgreSQL platform statistics (total/active/suspended users, verified/unverified accounts, active sessions, admin count, 7-day registrations, 24h audit events & failed logins, DB connectivity status).
+  - User & Role Management: search/filter by name, email, status, role, and verification state; inspect user details & recent audit events; update account status (`active`, `suspended`, `deactivated` with automatic session revocation); assign/remove `registered_user` and `admin` roles with self-demotion and last-admin safeguards.
+  - Security Audit Trail: paginated, filterable log of authentication, authorization, and administrative events.
+
+## Optional AI Assistant Configuration
+
+The built-in AI Assistant works out of the box for signed-in `registered_user` and `admin` accounts using local grounded retrieval (`RAG_LLM_PROVIDER=extractive`). Optionally configure `RAG_LLM_PROVIDER=gemini` or `openai` with `RAG_LLM_API_KEY` in `backend/.env` (see `backend/.env.example`).
 
 ## Running the Application
 
