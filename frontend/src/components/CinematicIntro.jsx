@@ -34,7 +34,7 @@ import {
 import introIndiaGateSunset from '../assets/intro_india_gate_sunset.jpg';
 import { useAuth } from '../context/AuthContext';
 import AuthService from '../services/authService';
-import { INDICATORS_DATA } from '../data/indicatorsData';
+import EconomyService from '../services/economyService';
 import { ABOUT_DATA } from '../data/aboutData';
 
 const NAV_ITEMS = [
@@ -382,13 +382,27 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
     }
   };
 
-  const previewIndicators = useMemo(
-    () =>
-      INDICATORS_DATA.filter((i) =>
-        ['gdp', 'cpi', 'repo_rate', 'unemployment', 'forex', 'fiscal_deficit'].includes(i.id)
-      ),
-    []
-  );
+  const [livePreviewIndicators, setLivePreviewIndicators] = useState([]);
+  const [previewLoading, setPreviewLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    EconomyService.listIndicators({ region_code: 'IND', page_size: 12 })
+      .then((res) => {
+        if (!active) return;
+        const available = (res.items || []).filter((i) => i.data_available).slice(0, 6);
+        setLivePreviewIndicators(available);
+      })
+      .catch(() => {
+        if (active) setLivePreviewIndicators([]);
+      })
+      .finally(() => {
+        if (active) setPreviewLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div
@@ -1198,34 +1212,46 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {previewIndicators.map((ind) => (
-                <div
-                  key={ind.id}
-                  className="p-4 rounded-2xl bg-white/80 dark:bg-[#1F271B]/90 border border-[#DCE2D0] dark:border-[#34442C] space-y-1.5"
-                >
-                  <div className="flex items-center justify-between text-[10px] font-mono text-muted-grey">
-                    <span className="uppercase font-bold text-[#163F22] dark:text-[#8EA764]">{ind.category}</span>
-                    <span>{ind.period}</span>
-                  </div>
-                  <div className="text-sm font-bold font-serif text-[#183820] dark:text-[#EEF4E8]">
-                    {ind.name}
-                  </div>
-                  <div className="flex items-baseline justify-between pt-1">
-                    <span className="text-xl font-bold font-mono text-[#163F22] dark:text-[#E2EAD8]">
-                      {ind.value}
-                      <span className="text-xs font-normal text-muted-grey ml-1">{ind.unit}</span>
-                    </span>
-                    <span className="text-[11px] font-mono text-muted-grey">{ind.source}</span>
-                  </div>
-                  <p className="text-[11px] text-[#4D574C] dark:text-[#BAC4AB] line-clamp-2 pt-0.5">
-                    {ind.shortExplanation}
-                  </p>
+              {previewLoading ? (
+                <div className="col-span-full text-xs font-mono text-muted-grey py-4">
+                  Loading verified official PostgreSQL indicators...
                 </div>
-              ))}
+              ) : livePreviewIndicators.length === 0 ? (
+                <div className="col-span-full text-xs font-mono text-muted-grey py-4">
+                  Open the full dashboard to inspect official macroeconomic series.
+                </div>
+              ) : (
+                livePreviewIndicators.map((ind) => (
+                  <div
+                    key={ind.indicator_code}
+                    className="p-4 rounded-2xl bg-white/80 dark:bg-[#1F271B]/90 border border-[#DCE2D0] dark:border-[#34442C] space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between text-[10px] font-mono text-muted-grey">
+                      <span className="uppercase font-bold text-[#163F22] dark:text-[#8EA764]">{ind.domain_category}</span>
+                      <span>{ind.latest_period_label || 'Verified'}</span>
+                    </div>
+                    <div className="text-sm font-bold font-serif text-[#183820] dark:text-[#EEF4E8]">
+                      {ind.title}
+                    </div>
+                    <div className="flex items-baseline justify-between pt-1">
+                      <span className="text-xl font-bold font-mono text-[#163F22] dark:text-[#E2EAD8]">
+                        {ind.latest_normalized_value !== null
+                          ? Number(ind.latest_normalized_value).toLocaleString(undefined, { maximumFractionDigits: 2 })
+                          : 'N/A'}
+                        <span className="text-xs font-normal text-muted-grey ml-1">{ind.canonical_unit_symbol}</span>
+                      </span>
+                      <span className="text-[11px] font-mono text-muted-grey">{ind.institution_code}</span>
+                    </div>
+                    <p className="text-[11px] text-[#4D574C] dark:text-[#BAC4AB] line-clamp-2 pt-0.5">
+                      {ind.description}
+                    </p>
+                  </div>
+                ))
+              )}
             </div>
 
             <div className="text-[11px] font-mono text-muted-grey flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-soft-olive">
-              <span>DEMO DATA — Replace with validated official data in production.</span>
+              <span>Live verified official series sourced directly from PostgreSQL ({livePreviewIndicators.length} previewed).</span>
               <button
                 type="button"
                 onClick={() => setActiveSection('home')}

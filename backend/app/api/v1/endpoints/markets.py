@@ -6,8 +6,10 @@ cross-asset normalized comparison, transmission mechanisms, and intelligence dos
 
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, Path, HTTPException
+from sqlalchemy.orm import Session
 
 from app.core.permissions import AuthenticatedPrincipal, Permission, require_permission
+from app.db.session import get_db
 
 from app.schemas.markets import (
     MarketsOverviewResponse,
@@ -134,9 +136,10 @@ def get_single_instrument(
 )
 def get_investment_investigation(
     instrument_id: str = Path(..., description="ID of instrument, e.g. 'nifty50', 'sensex', 'banknifty', 'usdinr', 'gsec10y', 'gold', 'crude'"),
+    db: Session = Depends(get_db),
     _principal: AuthenticatedPrincipal = Depends(require_permission(Permission.ANALYTICS_USE)),
 ):
-    return AIInvestmentService.get_investigation(instrument_id)
+    return AIInvestmentService.get_investigation(instrument_id, db=db)
 
 @router.post(
     "/investigate/{instrument_id}/simulate",

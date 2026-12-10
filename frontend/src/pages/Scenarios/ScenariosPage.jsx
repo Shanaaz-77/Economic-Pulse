@@ -1,482 +1,582 @@
-import React, { useState, useMemo } from 'react';
-import {
-  Sliders, RotateCcw, AlertTriangle, TrendingUp, TrendingDown,
-  ArrowRight, ShieldAlert, SlidersHorizontal, CheckCircle2, Info,
-  BookOpen, Sparkles, Scale, Layers
-} from 'lucide-react';
-import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend
-} from 'recharts';
-import {
-  BASELINE_SCENARIO, PRESET_SCENARIOS, calculateScenarioImpact
-} from '../../data/scenariosData';
-import DemoDataBadge from '../../components/common/DemoDataBadge';
-import { DisclosureAccordion, ResearchNote } from '../../components/common/ProgressiveDisclosure';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { Sliders, ShieldAlert, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import ScenarioService from '../../services/scenarioService';
+import ScenarioConfigPanel from '../../components/scenarios/ScenarioConfigPanel';
+import ScenarioResultsWorkspace from '../../components/scenarios/ScenarioResultsWorkspace';
+import ScenarioComparatorPanel from '../../components/scenarios/ScenarioComparatorPanel';
+import SavedScenariosWorkspace from '../../components/scenarios/SavedScenariosWorkspace';
 
-export default function ScenariosPage({ evidenceMode = false }) {
-  // Custom slider state
-  const [oilPrice, setOilPrice] = useState(BASELINE_SCENARIO.oilPrice);
-  const [repoRate, setRepoRate] = useState(BASELINE_SCENARIO.repoRate);
-  const [usdInr, setUsdInr] = useState(BASELINE_SCENARIO.usdInr);
-  const [capexGrowth, setCapexGrowth] = useState(BASELINE_SCENARIO.capexGrowth);
-  const [monsoonDev, setMonsoonDev] = useState(BASELINE_SCENARIO.monsoonDev);
-  const [activePreset, setActivePreset] = useState(null);
+export default function ScenariosPage() {
+  const { isAuthenticated, openAuthModal } = useAuth();
 
-  // Apply preset scenario
-  const applyPreset = (preset) => {
-    setActivePreset(preset.id);
-    setOilPrice(preset.parameters.oilPrice);
-    setRepoRate(preset.parameters.repoRate);
-    setUsdInr(preset.parameters.usdInr);
-    setCapexGrowth(preset.parameters.capexGrowth);
-    setMonsoonDev(preset.parameters.monsoonDev);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [categories, setCategories] = useState([]);
+  const [templates, setTemplates] = useState([]);
+  const [indicatorOptions, setIndicatorOptions] = useState([]);
+  const [savedScenarios, setSavedScenarios] = useState([]);
+  const [disclaimer, setDisclaimer] = useState('');
+
+  // Configuration state
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [isCustomMode, setIsCustomMode] = useState(false);
+  const [selectedCode, setSelectedCode] = useState('brent_oil_cpi_shock');
+  const [customDriver, setCustomDriver] = useState('WB_GFCF_PCT_GDP');
+  const [customTarget, setCustomTarget] = useState('WB_GDP_GROWTH_PCT');
+  const [secondaryTargets, setSecondaryTargets] = useState([]);
+  const [shockValue, setShockValue] = useState(15.0);
+  const [shockUnit, setShockUnit] = useState('%');
+  const [shockProfile, setShockProfile] = useState('sustained');
+  const [durationPeriods, setDurationPeriods] = useState(4);
+  const [lagPeriods, setLagPeriods] = useState(1);
+  const [horizonPeriods, setHorizonPeriods] = useState(6);
+  const [extraShocks, setExtraShocks] = useState([]);
+  const [selectedPolicies, setSelectedPolicies] = useState([]);
+  const [scenarioName, setScenarioName] = useState('');
+
+  // Result, brief & comparison state
+  const [result, setResult] = useState(null);
+  const [researchBrief, setResearchBrief] = useState(null);
+  const [isStale, setIsStale] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const [slotA, setSlotA] = useState(null);
+  const [slotB, setSlotB] = useState(null);
+  const [comparisonData, setComparisonData] = useState(null);
+  const [comparing, setComparing] = useState(false);
+
+  const activeTemplate = useMemo(
+    () => templates.find((t) => t.scenario_code === selectedCode) || null,
+    [templates, selectedCode]
+  );
+
+  const primaryDriverCode = isCustomMode ? customDriver : activeTemplate?.driver_indicator_code || 'FRED_BRENT_CRUDE_M';
+
+  const buildPayload = useCallback(() => {
+    const shocksPackage =
+      extraShocks.length > 0
+        ? [
+            {
+              driver_indicator_code: primaryDriverCode,
+              shock_value: Number(shockValue),
+              shock_unit: shockUnit,
+              lag_periods: Number(lagPeriods),
+            },
+            ...extraShocks.map((es) => ({
+              driver_indicator_code: es.driver_indicator_code,
+              shock_value: Number(es.shock_value),
+              shock_unit: es.shock_unit,
+              lag_periods: Number(es.lag_periods || 0),
+            })),
+          ]
+        : null;
+
+    if (isCustomMode) {
+      return {
+        scenario_code: 'custom_experiment',
+        custom_driver_code: customDriver,
+        custom_target_code: customTarget,
+        secondary_target_codes: secondaryTargets,
+        shocks: shocksPackage,
+        selected_policy_codes: selectedPolicies.length ? selectedPolicies : null,
+        region_code: 'IND',
+        shock_value: Number(shockValue),
+        shock_unit: shockUnit,
+        shock_profile: shockProfile,
+        duration_periods: Number(durationPeriods),
+        lag_periods: Number(lagPeriods),
+        horizon_periods: Number(horizonPeriods),
+        scenario_name: scenarioName.trim() || null,
+      };
+    }
+    return {
+      scenario_code: selectedCode,
+      shocks: shocksPackage,
+      selected_policy_codes: selectedPolicies.length ? selectedPolicies : null,
+      region_code: 'IND',
+      shock_value: Number(shockValue),
+      shock_unit: shockUnit,
+      shock_profile: shockProfile,
+      duration_periods: Number(durationPeriods),
+      lag_periods: Number(lagPeriods),
+      horizon_periods: Number(horizonPeriods),
+      scenario_name: scenarioName.trim() || null,
+    };
+  }, [
+    isCustomMode,
+    customDriver,
+    customTarget,
+    secondaryTargets,
+    selectedCode,
+    primaryDriverCode,
+    extraShocks,
+    selectedPolicies,
+    shockValue,
+    shockUnit,
+    shockProfile,
+    durationPeriods,
+    lagPeriods,
+    horizonPeriods,
+    scenarioName,
+  ]);
+
+  const loadCatalogAndInitial = useCallback(async () => {
+    setCatalogLoading(true);
+    setError('');
+    try {
+      const data = await ScenarioService.getCatalog('IND');
+      setCategories(data.categories || []);
+      setTemplates(data.templates || []);
+      setIndicatorOptions(data.indicator_options || []);
+      setSavedScenarios(data.saved_scenarios || []);
+      setDisclaimer(data.data_disclaimer || '');
+
+      const avail = (data.templates || []).find((t) => t.availability_status === 'AVAILABLE');
+      if (avail) {
+        setSelectedCode(avail.scenario_code);
+        setShockValue(avail.default_shock_value);
+        setShockUnit(avail.default_shock_unit);
+        setDurationPeriods(avail.default_duration_periods);
+        setLagPeriods(avail.default_lag_periods);
+        try {
+          const initialRes = await ScenarioService.evaluateScenario({
+            scenario_code: avail.scenario_code,
+            region_code: 'IND',
+            shock_value: avail.default_shock_value,
+            shock_unit: avail.default_shock_unit,
+            shock_profile: 'sustained',
+            duration_periods: avail.default_duration_periods,
+            lag_periods: avail.default_lag_periods,
+            horizon_periods: 6,
+          });
+          setResult(initialRes);
+          setIsStale(false);
+        } catch {
+          // Non-fatal
+        }
+      }
+    } catch (err) {
+      setError(err.message || 'Unable to load Macroeconomic Scenario Laboratory.');
+    } finally {
+      setCatalogLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCatalogAndInitial();
+  }, [loadCatalogAndInitial, isAuthenticated]);
+
+  const markEdited = () => {
+    setIsStale(true);
+    setResearchBrief(null);
+    setNotice('');
   };
 
-  // Reset to baseline
-  const resetToBaseline = () => {
-    setActivePreset(null);
-    setOilPrice(BASELINE_SCENARIO.oilPrice);
-    setRepoRate(BASELINE_SCENARIO.repoRate);
-    setUsdInr(BASELINE_SCENARIO.usdInr);
-    setCapexGrowth(BASELINE_SCENARIO.capexGrowth);
-    setMonsoonDev(BASELINE_SCENARIO.monsoonDev);
+  const handleSelectCategory = (catCode) => {
+    setActiveCategory(catCode);
+    setIsCustomMode(catCode === 'custom_experiment');
+    setExtraShocks([]);
+    if (catCode === 'custom_experiment') {
+      const drv = indicatorOptions.find((o) => o.indicator_code === customDriver) || indicatorOptions[0];
+      if (drv) {
+        setCustomDriver(drv.indicator_code);
+        const compatible = indicatorOptions.find(
+          (o) => o.freq_code === drv.freq_code && o.indicator_code !== drv.indicator_code
+        );
+        if (compatible) setCustomTarget(compatible.indicator_code);
+        setShockUnit((drv.allowed_shock_units && drv.allowed_shock_units[0]) || '%');
+        setShockValue(drv.unit_family === 'rate_pct' ? 1.0 : 10.0);
+      }
+    }
+    markEdited();
   };
 
-  // Calculate dynamic simulation response
-  const simResults = useMemo(() => {
-    return calculateScenarioImpact({
-      oilPrice,
-      repoRate,
-      usdInr,
-      capexGrowth,
-      monsoonDev
+  const handleSelectTemplate = (tpl) => {
+    setIsCustomMode(false);
+    setSelectedCode(tpl.scenario_code);
+    setShockValue(tpl.default_shock_value);
+    setShockUnit(tpl.default_shock_unit);
+    setDurationPeriods(tpl.default_duration_periods);
+    setLagPeriods(tpl.default_lag_periods);
+    setExtraShocks([]);
+    setScenarioName('');
+    setResult(null);
+    setResearchBrief(null);
+    setIsStale(false);
+    setError('');
+    setNotice('');
+  };
+
+  const handleChangeCustomDriver = (newCode) => {
+    setCustomDriver(newCode);
+    setExtraShocks([]);
+    const drv = indicatorOptions.find((o) => o.indicator_code === newCode);
+    if (drv) {
+      if (!drv.allowed_shock_units?.includes(shockUnit)) {
+        setShockUnit(drv.allowed_shock_units?.[0] || '%');
+      }
+      const compatible = indicatorOptions.filter(
+        (o) => o.freq_code === drv.freq_code && o.indicator_code !== drv.indicator_code
+      );
+      if (!compatible.some((o) => o.indicator_code === customTarget) && compatible[0]) {
+        setCustomTarget(compatible[0].indicator_code);
+      }
+      setSecondaryTargets([]);
+    }
+    markEdited();
+  };
+
+  const handleAddExtraShock = (freqCode) => {
+    const used = new Set([primaryDriverCode, ...extraShocks.map((s) => s.driver_indicator_code)]);
+    const cand = indicatorOptions.find((o) => o.freq_code === freqCode && !used.has(o.indicator_code));
+    if (!cand) return;
+    setExtraShocks((prev) => [
+      ...prev,
+      {
+        driver_indicator_code: cand.indicator_code,
+        shock_value: cand.unit_family === 'rate_pct' ? 1.0 : 5.0,
+        shock_unit: cand.allowed_shock_units?.[0] || '%',
+        lag_periods: 0,
+      },
+    ]);
+    markEdited();
+  };
+
+  const handleUpdateExtraShock = (idx, patch) => {
+    setExtraShocks((prev) => prev.map((item, i) => (i === idx ? { ...item, ...patch } : item)));
+    markEdited();
+  };
+
+  const handleRemoveExtraShock = (idx) => {
+    setExtraShocks((prev) => prev.filter((_, i) => i !== idx));
+    markEdited();
+  };
+
+  const handleToggleSecondary = (code) => {
+    setSecondaryTargets((prev) => {
+      if (prev.includes(code)) return prev.filter((c) => c !== code);
+      if (prev.length >= 2) return [prev[1], code];
+      return [...prev, code];
     });
-  }, [oilPrice, repoRate, usdInr, capexGrowth, monsoonDev]);
+    markEdited();
+  };
+
+  const handleTogglePolicy = (policyCode) => {
+    setSelectedPolicies((prev) =>
+      prev.includes(policyCode) ? prev.filter((c) => c !== policyCode) : [...prev, policyCode]
+    );
+    setResearchBrief(null);
+  };
+
+  const handleEvaluate = async () => {
+    setRunning(true);
+    setError('');
+    setNotice('');
+    setResearchBrief(null);
+    try {
+      const out = await ScenarioService.evaluateScenario(buildPayload());
+      setResult(out);
+      setIsStale(false);
+    } catch (err) {
+      setError(err.message || 'Scenario simulation failed.');
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!isAuthenticated) {
+      openAuthModal('login', {
+        message: 'Sign in to save, rename, duplicate, and revisit scenarios in your personal workspace.',
+      });
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const out = await ScenarioService.saveScenario(buildPayload());
+      setResult(out);
+      setIsStale(false);
+      setNotice(`Saved scenario "${out.title}" to your PostgreSQL workspace.`);
+      const refreshed = await ScenarioService.listSaved();
+      setSavedScenarios(refreshed || []);
+    } catch (err) {
+      setError(err.message || 'Unable to save scenario.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReopenSaved = (item) => {
+    const inputs = item.shock_inputs || {};
+    const outcome = item.outcome_payload || {};
+    if (inputs.custom_driver_code && inputs.custom_target_code) {
+      setIsCustomMode(true);
+      setActiveCategory('custom_experiment');
+      setCustomDriver(inputs.custom_driver_code);
+      setCustomTarget(inputs.custom_target_code);
+      setSecondaryTargets(inputs.secondary_target_codes || []);
+    } else if (inputs.scenario_code) {
+      setIsCustomMode(false);
+      setSelectedCode(inputs.scenario_code);
+    }
+    if (inputs.shock_value !== undefined) setShockValue(inputs.shock_value);
+    if (inputs.shock_unit) setShockUnit(inputs.shock_unit);
+    if (inputs.shock_profile) setShockProfile(inputs.shock_profile);
+    if (inputs.duration_periods) setDurationPeriods(inputs.duration_periods);
+    if (inputs.lag_periods !== undefined) setLagPeriods(inputs.lag_periods);
+    if (inputs.horizon_periods) setHorizonPeriods(inputs.horizon_periods);
+    if (Array.isArray(inputs.shocks) && inputs.shocks.length > 1) {
+      setExtraShocks(inputs.shocks.slice(1));
+    } else {
+      setExtraShocks([]);
+    }
+    setSelectedPolicies(inputs.selected_policy_codes || []);
+    setScenarioName(item.scenario_name || '');
+    setResearchBrief(null);
+    if (outcome.primary_impact) {
+      setResult({ ...outcome, title: item.scenario_name || outcome.title });
+      setIsStale(false);
+    }
+    setNotice(`Reopened saved scenario "${item.scenario_name}".`);
+  };
+
+  const handleRenameSaved = async (id, newName) => {
+    try {
+      const updated = await ScenarioService.renameSavedScenario(id, newName);
+      setSavedScenarios((prev) => prev.map((s) => (s.id === id ? updated : s)));
+      setNotice(`Renamed scenario to "${updated.scenario_name}".`);
+    } catch (err) {
+      setError(err.message || 'Failed to rename scenario.');
+    }
+  };
+
+  const handleDuplicateSaved = async (id) => {
+    try {
+      const dup = await ScenarioService.duplicateSavedScenario(id);
+      setSavedScenarios((prev) => [dup, ...prev]);
+      setNotice(`Duplicated scenario as "${dup.scenario_name}".`);
+    } catch (err) {
+      setError(err.message || 'Failed to duplicate scenario.');
+    }
+  };
+
+  const handleDeleteSaved = async (id) => {
+    try {
+      await ScenarioService.deleteSavedScenario(id);
+      setSavedScenarios((prev) => prev.filter((s) => s.id !== id));
+      setNotice('Deleted saved scenario from workspace.');
+    } catch (err) {
+      setError(err.message || 'Failed to delete scenario.');
+    }
+  };
+
+  const handleSetCompareSlot = (slotKey, scenarioRes) => {
+    setComparisonData(null);
+    if (slotKey === 'A') setSlotA(scenarioRes);
+    else setSlotB(scenarioRes);
+  };
+
+  const toComparePayload = (s) => ({
+    scenario_code: s.scenario_code,
+    custom_driver_code: s.shock_input?.custom_driver_code || null,
+    custom_target_code: s.shock_input?.custom_target_code || null,
+    secondary_target_codes: s.shock_input?.secondary_target_codes || null,
+    shocks: s.shock_input?.shocks || null,
+    selected_policy_codes: s.shock_input?.selected_policy_codes || null,
+    region_code: s.region_code || 'IND',
+    shock_value: Number(s.shock_input?.shock_value ?? 10),
+    shock_unit: s.shock_input?.shock_unit || '%',
+    shock_profile: s.shock_input?.shock_profile || 'sustained',
+    duration_periods: Number(s.shock_input?.duration_periods ?? 4),
+    lag_periods: Number(s.shock_input?.lag_periods ?? 0),
+    horizon_periods: Number(s.shock_input?.horizon_periods ?? 6),
+    scenario_name: s.title,
+  });
+
+  const handleRunCompare = async () => {
+    if (!slotA || !slotB) return;
+    setComparing(true);
+    setError('');
+    try {
+      const cmp = await ScenarioService.compareScenarios(toComparePayload(slotA), toComparePayload(slotB));
+      setComparisonData(cmp);
+    } catch (err) {
+      setError(err.message || 'Scenario comparison failed.');
+    } finally {
+      setComparing(false);
+    }
+  };
+
+  const currentPayload = buildPayload();
 
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
-      {/* ── Page Header ── */}
+      {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-soft-olive">
         <div>
           <div className="flex items-center space-x-2 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
             <Sliders className="w-3.5 h-3.5" />
-            <span>MODULE 6: SCENARIO STRESS SIMULATOR & POLICY TRADE-OFFS</span>
+            <span>ECONOMIC PULSE SCENARIO LAB • UNDERSTAND THE ECONOMY. EXPLORE THE TRADE-OFFS.</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            "What-If?" Macroeconomic Policy Lab
+            Macroeconomic Scenario Laboratory
           </h1>
-          <p className="text-xs text-muted-grey mt-0.5 font-sans">
-            Stress-test national economic outcomes under counterfactual commodity price surges, central bank interest rate hikes, and fiscal stimuli.
+          <p className="text-xs text-muted-grey mt-0.5 font-sans max-w-3xl">
+            Construct single or multi-shock counterfactual experiments, inspect interactive transmission mechanisms and sectoral exposures, compare non-ranked policy trade-offs, cross-check against historical crisis episodes, and export traceable 12-section PDF briefs.
           </p>
         </div>
-
-        <button
-          onClick={resetToBaseline}
-          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-soft-olive bg-white hover:bg-pale-olive text-xs font-mono font-semibold text-charcoal shadow-2xs transition"
-        >
-          <RotateCcw className="w-3.5 h-3.5 text-olive-700" />
-          <span>Reset to Baseline</span>
-        </button>
       </div>
 
-      {/* ── Simulation Guardrail Banner ── */}
-      <div className="p-4 rounded-2xl bg-warm-white border border-soft-olive flex items-start space-x-3 text-xs text-charcoal">
+      {/* Explicit Boundary Banner */}
+      <div className="p-4 rounded-2xl bg-warm-white border border-soft-olive flex items-start space-x-3 text-xs">
         <ShieldAlert className="w-5 h-5 text-olive-800 shrink-0 mt-0.5" />
-        <div>
-          <span className="font-bold text-deep-olive font-serif">
-            Simulated Trade-Off Notice:
-          </span>{' '}
-          <span className="text-muted-grey leading-relaxed text-[11px]">
-            Hypothetical scenario outcomes reflect partial-equilibrium macroeconomic elasticities. Every policy option involves opportunity costs;
-            simulations demonstrate directional trade-offs rather than guaranteed deterministic forecasts.
-          </span>
+        <div className="text-muted-grey leading-relaxed">
+          <strong className="text-deep-olive font-serif">Distinction of Analytical Evidence:</strong>{' '}
+          {disclaimer ||
+            'Scenario outputs reflect conditional linear sensitivities evaluated strictly from aligned historical series. Baseline anchors are observed official figures; counterfactual trajectories are hypothetical and do not predict future outcomes or establish causality.'}
         </div>
       </div>
 
-      {/* ── Preset Scenarios Toolbar ── */}
-      <div className="space-y-2">
-        <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-olive-800">
-          CURATED STRESS PRESETS (ONE-CLICK APPLICATION)
+      {error && (
+        <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {PRESET_SCENARIOS.map(preset => (
-            <button
-              key={preset.id}
-              onClick={() => applyPreset(preset)}
-              className={`p-3 rounded-xl border text-left transition ${
-                activePreset === preset.id
-                  ? 'bg-pale-olive border-olive-600 shadow-2xs ring-1 ring-olive-600/30'
-                  : 'bg-white border-soft-olive hover:border-olive-300'
-              }`}
-            >
-              <div className="font-bold text-xs font-serif text-charcoal">{preset.name}</div>
-              <div className="text-[10px] text-muted-grey mt-0.5 font-sans line-clamp-2">
-                {preset.description}
-              </div>
-            </button>
-          ))}
+      )}
+
+      {notice && (
+        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
+          <span>{notice}</span>
         </div>
-      </div>
+      )}
 
-      {/* ── Main Simulation Lab Grid ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Interactive Policy Sliders (5 cols) */}
-        <div className="lg:col-span-5 bg-white rounded-3xl border border-soft-olive p-5 sm:p-7 shadow-xs space-y-5">
-          <div className="flex items-center justify-between pb-3 border-b border-soft-olive">
-            <span className="text-[10px] font-mono uppercase font-bold text-olive-800">
-              POLICY & EXOGENOUS LEVERS
-            </span>
-            <SlidersHorizontal className="w-4 h-4 text-olive-600" />
-          </div>
-
-          {/* Slider 1: Brent Crude Oil */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-charcoal font-semibold">Brent Crude Oil ($/bbl)</span>
-              <span className="font-bold text-olive-800">${oilPrice.toFixed(1)}</span>
-            </div>
-            <input
-              type="range"
-              min="50"
-              max="130"
-              step="1"
-              value={oilPrice}
-              onChange={(e) => { setOilPrice(parseFloat(e.target.value)); setActivePreset(null); }}
-              className="w-full accent-olive-700 cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] font-mono text-muted-grey">
-              <span>$50 (Downturn)</span>
-              <span>Baseline: $74.20</span>
-              <span>$130 (Shock)</span>
-            </div>
-          </div>
-
-          {/* Slider 2: RBI Policy Repo Rate */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-charcoal font-semibold">RBI Policy Repo Rate</span>
-              <span className="font-bold text-olive-800">{repoRate.toFixed(2)}%</span>
-            </div>
-            <input
-              type="range"
-              min="5.00"
-              max="8.00"
-              step="0.25"
-              value={repoRate}
-              onChange={(e) => { setRepoRate(parseFloat(e.target.value)); setActivePreset(null); }}
-              className="w-full accent-olive-700 cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] font-mono text-muted-grey">
-              <span>5.00% (Accommodative)</span>
-              <span>Baseline: 6.50%</span>
-              <span>8.00% (Hawkish)</span>
-            </div>
-          </div>
-
-          {/* Slider 3: USD / INR Exchange Rate */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-charcoal font-semibold">Exchange Rate (USD/INR)</span>
-              <span className="font-bold text-olive-800">₹{usdInr.toFixed(2)}</span>
-            </div>
-            <input
-              type="range"
-              min="78"
-              max="92"
-              step="0.1"
-              value={usdInr}
-              onChange={(e) => { setUsdInr(parseFloat(e.target.value)); setActivePreset(null); }}
-              className="w-full accent-olive-700 cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] font-mono text-muted-grey">
-              <span>₹78 (Appreciation)</span>
-              <span>Baseline: ₹83.82</span>
-              <span>₹92 (Depreciation)</span>
-            </div>
-          </div>
-
-          {/* Slider 4: Public Capex Growth */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-charcoal font-semibold">Central Capex Growth</span>
-              <span className="font-bold text-olive-800">+{capexGrowth.toFixed(1)}% YoY</span>
-            </div>
-            <input
-              type="range"
-              min="-10"
-              max="30"
-              step="1"
-              value={capexGrowth}
-              onChange={(e) => { setCapexGrowth(parseFloat(e.target.value)); setActivePreset(null); }}
-              className="w-full accent-olive-700 cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] font-mono text-muted-grey">
-              <span>-10% (Austerity)</span>
-              <span>Baseline: +11.2%</span>
-              <span>+30% (Heavy Stimulus)</span>
-            </div>
-          </div>
-
-          {/* Slider 5: Monsoon Rainfall Deviation */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-charcoal font-semibold">Monsoon Rainfall Deviation</span>
-              <span className="font-bold text-olive-800">
-                {monsoonDev >= 0 ? '+' : ''}{monsoonDev.toFixed(1)}% vs Normal
-              </span>
-            </div>
-            <input
-              type="range"
-              min="-25"
-              max="25"
-              step="1"
-              value={monsoonDev}
-              onChange={(e) => { setMonsoonDev(parseFloat(e.target.value)); setActivePreset(null); }}
-              className="w-full accent-olive-700 cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] font-mono text-muted-grey">
-              <span>-25% (Drought)</span>
-              <span>Baseline: +2.0%</span>
-              <span>+25% (Surplus)</span>
-            </div>
-          </div>
+      {catalogLoading ? (
+        <div className="p-10 rounded-3xl border border-soft-olive bg-card text-center text-xs font-mono text-muted-grey flex items-center justify-center gap-2">
+          <RefreshCw className="w-4 h-4 animate-spin text-olive-700" />
+          <span>Loading Macroeconomic Scenario Laboratory & verifying PostgreSQL coverage...</span>
         </div>
-
-        {/* Right Column: Comparative Macro Outcomes & Progressive Dossiers (7 cols) */}
-        <div className="lg:col-span-7 space-y-5">
-          {/* ═══════════════════════════════════════════════════════════ */}
-          {/* ── LAYER 1: EXECUTIVE SIMULATION OUTCOMES (DEFAULT) ────── */}
-          {/* ═══════════════════════════════════════════════════════════ */}
-          <div className="bg-white rounded-3xl border border-soft-olive p-5 sm:p-7 shadow-xs space-y-6">
-            <div className="flex items-center justify-between pb-3 border-b border-soft-olive">
-              <div>
-                <span className="text-[10px] font-mono uppercase font-bold text-olive-800">
-                  SIMULATION RESULTS
-                </span>
-                <h3 className="text-xl font-bold font-serif text-deep-olive">
-                  Baseline vs. Modified Scenario
-                </h3>
-              </div>
-              <DemoDataBadge inline />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <div className="xl:col-span-5">
+              <ScenarioConfigPanel
+                categories={categories}
+                templates={templates}
+                indicatorOptions={indicatorOptions}
+                activeCategory={activeCategory}
+                onSelectCategory={handleSelectCategory}
+                selectedCode={selectedCode}
+                onSelectTemplate={handleSelectTemplate}
+                isCustomMode={isCustomMode}
+                customDriver={customDriver}
+                onChangeCustomDriver={handleChangeCustomDriver}
+                customTarget={customTarget}
+                onChangeCustomTarget={(val) => {
+                  setCustomTarget(val);
+                  markEdited();
+                }}
+                secondaryTargets={secondaryTargets}
+                onToggleSecondaryTarget={handleToggleSecondary}
+                shockValue={shockValue}
+                onChangeShockValue={(val) => {
+                  setShockValue(val);
+                  markEdited();
+                }}
+                shockUnit={shockUnit}
+                onChangeShockUnit={(val) => {
+                  setShockUnit(val);
+                  markEdited();
+                }}
+                shockProfile={shockProfile}
+                onChangeShockProfile={(val) => {
+                  setShockProfile(val);
+                  markEdited();
+                }}
+                durationPeriods={durationPeriods}
+                onChangeDurationPeriods={(val) => {
+                  setDurationPeriods(val);
+                  markEdited();
+                }}
+                lagPeriods={lagPeriods}
+                onChangeLagPeriods={(val) => {
+                  setLagPeriods(val);
+                  markEdited();
+                }}
+                horizonPeriods={horizonPeriods}
+                onChangeHorizonPeriods={(val) => {
+                  setHorizonPeriods(val);
+                  markEdited();
+                }}
+                extraShocks={extraShocks}
+                onAddExtraShock={handleAddExtraShock}
+                onUpdateExtraShock={handleUpdateExtraShock}
+                onRemoveExtraShock={handleRemoveExtraShock}
+                scenarioName={scenarioName}
+                onChangeScenarioName={setScenarioName}
+                onEvaluate={handleEvaluate}
+                onSave={handleSave}
+                running={running}
+                saving={saving}
+                isAuthenticated={isAuthenticated}
+                onOpenLoginHint={() =>
+                  openAuthModal('login', {
+                    message: 'Sign in to save, rename, duplicate, and revisit scenarios in your personal workspace.',
+                  })
+                }
+              />
             </div>
 
-            {/* Comparative Outcome Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {/* Real GDP Growth */}
-              <div className="p-3.5 rounded-2xl bg-pale-olive/60 border border-soft-olive">
-                <div className="text-[10px] font-mono text-muted-grey">REAL GDP GROWTH</div>
-                <div className="text-xl font-bold font-display text-charcoal mt-1">
-                  {simResults.simGdp}%
-                </div>
-                <div className="text-[11px] font-mono font-semibold mt-0.5">
-                  <span className={simResults.gdpDelta >= 0 ? 'text-olive-700' : 'text-olive-900'}>
-                    {simResults.gdpDelta >= 0 ? '+' : ''}{simResults.gdpDelta} pp
-                  </span>
-                  <span className="text-[9px] text-muted-grey block">vs 7.4% baseline</span>
-                </div>
-              </div>
+            <div className="xl:col-span-7 space-y-6">
+              <ScenarioResultsWorkspace
+                result={result}
+                isStale={isStale}
+                onSetCompareSlot={handleSetCompareSlot}
+                selectedPolicies={selectedPolicies}
+                onTogglePolicy={handleTogglePolicy}
+                payloadForBrief={currentPayload}
+                researchBrief={researchBrief}
+                onBriefLoaded={setResearchBrief}
+              />
 
-              {/* CPI Inflation */}
-              <div className="p-3.5 rounded-2xl bg-pale-olive/60 border border-soft-olive">
-                <div className="text-[10px] font-mono text-muted-grey">CPI INFLATION</div>
-                <div className="text-xl font-bold font-display text-charcoal mt-1">
-                  {simResults.simCpi}%
-                </div>
-                <div className="text-[11px] font-mono font-semibold mt-0.5">
-                  <span className={simResults.cpiDelta <= 0 ? 'text-olive-700' : 'text-olive-900'}>
-                    {simResults.cpiDelta >= 0 ? '+' : ''}{simResults.cpiDelta} pp
-                  </span>
-                  <span className="text-[9px] text-muted-grey block">vs 3.8% baseline</span>
-                </div>
-              </div>
-
-              {/* Fiscal Deficit */}
-              <div className="p-3.5 rounded-2xl bg-pale-olive/60 border border-soft-olive">
-                <div className="text-[10px] font-mono text-muted-grey">FISCAL DEFICIT</div>
-                <div className="text-xl font-bold font-display text-charcoal mt-1">
-                  {simResults.simFiscal}%
-                </div>
-                <div className="text-[11px] font-mono font-semibold mt-0.5">
-                  <span className={simResults.fiscalDelta <= 0 ? 'text-olive-700' : 'text-olive-900'}>
-                    {simResults.fiscalDelta >= 0 ? '+' : ''}{simResults.fiscalDelta} pp
-                  </span>
-                  <span className="text-[9px] text-muted-grey block">vs 4.9% baseline</span>
-                </div>
-              </div>
-
-              {/* CAD % of GDP */}
-              <div className="p-3.5 rounded-2xl bg-pale-olive/60 border border-soft-olive">
-                <div className="text-[10px] font-mono text-muted-grey">CURRENT ACCOUNT</div>
-                <div className="text-xl font-bold font-display text-charcoal mt-1">
-                  {simResults.simCad}%
-                </div>
-                <div className="text-[11px] font-mono font-semibold mt-0.5">
-                  <span className={simResults.cadDelta <= 0 ? 'text-olive-700' : 'text-olive-900'}>
-                    {simResults.cadDelta >= 0 ? '+' : ''}{simResults.cadDelta} pp
-                  </span>
-                  <span className="text-[9px] text-muted-grey block">vs -1.1% baseline</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Qualitative Narrative Synthesis */}
-            <div className="p-4 rounded-2xl bg-warm-white border border-soft-olive space-y-2">
-              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-olive-800 flex items-center space-x-1.5">
-                <Info className="w-3.5 h-3.5 text-olive-600" />
-                <span>DYNAMIC MACROECONOMIC TRANSMISSION NARRATIVE</span>
-              </div>
-              <p className="text-xs text-charcoal font-sans leading-relaxed">
-                {simResults.narrative}
-              </p>
+              <ScenarioComparatorPanel
+                slotA={slotA}
+                slotB={slotB}
+                comparisonData={comparisonData}
+                comparing={comparing}
+                onRunCompare={handleRunCompare}
+                onClearSlot={(k) => {
+                  setComparisonData(null);
+                  if (k === 'A') setSlotA(null);
+                  else setSlotB(null);
+                }}
+              />
             </div>
           </div>
 
-          {/* ═══════════════════════════════════════════════════════════ */}
-          {/* ── LAYER 2: DETAILED ECONOMIC ANALYSIS (PROGRESSIVE) ──── */}
-          {/* ═══════════════════════════════════════════════════════════ */}
-          <DisclosureAccordion
-            title="Explore Detailed Economic Analysis & Sectoral Trade-Offs"
-            subtitle="7-part scenario simulation breakdown: transmission mechanics, disaggregated sectoral impacts, and opportunity costs."
-            icon={BookOpen}
-            badge="Layer 2 Analysis"
-            badgeColor="olive"
-            defaultOpen={false}
-          >
-            <div className="space-y-4 pt-3 text-xs font-sans">
-              {/* Question 1 & 2 */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-white border border-soft-olive space-y-1">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
-                    1. COUNTERFACTUAL SCENARIO RATIONALE
-                  </span>
-                  <p className="text-charcoal leading-relaxed text-[11px]">
-                    Simulates simultaneous macro shocks (Crude: ${oilPrice.toFixed(1)}, Repo: {repoRate.toFixed(2)}%, FX: ₹{usdInr.toFixed(2)}, Capex: +{capexGrowth.toFixed(1)}%, Monsoon: {monsoonDev >= 0 ? '+' : ''}{monsoonDev.toFixed(1)}%) against steady-state baseline.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-white border border-soft-olive space-y-1">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
-                    2. ELASTICITY SCOPE & MEASUREMENT
-                  </span>
-                  <p className="text-muted-grey leading-relaxed text-[11px]">
-                    Quantifies the marginal response of national output, retail prices, and external/fiscal balances using historical econometric sensitivity coefficients.
-                  </p>
-                </div>
-              </div>
-
-              {/* Question 3 & 4 */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-white border border-soft-olive space-y-1">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
-                    3. WHY POLICY TRADE-OFFS MATTER
-                  </span>
-                  <p className="text-muted-grey text-[11px] leading-relaxed">
-                    No macroeconomic policy is costless. Attempting to suppress inflation via aggressive rate hikes slows corporate investment; subsidizing energy prices widens the fiscal deficit.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-white border border-soft-olive space-y-1">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
-                    4. PRIMARY SHOCK DRIVERS
-                  </span>
-                  <p className="text-muted-grey text-[11px] leading-relaxed">
-                    Exogenous commodity price swings and weather anomalies represent supply shocks; interest rate shifts and public capex allocations represent deliberate domestic policy interventions.
-                  </p>
-                </div>
-              </div>
-
-              {/* Question 5 & 6: Disaggregated Sectoral Impacts */}
-              <div className="space-y-2">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
-                  5 & 6. DISAGGREGATED SECTORAL CONSEQUENCES
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl bg-white border border-soft-olive space-y-1">
-                    <h5 className="font-bold font-serif text-deep-olive">Agriculture & Rural Consumption</h5>
-                    <p className="text-muted-grey text-[11px] leading-relaxed">
-                      Monsoon deviation of {monsoonDev >= 0 ? '+' : ''}{monsoonDev.toFixed(1)}% directly alters kharif crop output. A deficit drives rural distress borrowing; a surplus boosts rural two-wheeler purchases and FMCG volumes.
-                    </p>
-                  </div>
-                  <div className="p-3 rounded-xl bg-white border border-soft-olive space-y-1">
-                    <h5 className="font-bold font-serif text-deep-olive">Automobiles & Discretionary Capex</h5>
-                    <p className="text-muted-grey text-[11px] leading-relaxed">
-                      Repo rate changes transmit to retail auto and home loan EMIs within 30 days. Current simulated rate of {repoRate.toFixed(2)}% alters EMI affordability for middle-income urban households.
-                    </p>
-                  </div>
-                  <div className="p-3 rounded-xl bg-white border border-soft-olive space-y-1">
-                    <h5 className="font-bold font-serif text-deep-olive">Transportation & Logistics</h5>
-                    <p className="text-muted-grey text-[11px] leading-relaxed">
-                      Crude price at ${oilPrice.toFixed(1)}/bbl shifts diesel and aviation turbine fuel (ATF) input costs, impacting freight transport freight rates with a 2-4 week lag.
-                    </p>
-                  </div>
-                  <div className="p-3 rounded-xl bg-white border border-soft-olive space-y-1">
-                    <h5 className="font-bold font-serif text-deep-olive">Banking Sector Net Interest Margins</h5>
-                    <p className="text-muted-grey text-[11px] leading-relaxed">
-                      Rate shifts create timing mismatches between rapid loan repricing (EBLR) and lagged deposit rate adjustments, temporarily expanding bank margins before deposit costs catch up.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Question 7: Opportunity Costs */}
-              <div className="p-3.5 rounded-xl bg-white border border-soft-olive space-y-1">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
-                  7. UNAVOIDABLE OPPORTUNITY COSTS & EQUILIBRIUM TRADE-OFFS
-                </span>
-                <p className="text-charcoal leading-relaxed text-[11px]">
-                  {simResults.narrative}
-                </p>
-              </div>
-            </div>
-          </DisclosureAccordion>
-
-          {/* ═══════════════════════════════════════════════════════════ */}
-          {/* ── LAYER 3: ELASTICITY MATRIX & TRADE-OFF COST (PROGRESSIVE) */}
-          {/* ═══════════════════════════════════════════════════════════ */}
-          <DisclosureAccordion
-            title="Econometric Elasticity Matrix, Equations & Opportunity Cost Assumptions"
-            subtitle="Review structural equations, elasticity parameters, and partial-equilibrium assumptions."
-            icon={ShieldAlert}
-            badge="Layer 3 Elasticities"
-            badgeColor="gold"
-            defaultOpen={false}
-          >
-            <div className="space-y-4 pt-3 text-xs font-mono">
-              <div className="bg-card p-4 rounded-xl border border-callout-amber-border space-y-2">
-                <span className="text-[10px] font-bold text-callout-amber-text uppercase tracking-wider">
-                  STRUCTURAL PARTIAL-EQUILIBRIUM ELASTICITY SPECIFICATION
-                </span>
-                <p className="text-charcoal font-sans text-xs leading-relaxed">
-                  Total differential simulation response vectors are computed via calibrated econometric elasticities:
-                  <code className="block my-2 p-2 rounded-lg bg-pale-olive/60 font-mono text-[11px] text-deep-olive border border-soft-olive">
-                    {"Delta GDP = 0.055 * Delta Capex - 0.015 * Delta Oil - 0.20 * Delta Repo + 0.03 * Delta Monsoon"}
-                  </code>
-                  <code className="block my-2 p-2 rounded-lg bg-pale-olive/60 font-mono text-[11px] text-deep-olive border border-soft-olive">
-                    {"Delta CPI = 0.025 * Delta Oil + 0.04 * Delta FX - 0.15 * Delta Repo - 0.05 * Delta Monsoon"}
-                  </code>
-                </p>
-              </div>
-
-              <div className="bg-white p-4 rounded-xl border border-soft-olive grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <span className="text-muted-grey">Oil-CAD Sensitivity:</span>
-                  <div className="font-bold text-charcoal mt-0.5">-$4.5 Billion CAD per +$10/bbl Brent</div>
-                </div>
-                <div>
-                  <span className="text-muted-grey">Capex Multiplier:</span>
-                  <div className="font-bold text-charcoal mt-0.5">1.25x Long-Term Output Multiplier</div>
-                </div>
-                <div>
-                  <span className="text-muted-grey">Model Type:</span>
-                  <div className="font-bold text-charcoal mt-0.5">Calibrated Structural Elasticity Matrix</div>
-                </div>
-                <div>
-                  <span className="text-muted-grey">Epistemic Status:</span>
-                  <div className="font-bold text-olive-800 mt-0.5">Partial-Equilibrium Simulation</div>
-                </div>
-              </div>
-            </div>
-          </DisclosureAccordion>
-        </div>
-      </div>
+          <SavedScenariosWorkspace
+            isAuthenticated={isAuthenticated}
+            savedScenarios={savedScenarios}
+            onReopen={handleReopenSaved}
+            onRename={handleRenameSaved}
+            onDuplicate={handleDuplicateSaved}
+            onDelete={handleDeleteSaved}
+            onCompareAsB={(item) => {
+              const outcome = item.outcome_payload || {};
+              if (outcome.primary_impact) {
+                setSlotB({ ...outcome, title: item.scenario_name });
+                setComparisonData(null);
+                setNotice(`Loaded "${item.scenario_name}" into Scenario B comparator slot.`);
+              }
+            }}
+          />
+        </>
+      )}
     </div>
   );
 }

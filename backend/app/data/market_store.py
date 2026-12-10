@@ -1,79 +1,69 @@
 """
-Financial Markets Benchmark Data Store.
-Provides structured institutional datasets for Indian macro-financial indicators,
-historical trajectory series across 8 standard timeframes, transmission pipelines,
-and data provenance audit metadata.
+Financial Markets Canonical Instrument Definitions & Epistemic Provenance Catalog.
+Stores qualitative economic metadata, methodology specifications, and licensing boundaries.
+Never stores hardcoded spot prices, fake daily changes, or wall-clock synthetic timestamps.
 """
 
-from datetime import datetime, timezone
+MARKET_DISCLAIMER = (
+    "Financial market series integrate verifiable open-attribution institutional feeds "
+    "(ECB Daily Reference via Frankfurter, U.S. EIA & OECD via St. Louis FRED). "
+    "Exchange-restricted feeds (NSE, BSE, MCX, FTSE) require commercial redistribution licenses "
+    "and are explicitly marked SOURCE UNAVAILABLE without synthetic substitution."
+)
 
-DEMO_DISCLAIMER = "DEMO DATA — Replace with validated official data in production."
-CURRENT_ISO = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-MARKET_INSTRUMENTS_DATA = {
+# Structural instrument metadata only — prices, changes, 52W ranges, and timestamps come solely from live providers or stay None.
+MARKET_INSTRUMENTS_CATALOG = {
     "nifty50": {
         "id": "nifty50",
         "name": "NIFTY 50",
         "ticker": "^NSEI",
         "category": "Equities",
-        "current_price": 24850.50,
         "unit": "Points",
-        "change_points": 152.80,
-        "change_percent": 0.62,
-        "direction": "up",
-        "last_updated": CURRENT_ISO,
+        "source_id": "NSE_INDEX_FEED",
         "data_source": "National Stock Exchange of India (NSE)",
-        "data_status": "DEMO DATA",
-        "data_status_label": DEMO_DISCLAIMER,
-        "macro_link": "Reflects earnings growth across 50 mega-cap Indian enterprises across 13 sectors. Highly responsive to domestic credit expansion, corporate ROE, and foreign portfolio flows.",
-        "valuation": {
-            "pe_ratio": 22.8,
-            "pb_ratio": 3.9,
-            "dividend_yield": 1.22,
-            "high_52w": 26277.35,
-            "low_52w": 18837.85,
-            "volume": "342.5 M shares",
-            "turnover": "₹38,450 Cr"
-        },
+        "rate_type": "Authorized Exchange Benchmark Equity Index (Commercial License Required)",
+        "frequency": "Continuous Intraday / EOD Close (IST)",
+        "license_status": "COMMERCIAL_LICENSE_REQUIRED",
+        "access_requirement": "Requires an authorized NSE India Market Data / Index License agreement & API credentials (NSE_EQUITY_INDICES_BHAVCOPY).",
+        "macro_link": "Reflects earnings expectations across 50 large-cap Indian enterprises across 13 sectors; sensitive to domestic liquidity, corporate ROE, and foreign portfolio flows.",
+        "valuation": {"volume": "Unavailable without NSE feed", "turnover": "Unavailable without NSE feed"},
         "layer2": {
-            "what_is_happening": "The NIFTY 50 index is consolidating near record highs, buoyed by sustained domestic retail SIP capital (₹24,500 Cr/month) offsetting intermittent foreign institutional portfolio (FII) profit booking.",
-            "what_it_measures": "Market capitalisation-weighted aggregate performance of India's 50 largest, most liquid corporate entities, covering ~60% of total free-float market capitalisation on NSE.",
-            "why_it_matters": "Serves as the principal barometer of Indian economic dynamism, household equity wealth accumulation, corporate enterprise valuation, and systemic market sentiment.",
+            "what_is_happening": "Live market price and valuation multiples are currently unavailable because an authorized NSE India market-data license is not configured in this environment.",
+            "what_it_measures": "Free-float market-capitalisation weighted aggregate performance of 50 major liquid equities listed on the National Stock Exchange of India.",
+            "why_it_matters": "Serves as India's primary institutional equity benchmark for corporate valuation, household equity wealth effects, and FPI/DII capital allocation.",
             "contributing_factors": [
-                "Corporate profit margin resilience amidst raw material disinflation",
-                "Strong domestic institutional investor (DII) and mutual fund inflows",
-                "Monetary liquidity conditions governed by RBI stance",
-                "Global emerging market risk appetite and US Treasury yield differentials"
+                "Corporate earnings revisions and sectoral margin trajectories",
+                "Domestic institutional investor (DII) / mutual fund inflows vs FPI flows",
+                "RBI monetary liquidity stance and sovereign bond yield differentials",
+                "Global equity risk appetite and crude oil input costs"
             ],
             "transmission_channels": [
-                "Lower cost of equity facilitates primary market corporate IPOs and capex funding",
-                "Household wealth effect stimulates premium consumer discretionary consumption",
-                "Banking sector market cap gains expand loan underwriting collateral confidence"
+                "Cost of equity changes influence primary corporate capital raising (IPOs/QIPs)",
+                "Household portfolio wealth effects influence discretionary consumption",
+                "Banking index co-movements affect institutional capital buffers"
             ],
             "historical_evidence": [
-                "2008 Global Financial Crisis: 60% drawdown followed by 2-year liquidity rebound",
-                "2020 Pandemic Shock: Rapid 38% contraction recovered within 6 months via fiscal and monetary stimulus",
-                "2022-2023 Global Rate Shock: Indian equities demonstrated relative decoupling from EM peers"
+                "2008 Global Financial Crisis: sharp drawdown followed by post-stimulus liquidity recovery",
+                "2020 Pandemic Shock: acute contraction followed by rapid monetary/fiscal rebound",
+                "2022-2023 Global Rate Tightening: Indian equities supported by domestic SIP inflows"
             ],
             "potential_implications": [
-                "Elevated valuation multiples (P/E > 22x) compress forward earnings yield gap against 10Y G-Sec",
-                "Sensitivity to rural consumption demand revival and monsoon distribution",
-                "Corporate earnings upgrade cycle required to justify premium multiples"
+                "Requires authorized EOD / real-time NSE feed before computing live P/E or Equity Risk Premium",
+                "Evaluate long-horizon macro corporate conditions alongside verified macro indicators"
             ]
         },
         "layer3": {
-            "data_sources": ["National Stock Exchange (NSE India)", "BSE India", "MoSPI Corporate Database"],
+            "data_sources": ["National Stock Exchange of India (NSE India) — License Required"],
             "data_frequency": "Continuous tick (09:15 - 15:30 IST), EOD official settlement",
-            "historical_coverage": "November 1995 to present (Base date: November 3, 1995 = 1000)",
-            "methodology": "Free-float market capitalisation weighted methodology with semi-annual reconstitution (March & September).",
+            "historical_coverage": "November 1995 to present (requires NSE historical data subscription)",
+            "methodology": "Free-float market capitalisation weighted methodology with semi-annual reconstitution.",
             "statistical_limitations": [
-                "Heavy weighting of top 5 entities (Reliance, HDFC Bank, ICICI Bank, Infosys, TCS) accounts for ~38% of weight",
-                "Corporate earnings revisions lag quarterly release schedules by 45-60 days",
-                "Index return excludes reinvested dividends unless total return index (TRI) is evaluated"
+                "Automated unauthenticated scraping of NSE India endpoints violates exchange terms of service and is disabled",
+                "Real-time & EOD price/PE figures are withheld as SOURCE UNAVAILABLE until commercial licensing is provided"
             ],
             "model_specifications": "Capitalization-Weighted Index: I_t = (sum(P_i,t * Q_i,t * F_i,t) / Base Market Cap) * Base Index Value",
-            "uncertainty_and_reliability": "Official closing price verified by NSE clearing house; synthetic intraday series in demo environment.",
-            "epistemic_status": "Illustrative institutional benchmark; replace with real-time websocket/EOD feed in production."
+            "uncertainty_and_reliability": "Official NSE clearing-house data requires commercial vendor licensing.",
+            "epistemic_status": "SOURCE UNAVAILABLE (Commercial License Required — no synthetic demo fallback)."
         }
     },
     "sensex": {
@@ -81,60 +71,46 @@ MARKET_INSTRUMENTS_DATA = {
         "name": "BSE SENSEX",
         "ticker": "^BSESN",
         "category": "Equities",
-        "current_price": 81420.10,
         "unit": "Points",
-        "change_points": 445.60,
-        "change_percent": 0.55,
-        "direction": "up",
-        "last_updated": CURRENT_ISO,
-        "data_source": "Bombay Stock Exchange (BSE)",
-        "data_status": "DEMO DATA",
-        "data_status_label": DEMO_DISCLAIMER,
-        "macro_link": "Represents 30 financially sound blue-chip firms across key industrial sectors. Closely tracks corporate tax collection growth and domestic industrial credit.",
-        "valuation": {
-            "pe_ratio": 23.4,
-            "pb_ratio": 4.1,
-            "dividend_yield": 1.15,
-            "high_52w": 85978.25,
-            "low_52w": 63583.07,
-            "volume": "28.4 M shares",
-            "turnover": "₹7,120 Cr"
-        },
+        "source_id": "BSE_INDEX_FEED",
+        "data_source": "Bombay Stock Exchange (BSE / Asia Index Pvt Ltd)",
+        "rate_type": "Authorized Exchange Benchmark Equity Index (Commercial License Required)",
+        "frequency": "Continuous Intraday / EOD Close (IST)",
+        "license_status": "COMMERCIAL_LICENSE_REQUIRED",
+        "access_requirement": "Requires an authorized BSE India / Asia Index Data Redistribution license & API key (BSE_SENSEX_ARCHIVES).",
+        "macro_link": "Tracks 30 large liquid Indian blue-chip companies across key industrial sectors listed on BSE.",
+        "valuation": {"volume": "Unavailable without BSE feed", "turnover": "Unavailable without BSE feed"},
         "layer2": {
-            "what_is_happening": "Trading stably in the 81,000–85,000 band, reflecting solid earnings growth in private banking, telecommunications, and industrial capital goods.",
-            "what_it_measures": "Free-float market-weighted index of 30 of the largest and most well-capitalised companies listed on the BSE.",
-            "why_it_matters": "The oldest and most cited stock benchmark in India (since 1979), acting as the historical mirror of Indian industrialization and market liberalisation.",
+            "what_is_happening": "Live market price and valuation metrics are unavailable until an authorized BSE / Asia Index redistribution license is connected.",
+            "what_it_measures": "Free-float market-weighted index of 30 major financially established companies listed on BSE.",
+            "why_it_matters": "India's longest-running equity benchmark (base 1978-79 = 100), reflecting long-term corporate capitalization and industrial credit cycles.",
             "contributing_factors": [
-                "Banking sector profitability with gross non-performing assets at 12-year lows (2.8%)",
-                "Public infrastructure capex execution under central budget allocations",
-                "Global crude price moderation improving downstream industrial margins"
+                "Banking and financial sector profitability and asset quality",
+                "Public infrastructure capex and industrial earnings growth",
+                "Global commodity price shifts and foreign capital flows"
             ],
             "transmission_channels": [
-                "Sustained equity capitalization expands enterprise debt capacity",
-                "Retirement pension corpus valuation (EPFO, NPS) expands with index performance",
-                "Foreign direct investment (FDI) sentiment positively reinforced by stable equity markets"
+                "Equity capitalization changes affect corporate financing flexibility",
+                "Institutional pension & mutual fund valuations respond to benchmark returns"
             ],
             "historical_evidence": [
-                "1991 Economic Reforms: Initiated long-term multi-decade structural bull market",
-                "2000 Dotcom Deflation: Tech heavy index readjusted within 18 months",
-                "Demonetization 2016: Initial cash-shock drop fully absorbed within 1 quarter"
+                "1991 Economic Liberalisation: initiated multi-decade structural equity deepening",
+                "2000-2001 Tech Cycle & 2008 GFC: reflected sharp valuation compression and recovery"
             ],
             "potential_implications": [
-                "Valuation premium compared to MSCI Emerging Markets Index implies vulnerability to unexpected earnings misses",
-                "Concentration in private lenders means interest rate cycle shifts trigger index volatility"
+                "No price or change values are displayed without verified exchange authorization"
             ]
         },
         "layer3": {
-            "data_sources": ["BSE India Limited", "S&P Dow Jones Indices LLC"],
-            "data_frequency": "Continuous tick (09:15 - 15:30 IST)",
-            "historical_coverage": "April 1, 1979 to present (Base year 1978-79 = 100)",
-            "methodology": "Free-float market capitalisation index with strict liquidity and sector representation screening.",
+            "data_sources": ["BSE India Limited / Asia Index Pvt. Ltd. — License Required"],
+            "data_frequency": "Continuous tick (09:15 - 15:30 IST), EOD close",
+            "historical_coverage": "April 1, 1979 to present (Base 1978-79 = 100)",
+            "methodology": "Free-float market capitalisation index of 30 constituent securities.",
             "statistical_limitations": [
-                "Only 30 components creates sector omission (e.g., metals and real estate underrepresented)",
-                "Price-weighted vs market-weighted comparison disparities"
+                "BSE SENSEX feed redistribution requires a commercial license agreement; excluded from automated unauthenticated fetching"
             ],
-            "uncertainty_and_reliability": "Official closing benchmark verified by BSE clearing houses.",
-            "epistemic_status": "Illustrative benchmark in demo mode."
+            "uncertainty_and_reliability": "Official BSE settlement data unavailable without licensed feed.",
+            "epistemic_status": "SOURCE UNAVAILABLE (Commercial License Required)."
         }
     },
     "banknifty": {
@@ -142,176 +118,152 @@ MARKET_INSTRUMENTS_DATA = {
         "name": "NIFTY Bank",
         "ticker": "^NSEBANK",
         "category": "Equities",
-        "current_price": 51240.80,
         "unit": "Points",
-        "change_points": 312.40,
-        "change_percent": 0.61,
-        "direction": "up",
-        "last_updated": CURRENT_ISO,
+        "source_id": "NSE_BANK_INDEX_FEED",
         "data_source": "National Stock Exchange of India (NSE)",
-        "data_status": "DEMO DATA",
-        "data_status_label": DEMO_DISCLAIMER,
-        "macro_link": "Direct transmission channel of RBI monetary policy into credit aggregates. Captures banking liquidity, net interest margins (NIM), and credit risk provisioning.",
-        "valuation": {
-            "pe_ratio": 16.4,
-            "pb_ratio": 2.3,
-            "dividend_yield": 1.05,
-            "high_52w": 54467.35,
-            "low_52w": 42105.40,
-            "volume": "168.2 M shares",
-            "turnover": "₹18,200 Cr"
-        },
+        "rate_type": "Authorized Sectoral Equity Index (Commercial License Required)",
+        "frequency": "Continuous Intraday / EOD Close (IST)",
+        "license_status": "COMMERCIAL_LICENSE_REQUIRED",
+        "access_requirement": "Requires an authorized NSE India Market Data / Index License agreement (NSE_EQUITY_INDICES_BHAVCOPY).",
+        "macro_link": "Direct equity market gauge of Indian scheduled commercial banks, sensitive to RBI monetary transmission, credit growth, and asset quality.",
+        "valuation": {"volume": "Unavailable without NSE feed", "turnover": "Unavailable without NSE feed"},
         "layer2": {
-            "what_is_happening": "Bank NIFTY remains strong on healthy credit growth (+15.2% YoY), though net interest margins face mild pressure from deposit competition.",
-            "what_it_measures": "Performance of the 12 most liquid and large Indian banking institutions (both private and public sector lenders).",
-            "why_it_matters": "The banking system intermediates over 70% of commercial credit in India; financial sector health is a prerequisite for sovereign macroeconomic stability.",
+            "what_is_happening": "Live NIFTY Bank values are currently unavailable because NSE Index licensing is not configured.",
+            "what_it_measures": "Market performance of the 12 most liquid and large capitalised Indian banking institutions.",
+            "why_it_matters": "Commercial banks intermediate the majority of formal credit in India; banking equity health closely reflects credit cycle expectations.",
             "contributing_factors": [
-                "RBI policy repo rate stability at 6.50%",
-                "Multi-decade low gross non-performing asset (GNPA) ratio across scheduled commercial banks",
-                "Rapid digitization of retail lending and UPI merchant rails"
+                "RBI Policy Repo Rate stance and banking system liquidity",
+                "Scheduled commercial bank credit vs deposit growth spreads",
+                "Gross and net non-performing asset (GNPA/NNPA) provisions"
             ],
             "transmission_channels": [
-                "Lending rate adjustments alter corporate borrowing appetite and retail EMI payments",
-                "Bank solvency buffers insulate commercial liquidity from external contagion"
+                "Bank capital adequacy influences loan underwriting capacity",
+                "Net interest margin (NIM) expectations reprice sensitivity to policy rate changes"
             ],
             "historical_evidence": [
-                "2015-2018 Asset Quality Review (AQR): Deep provisioning cleaned bad loans, positioning banks for current cycle",
-                "2020 Moratorium: Effective RBI liquidity windows averted systemic non-performing loan spikes"
+                "2015-2018 Asset Quality Review (AQR): sector repricing around balance-sheet provisioning",
+                "2020 Pandemic Moratorium: acute stress followed by liquidity stabilization"
             ],
             "potential_implications": [
-                "Deposit growth lag behind credit growth forces banks to tap wholesale certificates of deposit",
-                "Tightening unsecured consumer credit risk weights by RBI moderates personal loan expansion"
+                "Real-time and EOD index values withheld honestly pending NSE feed license"
             ]
         },
         "layer3": {
-            "data_sources": ["NSE India", "RBI DBIE Scheduled Commercial Banks Profile"],
+            "data_sources": ["NSE India — License Required"],
             "data_frequency": "Continuous tick (09:15 - 15:30 IST)",
-            "historical_coverage": "January 2000 to present (Base date: Jan 1, 2000 = 1000)",
-            "methodology": "Free-float market capitalisation index with single stock weight capped at 33% and top 3 stocks capped at 62%.",
+            "historical_coverage": "January 2000 to present (Base Jan 1, 2000 = 1000)",
+            "methodology": "Free-float market capitalisation index with constituent weight caps.",
             "statistical_limitations": [
-                "Top 3 lenders constitute ~60% of total index weight",
-                "Sensitive to regulatory macroprudential announcements by RBI"
+                "Subject to NSE commercial data redistribution restrictions"
             ],
-            "uncertainty_and_reliability": "Calculated by NSE Index services; demo benchmark in this deployment.",
-            "epistemic_status": "Illustrative benchmark."
+            "uncertainty_and_reliability": "Commercial NSE index license required.",
+            "epistemic_status": "SOURCE UNAVAILABLE (Commercial License Required)."
         }
     },
     "usdinr": {
         "id": "usdinr",
         "name": "USD / INR Exchange Rate",
-        "ticker": "USDINR=X",
+        "ticker": "USDINR",
         "category": "Currencies",
-        "current_price": 83.82,
         "unit": "₹ per USD",
-        "change_points": -0.03,
-        "change_percent": -0.04,
-        "direction": "up",
-        "last_updated": CURRENT_ISO,
-        "data_source": "Reserve Bank of India (RBI Reference Rate) / FBIL",
-        "data_status": "DEMO DATA",
-        "data_status_label": DEMO_DISCLAIMER,
-        "macro_link": "Key external sector variable. Governs landed prices of imported energy and capital goods, export price competitiveness, and external commercial debt servicing.",
-        "valuation": {
-            "high_52w": 84.12,
-            "low_52w": 82.80,
-            "volume": "$12.4 B Daily Spot Avg",
-            "turnover": "₹1,04,000 Cr"
-        },
+        "source_id": "ECB_FRANKFURTER",
+        "data_source": "European Central Bank (ECB via Frankfurter Open API)",
+        "rate_type": "Official Daily Reference Cross-Rate (ECB EUR-base Fix)",
+        "frequency": "Daily (ECB Business Days ~16:00 CET)",
+        "license_status": "OPEN_ATTRIBUTION",
+        "access_requirement": None,
+        "macro_link": "Governs the Rupee cost of imported energy and capital goods, export price competitiveness, and external debt servicing.",
+        "valuation": {},
         "layer2": {
-            "what_is_happening": "USD/INR is trading within a historically narrow range near 83.80–84.10, shielded by RBI FX market interventions and record foreign exchange reserves of $682 Billion.",
-            "what_it_measures": "The exchange value of one United States Dollar expressed in Indian Rupees in the interbank foreign exchange market.",
-            "why_it_matters": "Determines the purchasing power of the Rupee in global commerce; rapid depreciation triggers imported inflation and increases the cost of external debt repayment.",
+            "what_is_happening": "Tracks verifiable daily USD/INR exchange rate movements from European Central Bank (ECB) official reference cross-rates, independently cross-checked against commercial mid-market indicative snapshots.",
+            "what_it_measures": "Units of Indian Rupees per 1 United States Dollar derived from official ECB daily reference rates (distinct from RBI/FBIL 13:30 IST onshore reference fix and interbank spot quotes).",
+            "why_it_matters": "Determines external terms of trade, imported inflation pass-through, and foreign capital flow sensitivity.",
             "contributing_factors": [
-                "US Dollar Index (DXY) strength and Federal Reserve interest rate trajectory",
-                "India merchandise trade balance and services export earnings ($340B+ annual run-rate)",
-                "Foreign Portfolio Investment (FPI) equity and debt flow swings",
-                "Global crude oil purchase invoices settled in USD"
+                "Broad US Dollar strength (DXY) and Federal Reserve rate path",
+                "Crude oil import invoice pressure and merchandise trade deficit",
+                "RBI FX reserve management and spot/forward liquidity operations",
+                "Foreign Portfolio Investment (FPI) and services/remittance inflows"
             ],
             "transmission_channels": [
-                "Rupee depreciation increases domestic fuel prices and industrial input costs",
-                "Depreciation boosts profit margins of IT services and pharmaceutical exporters",
-                "RBI open market interventions impact domestic banking system rupee liquidity"
+                "Rupee depreciation raises landed USD-invoiced energy, fertilizer, and electronics costs",
+                "Affects IT & pharma exporter realizations in INR terms",
+                "RBI dollar interventions impact domestic rupee liquidity"
             ],
             "historical_evidence": [
-                "2013 Fragile Five crisis: Rupee fell 28% in 4 months, prompting RBI FCNR(B) deposit swap scheme",
-                "2022 US Fed rate tightening: Orderly depreciation managed through $100B FX reserve deployment"
+                "2013 Taper Tantrum: rapid Rupee depreciation stabilized via FCNR(B) swap window",
+                "2022 Global Monetary Tightening: gradual depreciation moderated by FX reserve buffer"
             ],
             "potential_implications": [
-                "Persistent rupee stability suppresses currency volatility risk premia for foreign investors",
-                "Real Effective Exchange Rate (REER) overvaluation could erode export competitiveness"
+                "Evaluate long-run FX levels separately from intraday onshore interbank spreads; never conflate ECB cross-rates with FBIL onshore settlement fixes"
             ]
         },
         "layer3": {
-            "data_sources": ["Financial Benchmarks India Pvt Ltd (FBIL)", "Reserve Bank of India", "CCIL"],
-            "data_frequency": "Daily 13:30 IST reference rate fix; 09:00 - 17:00 IST interbank trading",
-            "historical_coverage": "1973 to present (Post-Bretton Woods floating regime)",
-            "methodology": "Volume-weighted average rate polled from major contributing commercial banks between 11:30 and 12:30 IST.",
-            "statistical_limitations": [
-                "Non-deliverable forward (NDF) offshore markets in Singapore/London can diverge from onshore spot",
-                "RBI intervention activity causes realized volatility to stay below implied volatility"
+            "data_sources": [
+                "European Central Bank (ECB) Daily Euro Reference Cross-Rates via Frankfurter API (CC0 / Open)",
+                "ExchangeRate-API Commercial Mid-Market Indicative Feed (Secondary Comparison)",
+                "Note: RBI / FBIL 13:30 IST Onshore Fix requires RBI DBIE / FBIL institutional clearance"
             ],
-            "uncertainty_and_reliability": "Official FBIL reference rate.",
-            "epistemic_status": "Illustrative benchmark in demo mode."
+            "data_frequency": "Daily official fix per ECB TARGET business day (~16:00 CET)",
+            "historical_coverage": "Daily official series retrieved dynamically over trailing 5-year window",
+            "methodology": "Cross-rate calculated from official daily ECB EUR/INR and EUR/USD reference fixings; distinct from RBI/FBIL polled interbank fix.",
+            "statistical_limitations": [
+                "ECB daily reference fix reflects a ~16:00 CET cross-rate snapshot rather than 24-hour continuous spot or 13:30 IST onshore FBIL fix",
+                "Weekends and TARGET bank holidays carry no official fixings and remain absent rather than interpolated"
+            ],
+            "uncertainty_and_reliability": "Verified official ECB daily cross-rate data.",
+            "epistemic_status": "VERIFIED OPEN REFERENCE RATE (Rate-type explicitly classified)."
         }
     },
     "gsec10y": {
         "id": "gsec10y",
         "name": "10-Year Indian Government Bond Yield",
-        "ticker": "IN10YT=RR",
+        "ticker": "INDIRLTLT01STM",
         "category": "Sovereign Debt",
-        "current_price": 6.86,
         "unit": "% p.a.",
-        "change_points": -0.03,
-        "change_percent": -0.43,
-        "direction": "down",
-        "last_updated": CURRENT_ISO,
-        "data_source": "Clearing Corporation of India (CCIL) / RBI NDS-OM",
-        "data_status": "DEMO DATA",
-        "data_status_label": DEMO_DISCLAIMER,
-        "macro_link": "Sovereign benchmark risk-free rate ($R_f$). Directly dictates sovereign borrowing cost for the Union Budget, corporate bond spreads, and commercial bank long-term lending rates.",
-        "valuation": {
-            "yield_to_maturity": 6.86,
-            "coupon": "7.10% (GS 2036)",
-            "maturity_date": "June 15, 2036",
-            "high_52w": 7.38,
-            "low_52w": 6.82,
-            "volume": "₹42,800 Cr Daily Avg"
-        },
+        "source_id": "FRED_OECD_INDIRLTLT01STM",
+        "data_source": "OECD Main Economic Indicators via St. Louis FRED",
+        "rate_type": "Official Monthly 10Y Government Bond Benchmark Yield",
+        "frequency": "Monthly",
+        "license_status": "OPEN_ATTRIBUTION",
+        "access_requirement": "Live intraday/daily secondary yields require institutional CCIL / RBI NDS-OM access.",
+        "macro_link": "Sovereign benchmark long-term interest rate governing Union Budget borrowing costs, corporate bond spreads, and long-duration financial discounting.",
+        "valuation": {},
         "layer2": {
-            "what_is_happening": "The 10-year G-Sec yield has softened to 6.86%, driven by fiscal consolidation commitments (fiscal deficit target of 4.9% of GDP) and steady foreign inflows from JP Morgan GBI-EM index inclusion.",
-            "what_it_measures": "The annualized yield-to-maturity of the benchmark Government of India sovereign bond maturing in 10 years.",
-            "why_it_matters": "Forms the pricing baseline for every rupee-denominated loan, corporate debenture, state development loan (SDL), and mortgage across India.",
+            "what_is_happening": "Displays the latest verified official OECD Monthly Long-Term (10-Year) Government Bond Yield series from St. Louis FRED. Because FRED/OECD publishes monthly (not daily CCIL NDS-OM order book), freshness is explicitly flagged as HISTORICAL DATA with exact observation month.",
+            "what_it_measures": "Benchmark monthly 10-year Government of India sovereign bond yield (% per annum) compiled under OECD Main Economic Indicators.",
+            "why_it_matters": "Anchors the long end of India's risk-free yield curve, shaping sovereign debt-servicing capacity and long-term corporate capital expenditure cost.",
             "contributing_factors": [
-                "Government gross market borrowing programme (~₹14.01 Lakh Cr for FY25)",
-                "RBI liquidity absorption/infusion via VRR/VRRR auctions",
-                "Domestic inflation trajectory relative to RBI 4.0% headline target",
-                "FPI debt investment in Fully Accessible Route (FAR) sovereign papers"
+                "Central and state gross market borrowing programmes",
+                "Headline CPI inflation path relative to RBI's 4% target",
+                "RBI open market operations (OMO) and systemic liquidity conditions",
+                "Foreign debt index flows under Fully Accessible Route (FAR)"
             ],
             "transmission_channels": [
-                "Lower G-Sec yields lower corporate bond coupon rates, stimulating private corporate capex",
-                "Yield curve shifts affect treasury mark-to-market profits of commercial banks",
-                "Lower sovereign yields reduce national debt-servicing expense in future Union budgets"
+                "Sovereign yield shifts reprice AAA corporate debentures and State Development Loans",
+                "Banks mark-to-market treasury valuations respond inversely to yield moves"
             ],
             "historical_evidence": [
-                "2008 GFC: RBI cut repo by 425 bps, plunging 10Y yield from 9.3% to 5.2%",
-                "2020 Pandemic: G-SAP bond purchasing programme anchored yields below 6.00%"
+                "2020 Pandemic Response: RBI G-SAP liquidity operations compressed sovereign yields",
+                "2022-2023 Rate Cycle: tightening lifted sovereign and short-end yields"
             ],
             "potential_implications": [
-                "Flattening yield curve indicates market confidence in long-term inflation containment",
-                "Continued FPI index demand provides durable financing for sovereign fiscal deficit"
+                "Do not interpret a monthly historical OECD observation as today's live CCIL secondary market trade"
             ]
         },
         "layer3": {
-            "data_sources": ["RBI Negotiated Dealing System - Order Matching (NDS-OM)", "CCIL", "FIMMDA"],
-            "data_frequency": "Continuous order-driven secondary market (09:00 - 17:00 IST)",
-            "historical_coverage": "2000 to present",
-            "methodology": "FIMMDA Semi-Annual Compounded Yield to Maturity calculation on the designated current benchmark security.",
-            "statistical_limitations": [
-                "Liquidity concentrates heavily in the single 10-year benchmark paper; off-the-run bonds exhibit liquidity discounts",
-                "Subject to periodic security roll-over when a new benchmark bond is auctioned"
+            "data_sources": [
+                "OECD Main Economic Indicators via Federal Reserve Bank of St. Louis (FRED: INDIRLTLT01STM)",
+                "Note: Real-time daily benchmark requires CCIL / RBI NDS-OM access"
             ],
-            "uncertainty_and_reliability": "Official CCIL settlement data.",
-            "epistemic_status": "Illustrative benchmark."
+            "data_frequency": "Monthly benchmark yield (lagged official macro series)",
+            "historical_coverage": "5-year monthly trajectory retrieved directly from FRED",
+            "methodology": "OECD standardized monthly long-term (10-year) sovereign bond yield.",
+            "statistical_limitations": [
+                "Monthly frequency only: intraday, 1D, and 1W trajectories are withheld rather than interpolated from monthly figures",
+                "Publication lags current daily trading by 1–2 months"
+            ],
+            "uncertainty_and_reliability": "Verified official OECD/FRED monthly yield series.",
+            "epistemic_status": "HISTORICAL DATA (Monthly Official Benchmark — live daily CCIL access not configured)."
         }
     },
     "gold": {
@@ -319,278 +271,250 @@ MARKET_INSTRUMENTS_DATA = {
         "name": "Gold (MCX)",
         "ticker": "GOLD=MCX",
         "category": "Commodities",
-        "current_price": 75400.00,
         "unit": "₹ per 10g",
-        "change_points": 220.00,
-        "change_percent": 0.29,
-        "direction": "up",
-        "last_updated": CURRENT_ISO,
+        "source_id": "MCX_MARKET_FEED",
         "data_source": "Multi Commodity Exchange of India (MCX)",
-        "data_status": "DEMO DATA",
-        "data_status_label": DEMO_DISCLAIMER,
-        "macro_link": "Crucial household asset in India (~25,000 tonnes privately held). Major component of merchandise import bill; serves as gold loan credit collateral for rural liquidity.",
-        "valuation": {
-            "high_52w": 76850.00,
-            "low_52w": 59400.00,
-            "volume": "14,200 contracts daily",
-            "turnover": "₹10,700 Cr"
-        },
+        "rate_type": "Authorized Commodity Exchange Futures Quote (License Required)",
+        "frequency": "Continuous Futures Trading (IST)",
+        "license_status": "COMMERCIAL_LICENSE_REQUIRED",
+        "access_requirement": "Requires an authorized MCX India Market Data Redistribution license / vendor API key.",
+        "macro_link": "Major Indian household store of value, gold-loan collateral base, and second-largest merchandise import component affecting trade balance.",
+        "valuation": {"volume": "Unavailable without MCX feed", "turnover": "Unavailable without MCX feed"},
         "layer2": {
-            "what_is_happening": "Gold trades firmly above ₹75,000/10g supported by central bank reserve buying globally, geopolitical safe-haven bids, and lowered domestic import customs duty (cut from 15% to 6%).",
-            "what_it_measures": "Domestic spot and futures price of standard 99.5% pure gold bullion delivered at MCX vaults in India.",
-            "why_it_matters": "Gold is India's second-largest import item after crude oil. In rural and semi-urban India, gold jewelry serves as the primary unorganized store of savings and collateral for emergency credit.",
+            "what_is_happening": "Live domestic MCX Gold (₹ per 10g) pricing is withheld as SOURCE UNAVAILABLE because an authorized MCX market-data license or vendor API key is not configured.",
+            "what_it_measures": "Domestic futures and spot settlement price per 10 grams of 99.5% purity gold in India, incorporating global bullion rates, USD/INR conversion, import duty, and GST.",
+            "why_it_matters": "Impacts India's merchandise import bill and serves as collateral across bank and NBFC gold loan portfolios.",
             "contributing_factors": [
-                "Global spot gold prices in USD (COMEX benchmark)",
-                "USD/INR exchange rate and customs import tariffs",
-                "Global real interest rates: lower US real yields increase the appeal of non-yielding gold",
-                "Seasonal festive (Diwali) and wedding jewellery consumption demand"
+                "International USD bullion spot price & US real yields",
+                "USD/INR exchange rate movement",
+                "Domestic customs tariff and GST regime"
             ],
             "transmission_channels": [
-                "High gold prices expand household net worth and gold-loan borrowing limits via NBFCs",
-                "Spikes in gold imports widen India's merchandise trade deficit, pressuring current account",
-                "Duty reduction structurally redirected unofficial grey-market imports into legitimate customs channels"
+                "Higher import volumes widen India's monthly merchandise trade deficit",
+                "Bullion valuation shifts alter rural and household gold-loan collateral headroom"
             ],
             "historical_evidence": [
-                "2013 CAD crisis: India imposed 10% duty and 80:20 rule to suppress gold import volume",
-                "2020 Pandemic: Gold loans grew 65% YoY as MSMEs leveraged family gold for working capital"
+                "2013 CAD Episode: tighter gold import curbs reduced bullion import pressure",
+                "2020 Pandemic Liquidity Shock: gold-backed credit demand expanded rapidly"
             ],
             "potential_implications": [
-                "Sustained gold imports at elevated prices could swell the quarterly trade deficit",
-                "Strong collateral buffer protects retail non-banking financial company (NBFC) balance sheets"
+                "International London USD/oz prices are never silently relabeled as domestic MCX INR/10g quotes"
             ]
         },
         "layer3": {
-            "data_sources": ["Multi Commodity Exchange of India (MCX)", "World Gold Council", "RBI"],
-            "data_frequency": "Continuous futures trading (09:00 - 23:30/23:55 IST)",
-            "historical_coverage": "2003 (MCX inception) to present",
-            "methodology": "MCX futures continuous front-month contract price per 10 grams, ex-Ahmedabad/Mumbai vaults.",
+            "data_sources": ["Multi Commodity Exchange of India (MCX) — Commercial License Required"],
+            "data_frequency": "Continuous exchange futures trading (09:00 - 23:30 IST)",
+            "historical_coverage": "Requires authorized MCX historical/real-time vendor feed",
+            "methodology": "MCX front-month contract per 10g including domestic tariff/tax basis.",
             "statistical_limitations": [
-                "Domestic price includes landed customs tariffs, agriculture infrastructure cess, and 3% local GST",
-                "Domestic premium/discount fluctuates based on physical dealer liquidity"
+                "Commercial MCX redistribution license required; no synthetic or foreign USD substitution performed"
             ],
-            "uncertainty_and_reliability": "Official exchange settlement price.",
-            "epistemic_status": "Illustrative benchmark in demo mode."
+            "uncertainty_and_reliability": "Commercial exchange license required.",
+            "epistemic_status": "SOURCE UNAVAILABLE (Commercial License Required)."
         }
     },
     "crude": {
         "id": "crude",
         "name": "Brent Crude Oil",
-        "ticker": "BZ=F",
+        "ticker": "DCOILBRENTEU",
         "category": "Commodities",
-        "current_price": 74.20,
         "unit": "USD per barrel",
-        "change_points": 0.88,
-        "change_percent": 1.20,
-        "direction": "up",
-        "last_updated": CURRENT_ISO,
-        "data_source": "Intercontinental Exchange (ICE) / Ministry of Petroleum (PPAC)",
-        "data_status": "DEMO DATA",
-        "data_status_label": DEMO_DISCLAIMER,
-        "macro_link": "The single most critical external vulnerability for India. India imports ~85% of its crude oil needs; oil price shifts ripple into trade deficits, fiscal subsidies, and transport CPI.",
-        "valuation": {
-            "high_52w": 92.40,
-            "low_52w": 68.60,
-            "volume": "1.2 M contracts daily",
-            "turnover": "Global Benchmark"
-        },
+        "source_id": "FRED_EIA_DCOILBRENTEU",
+        "data_source": "U.S. Energy Information Administration (EIA) via FRED",
+        "rate_type": "Official Europe Brent Spot Price FOB (USD/bbl)",
+        "frequency": "Daily Spot Settlement (Weekly EIA Release)",
+        "license_status": "PUBLIC_DOMAIN",
+        "access_requirement": None,
+        "macro_link": "Critical external macro driver: India imports ~85% of crude oil requirements, linking Brent prices directly to merchandise trade deficits, INR demand, and energy CPI.",
+        "valuation": {},
         "layer2": {
-            "what_is_happening": "Brent crude is trading around $74/bbl as sluggish global manufacturing demand offsets OPEC+ voluntary supply curtailments and Middle East geopolitical risk premiums.",
-            "what_it_measures": "Global international price benchmark for light sweet North Sea crude oil, benchmark for two-thirds of international crude contracts.",
-            "why_it_matters": "A $10/bbl change in crude prices shifts India's annual import bill by ~$12.5 Billion, widens the Current Account Deficit by ~0.35% of GDP, and impacts headline inflation by 30-40 bps.",
+            "what_is_happening": "Tracks official U.S. Energy Information Administration (EIA) Europe Brent Spot FOB daily settlements via St. Louis FRED, reflecting weekly-released physical spot pricing rather than delayed retail estimates.",
+            "what_it_measures": "Daily spot FOB price (USD per barrel) of North Sea light sweet Brent crude published by U.S. EIA.",
+            "why_it_matters": "External crude oil price swings materially affect India's oil import bill, Current Account Deficit (CAD), WPI fuel/chemical input costs, and headline inflation pass-through.",
             "contributing_factors": [
-                "OPEC+ production quotas and spare production capacity",
-                "United States shale oil production rates (record 13.4M bpd)",
-                "Chinese industrial demand and global electric vehicle adoption rate",
-                "Discounts on Urals crude negotiated by Indian public and private refiners"
+                "OPEC+ supply quota decisions and spare global capacity",
+                "Global industrial throughput and non-OPEC production",
+                "Maritime chokepoint risk premia and freight rates"
             ],
             "transmission_channels": [
-                "Direct pass-through into domestic petrol, diesel, and ATF retail rates",
-                "Input cost inflation for fertilizers, synthetic textiles, paints, and plastics",
-                "External trade balance expansion triggers Rupee depreciation pressure"
+                "Higher USD crude prices widen oil import invoices in INR terms",
+                "Passes into ATF, industrial diesel/naphtha, petrochemical inputs, and transport costs"
             ],
             "historical_evidence": [
-                "2008 Oil Spike ($147/bbl): Ballooned Indian oil bonds and fiscal deficit",
-                "2014-2016 Oil Crash ($28/bbl): Transformed India's twin deficits and allowed government to hike central excise duty"
+                "2008 Oil Spike: surged above $140/bbl expanding fiscal fuel subsidies",
+                "2014-2016 Oil Fall: narrowed India's twin deficits and enabled excise revenue mobilization"
             ],
             "potential_implications": [
-                "Crude below $75/bbl provides breathing room for RBI monetary policy easing",
-                "Refining margins of domestic state-run OMCs (IOCL, BPCL, HPCL) remain profitable"
+                "Monitor exact observation settlement date carefully because U.S. EIA publishes daily series with a weekly reporting lag"
             ]
         },
         "layer3": {
-            "data_sources": ["Intercontinental Exchange (ICE)", "Petroleum Planning & Analysis Cell (PPAC, GoI)"],
-            "data_frequency": "Continuous electronic trading (24-hour global trading)",
-            "historical_coverage": "1988 to present",
-            "methodology": "ICE Brent Futures front-month closing settlement.",
+            "data_sources": ["U.S. Energy Information Administration (EIA) via Federal Reserve Bank of St. Louis (FRED: DCOILBRENTEU)"],
+            "data_frequency": "Daily Spot FOB (published in weekly U.S. EIA releases)",
+            "historical_coverage": "Trailing 5-year daily spot series retrieved from FRED",
+            "methodology": "Physical Europe Brent Dated FOB spot settlement in USD per barrel.",
             "statistical_limitations": [
-                "The actual Indian Crude Basket (sour Oman/Dubai blend + sweet Brent) trades at a slight discount to pure Brent",
-                "Freight, shipping insurance, and refinery yield spreads can alter actual landed refinery cost"
+                "U.S. EIA series typically lags live ICE continuous futures by 1–7 days due to official weekly compilation",
+                "Indian refinery basket is a blend of sour Oman/Dubai and sweet Brent grades, differing slightly from pure Brent"
             ],
-            "uncertainty_and_reliability": "Official global benchmark price.",
-            "epistemic_status": "Illustrative benchmark in demo mode."
+            "uncertainty_and_reliability": "Verified official U.S. Government EIA public domain statistics.",
+            "epistemic_status": "VERIFIED OFFICIAL SPOT SERIES (Explicitly timestamped with EIA settlement lag)."
         }
     }
 }
-
-GLOBAL_BENCHMARKS = [
-    {"name": "S&P 500 (US)", "value": "5,720.40", "change": "+0.45%", "region": "United States", "pe": "26.4"},
-    {"name": "NASDAQ 100 (US)", "value": "19,880.20", "change": "+0.58%", "region": "United States", "pe": "31.2"},
-    {"name": "FTSE 100 (UK)", "value": "8,280.10", "change": "+0.18%", "region": "Europe", "pe": "14.1"},
-    {"name": "Nikkei 225 (Japan)", "value": "38,620.50", "change": "+1.10%", "region": "Asia-Pacific", "pe": "21.0"}
-]
 
 TRANSMISSION_CHANNELS = [
     {
         "id": "rate_transmission",
         "title": "RBI Policy Rates → Bond Yields → Borrowing Costs",
-        "chain_summary": "Policy repo rate changes propagate along the yield curve to alter lending rates and investment.",
-        "trigger_asset": "RBI Policy Repo Rate (6.50%)",
+        "chain_summary": "Policy rate changes propagate along the sovereign yield curve to alter commercial lending rates and corporate investment.",
+        "trigger_asset": "10Y Sovereign Benchmark Yield",
         "target_variable": "Bank Lending Rates (MCLR/EBLR) & Corporate Capex",
         "stages": [
             {"stage": "1. Policy Action", "detail": "RBI Monetary Policy Committee (MPC) sets the benchmark Repo Rate and systemic liquidity stance."},
-            {"stage": "2. Money Market & G-Sec", "detail": "Call money, 91D T-Bill, and G-Sec yields adjust immediately to the expected interest path."},
-            {"stage": "3. Commercial Banks", "detail": "Banks recalibrate Marginal Cost of Funds Based Lending Rate (MCLR) and External Benchmark Lending Rate (EBLR)."},
-            {"stage": "4. Real Economy Capex", "detail": "Corporate borrowing costs alter internal rate of return (IRR) hurdle rates, accelerating or delaying capital expansion."}
+            {"stage": "2. Money Market & G-Sec", "detail": "Call money, T-Bills, and G-Sec yields reprice to reflect expected policy trajectory."},
+            {"stage": "3. Commercial Banks", "detail": "Scheduled banks recalibrate External Benchmark (EBLR) and MCLR lending schedules."},
+            {"stage": "4. Real Economy Capex", "detail": "Debt-servicing hurdle rates influence private corporate capacity expansion."}
         ],
         "mechanism_type": "Established Economic Mechanism",
-        "theoretical_foundation": "Monetary Economics Interest Rate Channel (Keynesian and Neo-Wicksellian monetary transmission through real cost of capital).",
-        "empirical_caveats": "Transmission is asymmetric: lending rates adjust faster during rate hike cycles than rate cutting cycles due to rigid term deposit rates.",
-        "key_indicators": ["Policy Repo Rate", "10-Year G-Sec", "MCLR", "Non-Food Bank Credit YoY"]
+        "theoretical_foundation": "Monetary Economics Interest Rate Channel (Keynesian / Neo-Wicksellian cost-of-capital transmission).",
+        "empirical_caveats": "Pass-through is frequently asymmetric between tightening and easing cycles due to deposit repricing lags.",
+        "key_indicators": ["Policy Repo Rate", "10-Year G-Sec Yield (OECD/FRED)", "MCLR", "Non-Food Credit Growth"]
     },
     {
         "id": "oil_transmission",
         "title": "Crude Oil Prices → Import Bill → Inflation",
-        "chain_summary": "Global oil spikes expand India's trade deficit and pass through into transport and manufacturing CPI.",
-        "trigger_asset": "Brent Crude Oil ($74.20/bbl)",
-        "target_variable": "Headline CPI Inflation & Trade Deficit",
+        "chain_summary": "International crude price shifts move India's oil import invoice and domestic transport/input inflation.",
+        "trigger_asset": "Brent Crude Oil (EIA FOB Spot)",
+        "target_variable": "Headline CPI / WPI Inflation & Merchandise Trade Deficit",
         "stages": [
-            {"stage": "1. Global Price Shift", "detail": "OPEC+ decisions or geopolitical conflict moves international crude benchmarks."},
-            {"stage": "2. Dollar Outflow", "detail": "Oil marketing companies purchase dollars to pay foreign refiners, widening the monthly merchandise trade deficit."},
-            {"stage": "3. Domestic Fuel & Inputs", "detail": "Direct pass-through into transport fuels, bitumen, polymers, and synthetic chemical inputs."},
-            {"stage": "4. Second-Round Pass-Through", "detail": "Logistics and freight rate hikes push up vegetable, food item, and industrial goods prices in CPI."}
+            {"stage": "1. Global Price Shift", "detail": "Global supply balances, OPEC+ quotas, and geopolitical risk move Brent FOB spot prices."},
+            {"stage": "2. Dollar Outflow", "detail": "Oil refiners and OMCs increase USD demand to settle crude import cargoes."},
+            {"stage": "3. Industrial & Fuel Inputs", "detail": "Pass-through into diesel, ATF, bitumen, polymers, and petrochemical feedstocks."},
+            {"stage": "4. Freight & Food Logistics", "detail": "Commercial freight cost adjustments feed indirectly into consumer retail distribution margins."}
         ],
         "mechanism_type": "Established Economic Mechanism",
-        "theoretical_foundation": "Supply-Side Cost-Push Inflation & Balance of Payments Accounting Identity (X - M).",
-        "empirical_caveats": "Government excise duty adjustments and strategic petroleum reserves can temporarily cushion consumer retail price transmission.",
-        "key_indicators": ["Brent Crude", "Oil Import Bill", "Fuel & Light CPI", "Headline CPI"]
+        "theoretical_foundation": "Supply-Side Cost-Push Pass-Through & Balance of Payments Identity.",
+        "empirical_caveats": "Central excise duty cushions, OMC margin absorption, and discounted sour-crude sourcing dampen retail pass-through.",
+        "key_indicators": ["Brent Crude FOB (FRED/EIA)", "Merchandise Trade Balance", "Fuel & Light CPI"]
     },
     {
         "id": "currency_transmission",
         "title": "USD/INR Depreciation → Import Costs → Current Account Pressures",
-        "chain_summary": "Weaker rupee elevates landed import costs, swelling the current account deficit (CAD).",
-        "trigger_asset": "USD / INR (83.82)",
+        "chain_summary": "Exchange rate moves alter landed INR prices of energy/intermediate imports and export realizations.",
+        "trigger_asset": "USD / INR Official Reference Cross-Rate",
         "target_variable": "Current Account Deficit (CAD) & Imported Inflation",
         "stages": [
-            {"stage": "1. External Dollar Strength", "detail": "Higher US Treasury yields strengthen the Dollar Index (DXY) against emerging market currencies."},
-            {"stage": "2. Landed Cost Escalation", "detail": "Dollar-denominated imports of crude, edible oils, fertilizer, and electronics cost more in Rupee terms."},
-            {"stage": "3. Trade Deficit Expansion", "detail": "Merchandise import bill expands faster than export value, increasing net foreign exchange demand."},
-            {"stage": "4. Macro Stabilization", "detail": "RBI steps in with spot and forward market dollar sales to contain speculative excess volatility."}
+            {"stage": "1. External FX Pressure", "detail": "Broad USD index swings and US rate expectations shift EM currency pairs."},
+            {"stage": "2. Landed INR Invoice", "detail": "USD-priced crude, edible oil, fertilizer, and electronics import bills translate into higher INR outlays."},
+            {"stage": "3. Trade & Services Offset", "detail": "IT/BPM services exports and inward remittances cushion merchandise import expansion."},
+            {"stage": "4. FX Reserve Smoothing", "detail": "RBI spot and forward intervention tools moderate disorderly volatility."}
         ],
         "mechanism_type": "Established Economic Mechanism",
-        "theoretical_foundation": "Purchasing Power Parity (PPP) & Marshall-Lerner Condition in foreign trade elasticity.",
-        "empirical_caveats": "High services exports ($340B) and steady remittances ($125B) partially offset merchandise trade deficits, softening CAD pressure.",
-        "key_indicators": ["USD/INR", "Merchandise Trade Deficit", "CAD as % of GDP", "RBI FX Reserves"]
+        "theoretical_foundation": "Purchasing Power Parity (PPP) & Marshall-Lerner External Balance Sensitivity.",
+        "empirical_caveats": "Strong net services exports and remittances offset merchandise deficits across cycles.",
+        "key_indicators": ["USD/INR (ECB Reference)", "Merchandise Trade Balance", "CAD (% GDP)", "Total FX Reserves"]
     },
     {
         "id": "bond_transmission",
         "title": "Government Bond Yields → Sovereign Borrowing Costs",
-        "chain_summary": "Secondary market yield shifts dictate the coupon cost of fresh sovereign debt issuances.",
-        "trigger_asset": "10-Year Benchmark G-Sec (6.86%)",
-        "target_variable": "Union Budget Interest Payments & Fiscal Flexibility",
+        "chain_summary": "Secondary sovereign yield benchmarks influence the coupon cost of fresh Union & State government debt issuances.",
+        "trigger_asset": "10-Year Benchmark G-Sec Yield",
+        "target_variable": "Budget Interest Payments & Fiscal Space",
         "stages": [
-            {"stage": "1. Market Yield Pricing", "detail": "Auction demand and FPI debt flows determine secondary market 10-year G-Sec yield."},
-            {"stage": "2. Primary Auction Cutoff", "detail": "RBI accepts competitive bids at or near prevailing secondary yield levels for new tranches."},
-            {"stage": "3. Debt Servicing Burden", "detail": "Interest payments consume a significant share of central revenue receipts (currently ~24% of budget)."},
-            {"stage": "4. Fiscal Space Impact", "detail": "Every 10 bps drop in average borrowing cost saves thousands of crores in public interest expenses over time."}
+            {"stage": "1. Secondary Market Pricing", "detail": "Inflation outlook, fiscal deficit expectations, and institutional demand set benchmark bond yields."},
+            {"stage": "2. Primary Auction Cutoffs", "detail": "Weekly sovereign bond auctions clear near prevailing secondary yield curves."},
+            {"stage": "3. Weighted Debt Roll-Over", "detail": "Gradually adjusts the average interest cost of maturing central/state securities."},
+            {"stage": "4. Fiscal Flexibility", "detail": "Lower sovereign servicing pressure expands fiscal room for public capital investment."}
         ],
         "mechanism_type": "Established Economic Mechanism",
-        "theoretical_foundation": "Sovereign Debt Sustainability Framework (Domar Debt Condition: g - r > 0).",
-        "empirical_caveats": "Weighted average maturity of Indian sovereign debt is ~12.5 years, meaning secondary yield shifts affect fresh issuances gradually.",
-        "key_indicators": ["10Y G-Sec Yield", "Gross Market Borrowing", "Interest Payments / Revenue", "Fiscal Deficit"]
+        "theoretical_foundation": "Sovereign Debt Sustainability Framework (Domar g − r condition).",
+        "empirical_caveats": "Because average debt maturity exceeds a decade, secondary yield shifts affect aggregate interest outlays gradually.",
+        "key_indicators": ["10Y G-Sec Yield", "Gross Market Borrowing", "Central Debt (% GDP)", "Fiscal Deficit"]
     },
     {
         "id": "global_transmission",
         "title": "Global Interest Rates → Foreign Capital Flows → Indian Markets",
-        "chain_summary": "Federal Reserve policy shifts alter cross-border portfolio allocation between US assets and Indian equities.",
-        "trigger_asset": "US Federal Funds Rate & 10Y US Treasury",
-        "target_variable": "Foreign Portfolio Investment (FPI) & Equity Valuation Multiples",
+        "chain_summary": "Major central bank rate shifts alter cross-border yield differentials and portfolio capital allocation.",
+        "trigger_asset": "US & Global Equity/Rate Benchmarks",
+        "target_variable": "FPI Portfolio Flows & Valuation Multiples",
         "stages": [
-            {"stage": "1. Fed Rate Policy", "detail": "US Fed adjusts policy rate; 10Y US Treasury yield rises or falls, altering the global risk-free rate."},
-            {"stage": "2. Interest Rate Differential", "detail": "The spread between Indian and US yields widens or narrows, adjusting the carry trade appeal."},
-            {"stage": "3. FPI Inflow/Outflow", "detail": "Global hedge funds and sovereign funds reallocate capital across emerging and developed markets."},
-            {"stage": "4. Index Multiple Adjustment", "detail": "FPI selling exerts pressure on mega-cap NIFTY heavyweights; domestic DIIs absorb liquidity."}
+            {"stage": "1. Global Benchmark Shift", "detail": "US Treasury yields and global equity multiples reprice worldwide discount rates."},
+            {"stage": "2. Rate Differential", "detail": "India-US real and nominal spread changes adjust carry trade and foreign debt incentives."},
+            {"stage": "3. FPI Flow Swings", "detail": "Foreign portfolio investors rebalance equity and sovereign FAR bond holdings."},
+            {"stage": "4. Domestic Absorption", "detail": "Domestic mutual fund and institutional flows cushion foreign flow reversals."}
         ],
-        "mechanism_type": "Established Economic Mechanism & Empirical Correlation",
+        "mechanism_type": "Established Economic Mechanism",
         "theoretical_foundation": "Mundell-Fleming Trilemma & International Capital Asset Pricing Model (ICAPM).",
-        "empirical_caveats": "Strong domestic mutual fund SIP inflows (₹24,500 Cr/month) have significantly reduced Indian market vulnerability to foreign pullouts.",
-        "key_indicators": ["US 10Y Yield", "FPI Net Inflows", "NIFTY 50 Valuation", "USD/INR"]
+        "empirical_caveats": "Structural growth in domestic household financial savings reduces external capital-flight vulnerability.",
+        "key_indicators": ["S&P 500 (FRED)", "USD/INR Reference", "10Y Sovereign Yield", "FDI/FPI Flows"]
     }
 ]
 
 MARKET_INTELLIGENCE = [
     {
         "category": "Equity Markets",
-        "title": "Corporate Profitability, Retail Financialization & Enterprise Capex",
-        "primary_instruments": ["NIFTY 50", "BSE SENSEX", "NIFTY Bank"],
-        "macro_relevance": "Equities aggregate expectations of corporate earnings, private investment cycles, and consumer spending. Over the past decade, Indian equity markets have transformed from foreign-dominated trading into deeply domestic retail-investor supported capital pools.",
-        "current_regime": "Structural expansion supported by financialization of household savings, steady corporate return on equity (ROE ~15%), and infrastructure capital expenditure by public sector.",
+        "title": "Corporate Profitability, Domestic Financialization & Capital Allocation",
+        "primary_instruments": ["NIFTY 50 (License Required)", "BSE SENSEX (License Required)", "NIFTY Bank (License Required)"],
+        "macro_relevance": "Domestic equity indices reflect expectations of corporate profit growth and capital formation. Automated real-time/EOD quotes require commercial NSE/BSE market-data licensing.",
+        "current_regime": "Live NSE/BSE index quotes are intentionally withheld until authorized exchange credentials are configured; qualitative structural coverage remains grounded.",
         "key_risks": [
-            "High valuation multiples compared to historical 10-year medians",
-            "Slowdown in mass rural consumption impacting fast-moving consumer goods (FMCG)",
-            "Global geopolitical disruptions affecting export-heavy IT and chemical segments"
+            "Valuation multiple compression if earnings growth slows relative to sovereign yields",
+            "Global monetary tightening cycles triggering temporary FPI outflows",
+            "Input-cost volatility in energy and industrial metals"
         ],
-        "policy_sensitivity": "High sensitivity to RBI systemic liquidity, corporate tax policy, and capital gains tax structure."
+        "policy_sensitivity": "Sensitive to RBI systemic liquidity, corporate tax predictability, and capital market regulations."
     },
     {
         "category": "Currency Markets",
-        "title": "External Sector Stability, FX Reserves & Rupee Anchoring",
-        "primary_instruments": ["USD / INR", "EUR / INR", "GBP / INR"],
-        "macro_relevance": "Exchange rates dictate the terms of trade, import bill affordability, and external financial stability. A predictable, low-volatility currency regime encourages foreign direct investment and prevents unhedged corporate debt distress.",
-        "current_regime": "Managed stability anchored by RBI active two-way market presence and record foreign exchange reserves exceeding $680 Billion.",
+        "title": "External Sector Stability, FX Reference Rates & Rupee Resilience",
+        "primary_instruments": ["USD / INR (ECB Reference)", "Commercial Mid-Market Cross-Check"],
+        "macro_relevance": "Exchange rates determine import affordability and external competitiveness. Verified daily ECB reference cross-rates provide transparent public tracking distinct from RBI/FBIL onshore settlement fixes.",
+        "current_regime": "Monitored via daily European Central Bank reference series (Frankfurter) alongside independent mid-market snapshots.",
         "key_risks": [
-            "Broad-based US Dollar Index (DXY) strength on delayed US rate cuts",
-            "Sharp increase in global crude oil and liquefied natural gas (LNG) prices",
-            "Merchandise trade deficit widening during seasonal festive import surges"
+            "Broad US Dollar appreciation on hawkish US monetary surprises",
+            "Crude oil price spikes swelling the monthly merchandise trade deficit",
+            "Volatile portfolio debt or equity outflows"
         ],
-        "policy_sensitivity": "Directly influenced by RBI forward book interventions, offshore NDF operations, and bilateral local-currency trade settlement agreements."
+        "policy_sensitivity": "Directly influenced by RBI FX reserve intervention strategies and global interest rate differentials."
     },
     {
         "category": "Government Bonds",
-        "title": "Sovereign Debt Issuance, Yield Curve Dynamics & Term Premia",
-        "primary_instruments": ["10-Year Benchmark G-Sec", "5-Year G-Sec", "91-Day T-Bill"],
-        "macro_relevance": "The sovereign yield curve forms the fundamental discount benchmark for all capital allocation in India. Low and predictable yields lower public debt servicing costs, creating fiscal space for capital infrastructure.",
-        "current_regime": "Constructive softening driven by central government fiscal discipline (deficit trending towards 4.5% of GDP by FY26) and global bond index inclusion inflows.",
+        "title": "Sovereign Debt Issuance, Term Structure & Long-Term Benchmarks",
+        "primary_instruments": ["10-Year Indian Gov Bond Yield (OECD/FRED Historical Monthly)"],
+        "macro_relevance": "Long-term sovereign bond yields anchor economy-wide borrowing costs. Monthly OECD MEI yields provide verified historical context while daily CCIL NDS-OM order books require institutional access.",
+        "current_regime": "Historical monthly yield curve series verified via St. Louis FRED; never conflated with real-time intraday CCIL trades.",
         "key_risks": [
-            "Supply digestion pressure from substantial annual central and state market borrowing",
-            "Inflation resurgence driven by climate-induced food price shocks",
-            "US Treasury yield volatility spilling into emerging market local sovereign debt"
+            "Elevated fiscal borrowing schedules testing institutional absorption capacity",
+            "Food-driven CPI volatility delaying monetary accommodation",
+            "Global sovereign bond yield spillovers"
         ],
-        "policy_sensitivity": "Exquisitely sensitive to RBI liquidity operations (OPE/OMR, VRR/VRRR), statutory liquidity ratio (SLR) requirements, and Union Budget borrowing calendars."
+        "policy_sensitivity": "Sensitive to Union fiscal deficit targets, RBI liquidity operations (VRR/OMO), and inflation expectations."
     },
     {
         "category": "Commodities",
-        "title": "Energy Security, Metal Input Costs & Precious Metal Collateral",
-        "primary_instruments": ["Brent Crude Oil", "Gold (MCX)", "Silver", "Natural Gas"],
-        "macro_relevance": "As a major net commodity importer, global energy and raw material price shifts determine India's terms of trade, wholesale producer price inflation (WPI), and household savings allocations.",
-        "current_regime": "Brent crude range-bound near $70-$80/bbl providing macroeconomic stability; gold at record highs post-customs duty reduction.",
+        "title": "Global Energy Vulnerability vs Regulated Domestic Precious Metals",
+        "primary_instruments": ["Brent Crude Oil (U.S. EIA / FRED Spot)", "Gold (MCX — License Required)"],
+        "macro_relevance": "India's high crude import dependence makes global oil benchmarks critical macro inputs, whereas domestic MCX gold pricing includes local tariffs/taxes and requires an MCX license.",
+        "current_regime": "Brent Crude FOB Spot tracked via official U.S. EIA public data (FRED); domestic MCX Gold withheld pending commercial MCX licensing.",
         "key_risks": [
-            "Middle East supply route disruptions and shipping insurance surges",
-            "Chinese stimulus package triggering base metals (copper, aluminum) inflation",
-            "Monsoon volatility impacting agricultural commodity spot prices"
+            "Geopolitical disruptions across Middle East & maritime shipping corridors",
+            "OPEC+ voluntary production cuts tightening physical crude balances",
+            "Currency depreciation compounding INR-denominated energy bills"
         ],
-        "policy_sensitivity": "Regulated via central import customs tariffs, windfall taxes on domestic oil producers, and retail fuel price price-smoothing policies."
+        "policy_sensitivity": "Buffered by strategic petroleum reserves, excise duty policy, and gold customs tariff calibration."
     },
     {
         "category": "Interest Rates",
-        "title": "Monetary Policy Transmission, Interbank Liquidity & Credit Spreads",
-        "primary_instruments": ["Policy Repo Rate", "Marginal Standing Facility (MSF)", "TREPS / Call Rate"],
-        "macro_relevance": "Interest rates represent the price of money across time. They balance the trade-off between price stability (4% CPI inflation target) and economic expansion (7%+ real GDP growth).",
-        "current_regime": "Policy repo rate held at 6.50% with an actively managed liquidity stance ensuring overnight interbank rates trade near the repo anchor.",
+        "title": "Monetary Policy Transmission, Interbank Liquidity & Yield Spreads",
+        "primary_instruments": ["10Y Sovereign Benchmark (OECD/FRED)", "Commercial Lending Rate (WDI Macro)"],
+        "macro_relevance": "Interest rates balance price stability (4% CPI target) against investment and credit expansion across the real economy.",
+        "current_regime": "Monetary benchmarks monitored across verified long-run macro and sovereign bond series.",
         "key_risks": [
-            "Sticky food inflation preventing timely transition to monetary policy easing",
-            "Deposit rate competition among commercial banks raising blended cost of funds",
-            "Global central bank divergence complicating domestic interest rate policy"
+            "Sticky supply-side food inflation constraining rate flexibility",
+            "Deposit mobilization competition raising commercial bank funding costs",
+            "Divergent global central bank rate paths"
         ],
-        "policy_sensitivity": "Determined by the six-member RBI Monetary Policy Committee (MPC) with statutory mandate under the RBI Act."
+        "policy_sensitivity": "Governed by the statutory RBI Monetary Policy Committee (MPC) framework."
     }
 ]

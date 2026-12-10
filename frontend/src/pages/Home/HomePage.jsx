@@ -1,88 +1,261 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Activity, Globe, TrendingUp, ArrowRight, ShieldCheck,
+  Activity, Globe, ArrowRight, ShieldCheck,
   ChevronRight, Landmark, GitBranch, Share2, Sliders, MapPin,
-  Cpu, BookOpen, Info, ExternalLink, Calendar, AlertCircle
+  Cpu, BookOpen, Info, Database, AlertCircle, RefreshCw
 } from 'lucide-react';
-import { INDICATORS_DATA } from '../../data/indicatorsData';
-import { FINANCIAL_MARKETS_DATA } from '../../data/marketsData';
-import { REGIONAL_DATA } from '../../data/regionalData';
+import EconomyService from '../../services/economyService';
+import { MarketsService } from '../../services/marketsService';
 import IndicatorCard from '../../components/cards/IndicatorCard';
 import MarketCard from '../../components/cards/MarketCard';
-import DemoDataBadge from '../../components/common/DemoDataBadge';
+import { NoDataNotice } from '../../components/common/ProvenanceMetaBar';
+
+const COUNTRY_CODES = new Set(['IND', 'USA', 'WLD', 'CHN', 'GBR']);
+
+function formatMetricValue(val, unitCode) {
+  if (val === null || val === undefined) return 'Official data awaiting onboarding';
+  const num = Number(val);
+  if (!Number.isFinite(num)) return String(val);
+  if (unitCode === 'USD_BN_CURR' || unitCode === 'USD_BN_CONST_2015' || unitCode === 'USD_BN_FLOW_CURR') {
+    if (Math.abs(num) >= 1000) return `$${(num / 1000).toFixed(2)}T`;
+    return `$${num.toFixed(1)}B`;
+  }
+  if (unitCode === 'USD_PCAP_CURR' || unitCode === 'USD_PCAP_CONST_2015') {
+    return `$${Math.round(num).toLocaleString()}`;
+  }
+  if (unitCode === 'INR_CRORE') {
+    return `₹${Math.round(num).toLocaleString('en-IN')} Cr`;
+  }
+  if (unitCode === 'INR_PCAP') {
+    return `₹${Math.round(num).toLocaleString('en-IN')}`;
+  }
+  if (unitCode === 'INR_PER_USD') {
+    return `₹${num.toFixed(2)}/$`;
+  }
+  if (unitCode === 'INDEX_2010_100' || unitCode === 'INDEX_2012_100' || unitCode === 'INDEX_2024_100') {
+    return num.toFixed(1);
+  }
+  if (unitCode === 'PCT_YOY' || unitCode === 'PCT') return `${num.toFixed(2)}%`;
+  if (unitCode === 'PERSONS') {
+    if (num >= 1e9) return `${(num / 1e9).toFixed(3)}B`;
+    if (num >= 1e6) return `${(num / 1e6).toFixed(1)}M`;
+    return num.toLocaleString();
+  }
+  return num.toLocaleString();
+}
+
+function mapIndicatorToCard(ind, regionCode, scopeLabel) {
+  const val = ind.latest_normalized_value ?? ind.latest_original_value;
+  const unitCode = ind.latest_normalized_unit_code || ind.canonical_unit_code;
+  const yoy = ind.latest_yoy_delta !== null && ind.latest_yoy_delta !== undefined
+    ? Number(ind.latest_yoy_delta)
+    : null;
+  const availStatus = ind.availability_status || (ind.data_available ? 'AVAILABLE' : 'AWAITING_OFFICIAL_DATA');
+
+  let unavailableText = 'Official data awaiting onboarding';
+  if (availStatus === 'QUARANTINED') {
+    unavailableText = 'Quarantined awaiting validation';
+  } else if (availStatus === 'SOURCE_NOT_ONBOARDED') {
+    unavailableText = 'Source awaiting onboarding';
+  }
+
+  return {
+    id: `${regionCode}-${ind.indicator_code}`,
+    code: ind.indicator_code,
+    regionCode,
+    name: ind.title,
+    category: ind.domain_category,
+    scopeBadge: `${scopeLabel} • ${regionCode}`,
+    frequency: ind.frequency_name,
+    unitSymbol: ind.canonical_unit_symbol,
+    shortExplanation: ind.data_available ? ind.description : ind.availability_message,
+    displayValue: ind.data_available ? formatMetricValue(val, unitCode) : unavailableText,
+    change:
+      yoy !== null
+        ? `${yoy >= 0 ? '+' : ''}${yoy.toFixed(2)}${ind.canonical_unit_symbol.includes('%') ? ' pp' : '%'}`
+        : ind.data_available
+          ? 'Observed'
+          : availStatus === 'QUARANTINED'
+            ? 'In DQ Review'
+            : 'Awaiting Onboarding',
+    previousValue: ind.latest_period_label || 'Official baseline',
+    direction: yoy === null ? 'neutral' : yoy > 0 ? 'up' : yoy < 0 ? 'down' : 'neutral',
+    source: `${ind.institution_code} • ${ind.dataset_code}`,
+    confidenceScore: ind.latest_data_status || availStatus,
+    methodologyNote: `${ind.canonical_unit_symbol} • ${
+      ind.data_available ? 'Verified canonical observation' : ind.availability_message
+    }`,
+    baseYear: ind.latest_base_year || 'Current / Unindexed',
+    lastPublished: ind.latest_vintage_tag || 'N/A',
+    dataAvailable: ind.data_available,
+    availabilityStatus: availStatus,
+    quarantinedCount: ind.quarantined_count ?? 0,
+    sparkline: ind.sparkline || null,
+  };
+}
 
 export default function HomePage({
   setCurrentTab,
   evidenceMode = false,
   selectedState = '',
-  setSelectedState
+  setSelectedState,
+  setSelectedIndicator,
 }) {
-  const [selectedRegion, setSelectedRegion] = useState(selectedState || 'all');
+  const [selectedRegion, setSelectedRegion] = useState(() => {
+    const clean = String(selectedState || '').trim().toUpperCase();
+    return COUNTRY_CODES.has(clean) ? clean : 'IND';
+  });
+  const [selectedStateRegion, setSelectedStateRegion] = useState(() => {
+    const clean = String(selectedState || '').trim().toUpperCase();
+    if (clean.startsWith('IN-')) return clean;
+    if (/^[A-Z]{2}$/.test(clean) && clean !== 'IN') return `IN-${clean}`;
+    return 'IN-TG';
+  });
+  const [indicatorsState, setIndicatorsState] = useState({ loading: true, error: '', items: [] });
+  const [stateIndicatorsState, setStateIndicatorsState] = useState({ loading: true, error: '', items: [] });
+  const [regionalData, setRegionalData] = useState({ loading: true, error: '', data: null });
+  const [sourcesSummary, setSourcesSummary] = useState(null);
+  const [marketTickers, setMarketTickers] = useState([]);
+  const [marketsError, setMarketsError] = useState('');
 
-  // Key indicators for executive pulse
-  const topIndicators = INDICATORS_DATA.filter(i =>
-    ['gdp', 'cpi', 'repo_rate', 'unemployment', 'forex', 'fiscal_deficit'].includes(i.id)
-  );
+  useEffect(() => {
+    let active = true;
+    setIndicatorsState((prev) => ({ ...prev, loading: true, error: '' }));
+    EconomyService.listIndicators({ region_code: selectedRegion, scope: 'national', page_size: 50 })
+      .then((res) => {
+        if (!active) return;
+        const raw = res.items || [];
+        // Keep AVAILABLE verified metrics ahead of onboarding placeholders within each country
+        const sorted = [...raw].sort((a, b) => Number(b.data_available) - Number(a.data_available));
+        const cards = sorted.map((ind) => mapIndicatorToCard(ind, selectedRegion, 'National'));
+        setIndicatorsState({ loading: false, error: '', items: cards });
+      })
+      .catch((err) => {
+        if (!active) return;
+        setIndicatorsState({
+          loading: false,
+          error: err.message || 'Unable to load verified national indicators.',
+          items: [],
+        });
+      });
 
-  // Key market tickers
-  const marketTickers = [
-    ...FINANCIAL_MARKETS_DATA.indices.slice(0, 2),
-    ...FINANCIAL_MARKETS_DATA.fixedIncome.slice(0, 1),
-    ...FINANCIAL_MARKETS_DATA.commoditiesCurrencies.slice(0, 3)
-  ];
+    return () => {
+      active = false;
+    };
+  }, [selectedRegion]);
+
+  useEffect(() => {
+    let active = true;
+    setStateIndicatorsState((prev) => ({ ...prev, loading: true, error: '' }));
+    EconomyService.listIndicators({ region_code: selectedStateRegion, scope: 'subnational', page_size: 50 })
+      .then((res) => {
+        if (!active) return;
+        const raw = res.items || [];
+        const sorted = [...raw].sort((a, b) => Number(b.data_available) - Number(a.data_available));
+        const cards = sorted.map((ind) => mapIndicatorToCard(ind, selectedStateRegion, 'State'));
+        setStateIndicatorsState({ loading: false, error: '', items: cards });
+      })
+      .catch((err) => {
+        if (!active) return;
+        setStateIndicatorsState({
+          loading: false,
+          error: err.message || 'Unable to load verified state-level indicators.',
+          items: [],
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedStateRegion]);
+
+  useEffect(() => {
+    let active = true;
+    setRegionalData((prev) => ({ ...prev, loading: true, error: '' }));
+    EconomyService.getRegionalAnalysis()
+      .then((res) => {
+        if (active) setRegionalData({ loading: false, error: '', data: res });
+      })
+      .catch((err) => {
+        if (active) setRegionalData({ loading: false, error: err.message || 'Regional service unavailable.', data: null });
+      });
+
+    EconomyService.listSources()
+      .then((res) => {
+        if (active) setSourcesSummary(res);
+      })
+      .catch(() => {});
+
+    MarketsService.getOverview()
+      .then((res) => {
+        if (!active) return;
+        const rows = [];
+        if (res?.indices) rows.push(...res.indices.slice(0, 2));
+        if (res?.fixed_income) rows.push(...res.fixed_income.slice(0, 1));
+        if (res?.commodities_currencies) rows.push(...res.commodities_currencies.slice(0, 3));
+        setMarketTickers(rows);
+      })
+      .catch((err) => {
+        if (active) setMarketsError(err.message || 'Markets service unavailable.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleExploreIndicator = (card) => {
+    if (setSelectedIndicator) {
+      setSelectedIndicator({ code: card.code, regionCode: card.regionCode });
+    }
+    setCurrentTab('indicators');
+  };
 
   const quickNavModules = [
-    { id: 'indicators', title: 'Economic Indicators', icon: Activity, desc: '16 core macroeconomic indicators with historical multi-year series.', count: '16 Metrics' },
-    { id: 'markets', title: 'Financial Markets', icon: Landmark, desc: 'Equities, sovereign bond yields, currencies, and energy commodities.', count: 'Live Benchmarks' },
-    { id: 'forecasts', title: 'Economic Forecasts', icon: GitBranch, desc: 'ML/DL nowcasts and forecasts with 80% & 95% uncertainty bands.', count: '4 Models' },
-    { id: 'relationships', title: 'Relationship Explorer', icon: Share2, desc: 'Transmission channels, causality vs. correlation, and empirical lags.', count: '8 Channels' },
-    { id: 'scenarios', title: 'Scenario Simulator', icon: Sliders, desc: 'What-if policy stress tests: crude spikes, rate hikes, and rupee shocks.', count: 'Interactive' },
-    { id: 'regional', title: 'Regional Analysis', icon: MapPin, desc: 'Interactive geographic heatmap of 28 Indian states & district clusters.', count: '28 States' },
-    { id: 'explainable-ai', title: 'Explainable AI', icon: Cpu, desc: 'SHAP feature attributions and LIME local explanation surrogates.', count: 'XAI Engine' },
-    { id: 'learn', title: 'Learn & Insights', icon: BookOpen, desc: 'Economic literacy, historical case studies, and interactive quizzes.', count: 'Literacy Hub' },
-    { id: 'about', title: 'About Economic Pulse', icon: Info, desc: 'Mission, non-partisan charter, data transparency, and methodology.', count: 'Methodology' }
+    { id: 'indicators', title: 'Economic Indicators', icon: Activity, desc: 'Verified official macroeconomic series with base-year separation and provenance.', count: `${indicatorsState.items.filter(i => i.dataAvailable).length} Active` },
+    { id: 'markets', title: 'Financial Markets', icon: Landmark, desc: 'Market benchmarks governed cleanly through /api/v1/markets.', count: 'API Backed' },
+    { id: 'relationships', title: 'Relationship Explorer', icon: Share2, desc: '7 macroeconomic transmission channels distinguishing theory from correlation.', count: '7 Channels' },
+    { id: 'evidence', title: 'Claim Verification & Sources', icon: ShieldCheck, desc: 'Evaluate economic claims against official observations & inspect 30 dataset registries.', count: `${sourcesSummary?.datasets_count ?? 30} Datasets` },
+    { id: 'regional', title: 'Regional Analysis', icon: MapPin, desc: 'Country benchmarks and transparent official state-data availability tracking.', count: regionalData.data?.status === 'AVAILABLE' ? 'Live States' : 'Awaiting States' },
+    { id: 'forecasts', title: 'Economic Forecasts', icon: GitBranch, desc: 'Forecast architecture preview (clearly isolated from observed official truth).', count: 'Roadmap' },
+    { id: 'scenarios', title: 'Scenario Simulator', icon: Sliders, desc: 'Policy simulation workflows separated cleanly from canonical observations.', count: 'Interactive' },
+    { id: 'explainable-ai', title: 'Explainable AI', icon: Cpu, desc: 'SHAP/LIME attribution views tagged strictly non-causal.', count: 'XAI View' },
+    { id: 'learn', title: 'Learn & Insights', icon: BookOpen, desc: 'Macroeconomic literacy and methodology notes.', count: 'Literacy' }
   ];
 
-  const curatedBriefs = [
-    {
-      date: 'Sept 26, 2026',
-      source: 'MoSPI / NSO',
-      title: 'Real GDP Growth Sustained at 7.4% in Q1 2026-27',
-      summary: 'Public infrastructure capital outlay and robust services exports drive healthy output expansion, while private manufacturing investment shows gradual sequential revival.',
-      badge: 'Official Release'
-    },
-    {
-      date: 'Sept 20, 2026',
-      source: 'RBI Weekly Supplement',
-      title: 'Foreign Exchange Reserves Touch Record Peak of $682.1 Billion',
-      summary: 'Strong foreign institutional inflows and stable current account dynamics provide over 11.5 months of projected import cover, buffering against external volatility.',
-      badge: 'Reserve Moat'
-    },
-    {
-      date: 'Sept 14, 2026',
-      source: 'DPIIT / Commerce Ministry',
-      title: 'WPI Inflation Moderates to 1.8% as Producer Input Pressures Ease',
-      summary: 'Benign global crude oil pricing and stable basic metals indices keep wholesale producer costs subdued, supporting downstream consumer price stability.',
-      badge: 'Prices'
-    }
-  ];
+  const availableStateOptions = regionalData.data?.subnational_regions?.length
+    ? regionalData.data.subnational_regions
+    : [
+        { region_code: 'IN-TG', region_name: 'Telangana', observation_count: 39 },
+        { region_code: 'IN-AP', region_name: 'Andhra Pradesh', observation_count: 39 },
+        { region_code: 'IN-MH', region_name: 'Maharashtra', observation_count: 42 },
+        { region_code: 'IN-KA', region_name: 'Karnataka', observation_count: 42 },
+        { region_code: 'IN-TN', region_name: 'Tamil Nadu', observation_count: 40 },
+      ];
+
+  const availableGeoOptions = regionalData.data?.country_benchmarks?.length
+    ? regionalData.data.country_benchmarks
+    : [
+        { region_code: 'IND', region_name: 'India' },
+        { region_code: 'USA', region_name: 'United States' },
+        { region_code: 'WLD', region_name: 'World' },
+      ];
 
   return (
     <div className="space-y-8 animate-fadeIn pb-12">
       {/* ── 1. HERO BRANDING & EXECUTIVE PULSE BANNER ── */}
       <section className="bg-card rounded-3xl border border-soft-olive p-6 sm:p-8 shadow-xs relative overflow-hidden">
-        {/* Subtle decorative background pattern */}
         <div className="hero-glow absolute top-0 right-0 w-96 h-96 rounded-full -mr-20 -mt-20 pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-3xl space-y-3">
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-olive-600 animate-pulse" />
               <span className="text-xs font-mono font-bold tracking-widest text-olive-800 uppercase">
-                MACROECONOMIC INTELLIGENCE LAYER
+                OFFICIAL MACROECONOMIC INTELLIGENCE LAYER
               </span>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-pale-olive text-olive-700 border border-soft-olive">
-                September 2026 Benchmark
+                PostgreSQL Verified • World Bank WDI Live
               </span>
             </div>
 
@@ -91,19 +264,18 @@ export default function HomePage({
             </h1>
 
             <p className="text-base sm:text-lg text-charcoal font-serif italic max-w-2xl">
-              "Understand the Economy. Question the Claims. Explore the Trade-offs."
+              "Understand the Economy. Question the Claims. Verify Every Number to Its Official Source."
             </p>
 
             <p className="text-xs sm:text-sm text-muted-grey font-sans leading-relaxed pt-1">
-              An evidence-driven, non-partisan platform for analyzing macroeconomic indicators, financial markets,
-              structural relationships, regional disparities, forecasting models, and counterfactual policy simulations.
+              Connected directly to `/api/v1/economy/*`. Displays verified official observations with explicit
+              base-year isolation, SHA-256 provenance, and honest unavailability notices whenever a dataset awaits clearance or ingestion.
             </p>
           </div>
 
-          {/* Region / Benchmark Selector Card */}
           <div className="bg-card border border-soft-olive p-4 rounded-2xl sm:w-72 shrink-0 space-y-2.5 shadow-2xs">
             <div className="text-[10px] font-mono uppercase font-bold text-olive-800 flex items-center justify-between">
-              <span>GEOGRAPHIC FILTER</span>
+              <span>GEOGRAPHIC BENCHMARK</span>
               <Globe className="w-3.5 h-3.5 text-olive-600" />
             </div>
 
@@ -111,184 +283,237 @@ export default function HomePage({
               value={selectedRegion}
               onChange={(e) => {
                 setSelectedRegion(e.target.value);
-                if (setSelectedState) setSelectedState(e.target.value === 'all' ? '' : e.target.value);
+                if (setSelectedState) setSelectedState(e.target.value);
               }}
               className="w-full text-xs font-medium text-charcoal bg-card border border-soft-olive rounded-xl px-3 py-2 outline-none focus:border-olive-600 shadow-2xs"
             >
-              <option value="all">India (National Benchmark)</option>
-              {REGIONAL_DATA.states.map(s => (
-                <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
+              {availableGeoOptions.map((g) => (
+                <option key={g.region_code} value={g.region_code}>
+                  {g.region_name} ({g.region_code})
+                </option>
               ))}
             </select>
 
             <div className="text-[11px] font-mono text-muted-grey flex items-center justify-between pt-1">
-              <span>Benchmark GSDP:</span>
+              <span>Registered Sources:</span>
               <span className="text-olive-800 font-bold">
-                {selectedRegion === 'all'
-                  ? '7.4% YoY'
-                  : `${REGIONAL_DATA.states.find(s => s.id === selectedRegion)?.gsdpGrowth}% YoY`}
+                {sourcesSummary ? `${sourcesSummary.institutions_count} Inst / ${sourcesSummary.datasets_count} Datasets` : '18 Inst / 30 Datasets'}
               </span>
             </div>
           </div>
         </div>
-
-        {/* Global Demo Data Notice */}
-        <div className="mt-6 pt-4 border-t border-soft-olive">
-          <DemoDataBadge note="This deployment reflects illustrative benchmark data for policy simulation and research validation." />
-        </div>
       </section>
 
-      {/* ── 2. EXECUTIVE INDICATOR CARDS (6 Core Metrics) ── */}
+      {/* ── 2. OFFICIAL MACROECONOMIC INDICATORS ── */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
-              NATIONAL MACRO PULSE
+              NATIONAL &amp; GLOBAL BENCHMARKS ({selectedRegion}) • {indicatorsState.items.filter((i) => i.dataAvailable).length}/{indicatorsState.items.length} VERIFIED LIVE
             </div>
             <h2 className="text-xl sm:text-2xl font-bold font-serif text-deep-olive">
-              Key Macroeconomic Indicators
+              Verified National Macroeconomic Indicators
             </h2>
           </div>
           <button
             onClick={() => setCurrentTab('indicators')}
             className="text-xs font-semibold text-olive-700 hover:text-deep-olive flex items-center space-x-1 group"
           >
-            <span>View all 16 indicators</span>
+            <span>Explore detailed time series</span>
             <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {topIndicators.map(indicator => (
-            <IndicatorCard
-              key={indicator.id}
-              indicator={indicator}
-              onClick={() => setCurrentTab('indicators')}
-              evidenceMode={evidenceMode}
-            />
-          ))}
-        </div>
+        {indicatorsState.loading ? (
+          <div className="p-8 rounded-2xl border border-soft-olive bg-card text-center text-xs font-mono text-muted-grey flex items-center justify-center gap-2">
+            <RefreshCw className="w-4 h-4 animate-spin text-olive-700" />
+            <span>Loading verified official indicators from PostgreSQL...</span>
+          </div>
+        ) : indicatorsState.error ? (
+          <div className="p-4 rounded-2xl border border-red-200 bg-red-50 text-xs text-red-800 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{indicatorsState.error}</span>
+          </div>
+        ) : indicatorsState.items.length === 0 ? (
+          <NoDataNotice />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {indicatorsState.items.map((indicator) => (
+              <IndicatorCard
+                key={indicator.id}
+                indicator={indicator}
+                onClick={handleExploreIndicator}
+                evidenceMode={evidenceMode}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* ── 3. FINANCIAL MARKETS OVERVIEW (Equities, Yields, FX, Oil) ── */}
+      {/* ── 2B. OFFICIAL STATE-LEVEL ECONOMIC INDICATORS (STRICTLY ISOLATED FROM NATIONAL IND) ── */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
-              CAPITAL MARKETS & COMMODITIES
+              SUB-NATIONAL STATE LAYER ({selectedStateRegion}) • {stateIndicatorsState.items.filter((i) => i.dataAvailable).length}/{stateIndicatorsState.items.length} VERIFIED LIVE
             </div>
             <h2 className="text-xl sm:text-2xl font-bold font-serif text-deep-olive">
-              Financial Market Conditions
+              Official State &amp; UT Economic Indicators
             </h2>
           </div>
-          <button
-            onClick={() => setCurrentTab('markets')}
-            className="text-xs font-semibold text-olive-700 hover:text-deep-olive flex items-center space-x-1 group"
-          >
-            <span>Explore full markets view</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedStateRegion}
+              onChange={(e) => {
+                setSelectedStateRegion(e.target.value);
+                if (setSelectedState) {
+                  setSelectedState(e.target.value.replace('IN-', '').toLowerCase());
+                }
+              }}
+              aria-label="Select Indian State or Union Territory"
+              className="text-xs font-mono text-charcoal bg-card border border-soft-olive rounded-xl px-3 py-1.5 outline-none focus:border-olive-600"
+            >
+              {availableStateOptions.map((st) => (
+                <option key={st.region_code} value={st.region_code}>
+                  {st.region_name} ({st.region_code})
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => {
+                if (setSelectedState) {
+                  setSelectedState(selectedStateRegion.replace('IN-', '').toLowerCase());
+                }
+                setCurrentTab('regional');
+              }}
+              className="text-xs font-semibold text-olive-700 hover:text-deep-olive flex items-center space-x-1 group"
+            >
+              <span>Open on India Atlas</span>
+              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {marketTickers.map(item => (
-            <MarketCard
-              key={item.id}
-              item={item}
-              onClick={() => setCurrentTab('markets')}
-              evidenceMode={evidenceMode}
-            />
-          ))}
-        </div>
+        {stateIndicatorsState.loading ? (
+          <div className="p-8 rounded-2xl border border-soft-olive bg-card text-center text-xs font-mono text-muted-grey flex items-center justify-center gap-2">
+            <RefreshCw className="w-4 h-4 animate-spin text-olive-700" />
+            <span>Loading verified state-level indicators from PostgreSQL...</span>
+          </div>
+        ) : stateIndicatorsState.error ? (
+          <div className="p-4 rounded-2xl border border-red-200 bg-red-50 text-xs text-red-800 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{stateIndicatorsState.error}</span>
+          </div>
+        ) : stateIndicatorsState.items.length === 0 ? (
+          <NoDataNotice message={`No sub-national indicators registered for ${selectedStateRegion}.`} />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {stateIndicatorsState.items.map((indicator) => (
+              <IndicatorCard
+                key={indicator.id}
+                indicator={indicator}
+                onClick={handleExploreIndicator}
+                evidenceMode={evidenceMode}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* ── 4. CURATED ECONOMIC BRIEFS & REGIONAL SNAPSHOT ── */}
+      {/* ── 3. REGIONAL AVAILABILITY & GOVERNANCE SUMMARY ── */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Curated Macro Briefs (7 cols) */}
         <div className="lg:col-span-7 bg-card rounded-2xl border border-soft-olive p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-soft-olive">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-wider text-olive-700 font-bold">
-                EVIDENCE LOG
+                SUB-NATIONAL DATA GOVERNANCE
               </span>
               <h3 className="text-lg font-bold font-serif text-deep-olive">
-                Latest Economic Developments & Releases
+                Regional & State Coverage Status
               </h3>
             </div>
-            <Calendar className="w-4 h-4 text-olive-600" />
+            <MapPin className="w-4 h-4 text-olive-600" />
           </div>
 
-          <div className="space-y-3.5">
-            {curatedBriefs.map((brief, idx) => (
-              <div
-                key={idx}
-                className="brief-card p-3.5 rounded-xl border border-soft-olive hover:border-olive-300 transition-colors"
+          {regionalData.loading ? (
+            <div className="text-xs font-mono text-muted-grey">Checking official regional availability...</div>
+          ) : regionalData.data ? (
+            <div className="space-y-3">
+              <NoDataNotice
+                message={regionalData.data.message}
+                detail={`State observations currently in core PostgreSQL: ${regionalData.data.state_observations_available}. Registered country benchmarks: ${(regionalData.data.country_benchmarks || []).filter(c => c.observation_count > 0).map(c => `${c.region_name} (${c.observation_count})`).join(', ') || 'None'}.`}
+              />
+              <button
+                onClick={() => setCurrentTab('regional')}
+                className="px-4 py-2 rounded-xl bg-sidebar-olive text-white text-xs font-semibold hover:bg-olive-800 transition inline-flex items-center gap-1.5"
               >
-                <div className="flex items-center justify-between text-[11px] font-mono text-muted-grey mb-1">
-                  <span className="text-olive-800 font-semibold">{brief.source}</span>
-                  <span>{brief.date}</span>
-                </div>
-                <h4 className="text-sm font-bold font-serif text-charcoal">
-                  {brief.title}
-                </h4>
-                <p className="text-xs text-muted-grey mt-1 font-sans leading-relaxed">
-                  {brief.summary}
-                </p>
-              </div>
-            ))}
-          </div>
+                <span>Inspect Regional Availability Matrix</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <NoDataNotice />
+          )}
         </div>
 
-        {/* Regional Intelligence Spotlight (5 cols) */}
         <div className="lg:col-span-5 bg-card rounded-2xl border border-soft-olive p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
-          <div>
-            <div className="flex items-center justify-between pb-3 border-b border-soft-olive">
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-olive-700 font-bold">
-                  REGIONAL SPOTLIGHT
-                </span>
-                <h3 className="text-lg font-bold font-serif text-deep-olive">
-                  State Growth Leaders
-                </h3>
-              </div>
-              <MapPin className="w-4 h-4 text-olive-600" />
+          <div className="space-y-2">
+            <div className="flex items-center justify-between pb-2 border-b border-soft-olive">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-olive-700 font-bold">
+                EVIDENCE & FACT-CHECK ENGINE
+              </span>
+              <Database className="w-4 h-4 text-olive-600" />
             </div>
-
-            <div className="mt-4 space-y-2.5">
-              {REGIONAL_DATA.states.slice(0, 4).map(st => (
-                <div
-                  key={st.id}
-                  onClick={() => setCurrentTab('regional')}
-                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-light-olive border border-transparent hover:border-soft-olive transition cursor-pointer"
-                >
-                  <div>
-                    <div className="text-xs font-bold font-serif text-charcoal">{st.name}</div>
-                    <div className="text-[10px] font-mono text-muted-grey">GSDP: {st.gsdp}</div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-xs font-mono font-bold text-olive-800 bg-pale-olive px-2 py-0.5 rounded border border-soft-olive">
-                      +{st.gsdpGrowth}% YoY
-                    </span>
-                    <div className="text-[10px] font-mono text-muted-grey mt-0.5">
-                      PCI: ₹{st.perCapitaIncome}L
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <p className="text-xs text-muted-grey leading-relaxed">
+              Every claim and dashboard value resolves to versioned `core.economic_observations` rows,
+              SHA-256 archived source files, and explicit Data Quality review states.
+            </p>
           </div>
-
           <button
-            onClick={() => setCurrentTab('regional')}
-            className="w-full py-2.5 rounded-xl bg-sidebar-olive text-white text-xs font-semibold hover:bg-olive-800 transition flex items-center justify-center space-x-1.5 shadow-2xs"
+            onClick={() => setCurrentTab('evidence')}
+            className="w-full py-2.5 rounded-xl bg-sidebar-olive text-white text-xs font-semibold hover:bg-olive-800 transition flex items-center justify-center space-x-1.5"
           >
-            <span>Open Interactive India Heatmap</span>
+            <span>Open Claim Verification & Sources</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </section>
 
-      {/* ── 5. QUICK NAVIGATION TO ALL PRIMARY MODULES ── */}
+      {/* ── 4. FINANCIAL MARKETS PREVIEW (FROM /api/v1/markets/overview) ── */}
+      {!marketsError && marketTickers.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
+                CAPITAL MARKETS API (/api/v1/markets)
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold font-serif text-deep-olive">
+                Market Telemetry Snapshot
+              </h2>
+            </div>
+            <button
+              onClick={() => setCurrentTab('markets')}
+              className="text-xs font-semibold text-olive-700 hover:text-deep-olive flex items-center space-x-1 group"
+            >
+              <span>Explore full markets view</span>
+              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {marketTickers.map((item) => (
+              <MarketCard
+                key={item.id}
+                item={item}
+                onClick={() => setCurrentTab('markets')}
+                evidenceMode={evidenceMode}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── 5. PLATFORM DIRECTORY ── */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
@@ -299,11 +524,11 @@ export default function HomePage({
               Explore Economic Pulse Modules
             </h2>
           </div>
-          <span className="text-xs font-mono text-muted-grey">10 Dedicated Modules</span>
+          <span className="text-xs font-mono text-muted-grey">{quickNavModules.length} Modules</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {quickNavModules.map(mod => {
+          {quickNavModules.map((mod) => {
             const Icon = mod.icon;
             return (
               <div

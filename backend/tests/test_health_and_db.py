@@ -3,6 +3,7 @@
 from pathlib import Path
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from pydantic import ValidationError
 import pytest
 from sqlalchemy import text
@@ -44,11 +45,16 @@ def test_health_and_readiness_endpoints(client):
 
 
 def test_alembic_head_and_seeded_roles(db_session):
+    backend_dir = Path(__file__).resolve().parents[1]
+    cfg = Config(str(backend_dir / "alembic.ini"))
+    cfg.set_main_option("script_location", str(backend_dir / "migrations"))
+    expected_head = ScriptDirectory.from_config(cfg).get_current_head()
+
     engine = get_engine()
     with engine.connect() as conn:
         ctx = MigrationContext.configure(conn)
         rev = ctx.get_current_revision()
-    assert rev == "0001_initial_auth_and_audit"
+    assert rev == expected_head
 
     roles = db_session.execute(text("SELECT name FROM roles ORDER BY name")).scalars().all()
     assert roles == ["admin", "registered_user"]

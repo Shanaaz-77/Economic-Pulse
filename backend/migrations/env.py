@@ -26,6 +26,12 @@ def get_database_url() -> str:
     return get_settings().DATABASE_URL
 
 
+def include_name(name, type_, parent_names):
+    if type_ == "schema":
+        return name in {"public", "core", "raw", "staging", "analytics", "ml", None}
+    return True
+
+
 def run_migrations_offline() -> None:
     url = get_database_url()
     context.configure(
@@ -34,6 +40,9 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
+        include_schemas=True,
+        include_name=include_name,
+        version_table_schema="public",
     )
 
     with context.begin_transaction():
@@ -54,6 +63,9 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             compare_type=True,
+            include_schemas=True,
+            include_name=include_name,
+            version_table_schema="public",
         )
 
         with context.begin_transaction():

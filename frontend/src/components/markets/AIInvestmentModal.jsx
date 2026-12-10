@@ -120,17 +120,18 @@ export default function AIInvestmentModal({ asset, isOpen, onClose }) {
 
   if (!isOpen || !asset) return null;
 
-  const currentPrice = asset.current_price ?? asset.currentPrice ?? 0;
-  const changePercent = asset.change_percent ?? asset.changePercent ?? 0;
-  const changePoints = asset.change_points ?? asset.changePoints ?? 0;
-  const isUp = changePercent >= 0;
+  const currentPrice = asset.current_price ?? asset.currentPrice ?? null;
+  const changePercent = asset.change_percent ?? asset.changePercent ?? null;
+  const changePoints = asset.change_points ?? asset.changePoints ?? null;
+  const isUp = typeof changePercent === 'number' && changePercent >= 0;
 
   const copyReport = () => {
     if (!data?.report) return;
     const rep = data.report;
     const text = `ECONOMIC PULSE — AI INVESTMENT INVESTIGATION REPORT
 Target Asset: ${data.instrument_name} (${data.category})
-Current Price: ${data.current_price} ${data.unit}
+Latest Verified Value: ${data.current_price !== null && data.current_price !== undefined ? `${data.current_price} ${data.unit}` : 'Unavailable (License Required)'}
+Data Status: ${data.data_status} (Observation: ${data.observation_timestamp || 'Unavailable'})
 Analysis Timestamp: ${new Date(data.analysis_timestamp).toLocaleString('en-IN')}
 
 1. EXECUTIVE SUMMARY
@@ -223,21 +224,29 @@ DISCLAIMER: Strictly for educational analysis. Not investment advice.`;
             {/* Right Column: Price Display Block & Close Button */}
             <div className="flex items-center justify-between md:justify-end gap-3.5 shrink-0">
               {/* Asset Value Card */}
-              <div className="bg-white/10 border border-white/15 px-4 py-2.5 rounded-xl backdrop-blur-xs text-right min-w-[150px]">
+              <div className="bg-white/10 border border-white/15 px-4 py-2.5 rounded-xl backdrop-blur-xs text-right min-w-[165px]">
                 <div className="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">
                   {typeof currentPrice === 'number'
                     ? (currentPrice > 1000 ? currentPrice.toLocaleString('en-IN') : currentPrice.toFixed(2))
-                    : currentPrice}
-                  {asset.unit && <span className="text-xs font-normal text-olive-200 ml-1">{asset.unit}</span>}
+                    : 'Unavailable'}
+                  {typeof currentPrice === 'number' && asset.unit && (
+                    <span className="text-xs font-normal text-olive-200 ml-1">{asset.unit}</span>
+                  )}
                 </div>
-                <div className="flex items-center justify-end space-x-1.5 text-xs font-mono font-bold mt-0.5">
-                  <span className={isUp ? 'text-emerald-300' : 'text-rose-300'}>
-                    {isUp ? '+' : ''}{changePercent}%
-                  </span>
-                  <span className="text-white/60 text-[11px] font-normal">
-                    ({changePoints > 0 ? '+' : ''}{typeof changePoints === 'number' ? changePoints.toFixed(2) : changePoints})
-                  </span>
-                </div>
+                {typeof changePercent === 'number' && typeof changePoints === 'number' ? (
+                  <div className="flex items-center justify-end space-x-1.5 text-xs font-mono font-bold mt-0.5">
+                    <span className={isUp ? 'text-emerald-300' : 'text-rose-300'}>
+                      {isUp ? '+' : ''}{changePercent}%
+                    </span>
+                    <span className="text-white/60 text-[11px] font-normal">
+                      ({changePoints > 0 ? '+' : ''}{changePoints.toFixed(2)})
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-[11px] font-mono text-amber-200 mt-0.5">
+                    {asset.data_status || 'SOURCE UNAVAILABLE'}
+                  </div>
+                )}
               </div>
 
               {/* Close Button — Prominent, accessible, cleanly separated */}
