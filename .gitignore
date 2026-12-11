@@ -1,28 +1,114 @@
-# Environment & Secrets
+# ==========================================
+# ENVIRONMENT VARIABLES & SECRETS
+# ==========================================
 .env
 .env.*
 !.env.example
+
 *.pem
 *.key
+secrets/
+credentials/
+config/secrets.*
 
-# Local development email outbox
-backend/.dev_outbox/
+# ==========================================
+# PYTHON VIRTUAL ENVIRONMENTS
+# ==========================================
+.venv/
+venv/
+env/
+ENV/
 
-# Python
+backend/.venv/
+backend/venv/
+
+# ==========================================
+# PYTHON CACHE & GENERATED FILES
+# ==========================================
 __pycache__/
 *.py[cod]
 *$py.class
+
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
 .coverage
+.coverage.*
 htmlcov/
 
-# Node / Frontend
+pip-wheel-metadata/
+*.egg-info/
+.eggs/
+wheels/
+build/
+.pybuild/
+
+# ==========================================
+# LOCAL DEVELOPMENT DATA
+# ==========================================
+backend/.dev_outbox/
+backend/backups/
+
+# Raw economic datasets
+backend/data_raw/*
+!backend/data_raw/README.md
+
+# Generated machine learning artifacts
+backend/model_artifacts/*
+!backend/model_artifacts/README.md
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.old
+*.log
+
+# ==========================================
+# FRONTEND / NODE.JS
+# ==========================================
 node_modules/
 dist/
-*.local
+build/
+.next/
+.nuxt/
+.output/
+.vite/
 
-# IDE / OS
+*.local
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ==========================================
+# DATABASE & LOCAL STORAGE
+# ==========================================
+*.sqlite
+*.sqlite3
+*.db
+
+# ==========================================
+# IDE & EDITOR FILES
+# ==========================================
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
+
+# ==========================================
+# OPERATING SYSTEM FILES
+# ==========================================
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# ==========================================
+# TESTING & COVERAGE
+# ==========================================
+coverage/
+test-results/
+playwright-report/

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import List
 
-from app.data.market_store import DEMO_DISCLAIMER, MARKET_INSTRUMENTS_DATA
+from app.data.market_store import MARKET_DISCLAIMER, MARKET_INSTRUMENTS_CATALOG
 
 KNOWLEDGE_BASE_PATH = Path(__file__).resolve().parents[1] / "data" / "rag_knowledge_base.json"
 
@@ -29,9 +29,9 @@ class KnowledgeChunk:
 
 
 def _build_market_store_chunks() -> List[KnowledgeChunk]:
-    """Build live knowledge chunks directly from backend MARKET_INSTRUMENTS_DATA."""
+    """Build knowledge chunks directly from backend MARKET_INSTRUMENTS_CATALOG."""
     chunks: List[KnowledgeChunk] = []
-    for inst_id, inst in MARKET_INSTRUMENTS_DATA.items():
+    for inst_id, inst in MARKET_INSTRUMENTS_CATALOG.items():
         layer2 = inst.get("layer2", {})
         layer3 = inst.get("layer3", {})
         sources = ", ".join(layer3.get("data_sources", [inst.get("data_source", "Market Store")]))
@@ -39,9 +39,26 @@ def _build_market_store_chunks() -> List[KnowledgeChunk]:
         what_happening = layer2.get("what_is_happening", "")
         what_measures = layer2.get("what_it_measures", "")
         why_matters = layer2.get("why_it_matters", "")
+        current_price = inst.get("current_price")
+        unit = inst.get("unit", "")
+        change_points = inst.get("change_points")
+        change_percent = inst.get("change_percent")
+
+        if current_price is not None and change_points is not None and change_percent is not None:
+            price_fact = (
+                f"Current benchmark value: {current_price} {unit} "
+                f"(Change: {change_points:+g}, {change_percent:+.2f}%)."
+            )
+            plain_summary = f"{inst['name']} is currently at {current_price} {unit}. {what_happening}".strip()
+            price_content = f"{current_price} {unit}"
+        else:
+            rate_type = inst.get("rate_type", "")
+            price_fact = f"{inst['name']} ({inst['ticker']}): {rate_type}." if rate_type else ""
+            plain_summary = what_happening or what_measures
+            price_content = rate_type
 
         key_facts = [
-            f"Current benchmark value: {inst['current_price']} {inst['unit']} (Change: {inst['change_points']:+g}, {inst['change_percent']:+.2f}%).",
+            price_fact,
             inst.get("macro_link", ""),
             why_matters,
             f"Source: {sources}.",
@@ -60,19 +77,19 @@ def _build_market_store_chunks() -> List[KnowledgeChunk]:
                     "market benchmark",
                 ],
                 source=inst.get("data_source", sources),
-                period=str(inst.get("last_updated", "Current Benchmark"))[:10],
+                period=str(inst.get("last_updated") or inst.get("frequency") or "Market Reference")[:32],
                 page_tab="markets",
-                is_demo=True,
-                plain_summary=f"{inst['name']} is currently at {inst['current_price']} {inst['unit']}. {what_happening}",
+                is_demo=False,
+                plain_summary=plain_summary,
                 key_facts=[f for f in key_facts if f],
-                caveats=f"{DEMO_DISCLAIMER} {limitations}".strip(),
+                caveats=f"{MARKET_DISCLAIMER} {limitations}".strip(),
                 content=" ".join(
                     part
                     for part in [
                         inst["name"],
                         inst["ticker"],
                         inst.get("category", ""),
-                        f"{inst['current_price']} {inst['unit']}",
+                        price_content,
                         inst.get("macro_link", ""),
                         what_happening,
                         what_measures,

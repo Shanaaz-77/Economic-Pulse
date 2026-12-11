@@ -1,17 +1,41 @@
-import React, { useState } from 'react';
-import { TrendingUp, TrendingDown, Minus, Info, ChevronRight, ExternalLink } from 'lucide-react';
+import React from 'react';
+import { TrendingUp, TrendingDown, Minus, ChevronRight, ShieldCheck, AlertTriangle, Clock } from 'lucide-react';
 import Sparkline from '../Sparkline';
+
+const AVAILABILITY_PILLS = {
+  AVAILABLE: {
+    label: 'AVAILABLE',
+    cls: 'text-olive-800 bg-pale-olive border-soft-olive',
+    Icon: ShieldCheck,
+  },
+  QUARANTINED: {
+    label: 'QUARANTINED',
+    cls: 'text-amber-900 bg-amber-50 border-amber-300',
+    Icon: AlertTriangle,
+  },
+  SOURCE_NOT_ONBOARDED: {
+    label: 'SOURCE_NOT_ONBOARDED',
+    cls: 'text-muted-grey bg-warm-white border-soft-olive',
+    Icon: Clock,
+  },
+  AWAITING_OFFICIAL_DATA: {
+    label: 'AWAITING_OFFICIAL_DATA',
+    cls: 'text-muted-grey bg-warm-white border-soft-olive',
+    Icon: Clock,
+  },
+};
 
 export default function IndicatorCard({
   indicator,
   onClick,
   evidenceMode = false
 }) {
-  const [expanded, setExpanded] = useState(false);
-
   const isUp = indicator.direction === 'up';
   const isDown = indicator.direction === 'down';
   const isNeutral = indicator.direction === 'neutral';
+  const isAvailable = indicator.dataAvailable !== false && indicator.availabilityStatus === 'AVAILABLE';
+  const availMeta = AVAILABILITY_PILLS[indicator.availabilityStatus] || AVAILABILITY_PILLS.AWAITING_OFFICIAL_DATA;
+  const StatusIcon = availMeta.Icon;
 
   // Light: olive-tinted chips. Dark: chip-positive / chip-negative / chip-neutral class flips via CSS.
   const directionClass = isUp
@@ -23,29 +47,35 @@ export default function IndicatorCard({
   return (
     <div
       className="card-premium p-5 flex flex-col justify-between relative group cursor-pointer transition-all duration-300 hover:shadow-md"
-      onClick={() => onClick ? onClick(indicator) : setExpanded(prev => !prev)}
+      onClick={() => onClick && onClick(indicator)}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          onClick ? onClick(indicator) : setExpanded(prev => !prev);
+        if ((e.key === 'Enter' || e.key === ' ') && onClick) {
+          onClick(indicator);
         }
       }}
     >
       {/* Top Header Row */}
       <div>
-        <div className="flex items-center justify-between gap-2 mb-2">
-          {/* Category chip */}
-          <span className="chip-category text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700 bg-pale-olive px-2 py-0.5 rounded border border-soft-olive">
-            {indicator.category || 'Macro Metric'}
-          </span>
-          {/* Frequency label */}
-          <span className="chip-category text-[10px] font-mono text-muted-grey">
-            {indicator.frequency}
+        <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="chip-category text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700 bg-pale-olive px-2 py-0.5 rounded border border-soft-olive">
+              {indicator.category || 'Macro Metric'}
+            </span>
+            {indicator.scopeBadge && (
+              <span className="text-[10px] font-mono text-olive-800 bg-warm-white px-1.5 py-0.5 rounded border border-soft-olive truncate">
+                {indicator.scopeBadge}
+              </span>
+            )}
+          </div>
+          <span className={`inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${availMeta.cls}`}>
+            <StatusIcon className="w-2.5 h-2.5 shrink-0" />
+            <span>{availMeta.label}</span>
           </span>
         </div>
 
-        <h4 className="text-base font-bold font-serif text-deep-olive group-hover:text-olive-800 transition-colors line-clamp-1">
+        <h4 className="text-base font-bold font-serif text-deep-olive group-hover:text-olive-800 transition-colors line-clamp-1" title={indicator.name}>
           {indicator.name}
         </h4>
         <p className="text-xs text-muted-grey mt-0.5 line-clamp-2 font-sans">
@@ -56,10 +86,16 @@ export default function IndicatorCard({
       {/* Main Metric Value & Direction */}
       <div className="my-4 flex items-baseline justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="text-2xl sm:text-3xl font-bold font-display text-charcoal tracking-tight">
+          <div
+            className={`${
+              isAvailable
+                ? 'text-2xl sm:text-3xl font-bold font-display text-charcoal tracking-tight'
+                : 'text-sm font-semibold font-sans text-muted-grey italic py-1'
+            }`}
+          >
             {indicator.displayValue || indicator.current}
           </div>
-          <div className="flex items-center space-x-1.5 mt-1 text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-1.5 mt-1 text-xs font-mono">
             <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border ${directionClass}`}>
               {isUp && <TrendingUp className="w-3 h-3 mr-1 inline" />}
               {isDown && <TrendingDown className="w-3 h-3 mr-1 inline" />}
@@ -67,25 +103,34 @@ export default function IndicatorCard({
               {indicator.change}
             </span>
             <span className="text-muted-grey text-[10px] truncate">
-              vs prev {indicator.previousValue ?? indicator.previous}
+              {isAvailable
+                ? `${indicator.previousValue}${indicator.unitSymbol ? ` • ${indicator.unitSymbol}` : ''} • ${indicator.frequency}`
+                : `${indicator.frequency}${indicator.unitSymbol ? ` • ${indicator.unitSymbol}` : ''}`}
             </span>
           </div>
         </div>
 
         {/* Sparkline Visual */}
-        {indicator.sparkline && (
+        {isAvailable && indicator.sparkline && (
           <div className="w-24 h-10 shrink-0 min-w-0 overflow-hidden">
             <Sparkline data={indicator.sparkline} color="#687747" height={36} />
           </div>
         )}
       </div>
 
+      {/* Quarantine transparency tag if newer rows sit in staging */}
+      {indicator.quarantinedCount > 0 && (
+        <div className="mb-2.5 text-[10px] font-mono text-amber-900 bg-amber-50/70 border border-amber-200 rounded-lg px-2 py-1">
+          {indicator.quarantinedCount} staged period(s) quarantined in DQ review
+        </div>
+      )}
+
       {/* Provenance & Benchmark Footer */}
-      <div className="pt-3 border-t border-soft-olive text-[11px] font-mono text-muted-grey flex items-center justify-between">
-        <span className="truncate max-w-[170px]" title={indicator.source}>
-          {indicator.source?.split('(')[0] || 'MoSPI / RBI'}
+      <div className="pt-3 border-t border-soft-olive text-[11px] font-mono text-muted-grey flex items-center justify-between gap-2">
+        <span className="truncate max-w-[195px]" title={indicator.source}>
+          {indicator.source || 'MoSPI / World Bank'}
         </span>
-        <span className="text-olive-700 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center">
+        <span className="text-olive-700 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center shrink-0">
           Explore <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
         </span>
       </div>
@@ -94,14 +139,14 @@ export default function IndicatorCard({
       {evidenceMode && (
         <div className="mt-3 pt-2.5 border-t border-dashed border-olive-300 text-[10px] font-mono text-charcoal bg-pale-olive/70 p-2.5 rounded-lg space-y-1 animate-fadeIn">
           <div className="flex items-center justify-between text-olive-800 font-bold">
-            <span>CONFIDENCE SCORE:</span>
-            <span>{indicator.confidenceScore || 'High (95% Official Release)'}</span>
+            <span>VERIFICATION:</span>
+            <span>{indicator.confidenceScore || 'Official_Verified'}</span>
           </div>
           <div className="text-muted-grey line-clamp-2">
-            <strong>Methodology:</strong> {indicator.methodologyNote || 'Official seasonal adjustment using X-13ARIMA-SEATS.'}
+            <strong>Methodology:</strong> {indicator.methodologyNote}
           </div>
           <div className="text-[9px] text-olive-700">
-            Base: {indicator.baseYear || '2011-12'} • Released: {indicator.lastPublished || indicator.lastUpdated}
+            Base: {indicator.baseYear || 'Current / Unindexed'} • Vintage: {indicator.lastPublished || 'N/A'}
           </div>
         </div>
       )}

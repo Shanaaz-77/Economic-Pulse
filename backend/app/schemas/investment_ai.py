@@ -96,11 +96,14 @@ class AIInvestmentInvestigationResponse(BaseModel):
     instrument_name: str
     ticker: str
     category: str
-    current_price: float
+    current_price: Optional[float] = None
+    previous_close: Optional[float] = None
     unit: str
-    change_percent: float
-    change_points: float
+    change_percent: Optional[float] = None
+    change_points: Optional[float] = None
     analysis_timestamp: str
+    observation_timestamp: Optional[str] = None
+    freshness_status: Optional[str] = None
     data_source: str
     data_status: str
     volatility_annualized: float

@@ -807,3 +807,74 @@ input:focus-visible {
   stroke: #1F2718;
 }
 
+/* ============================================
+   INTERACTIVE INDIA MAP — TRANSITIONS & REDUCED MOTION
+   ============================================ */
+.ep-map-viewport {
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ep-map-viewport.is-dragging {
+  transition-duration: 0ms;
+}
+
+.ep-state-path {
+  vector-effect: non-scaling-stroke;
+  transition:
+    fill 300ms cubic-bezier(0.4, 0, 0.2, 1),
+    stroke 300ms cubic-bezier(0.4, 0, 0.2, 1),
+    stroke-width 240ms cubic-bezier(0.4, 0, 0.2, 1),
+    filter 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ep-state-label {
+  transition:
+    fill 260ms ease-in-out,
+    opacity 240ms ease-in-out;
+}
+
+.ep-map-tooltip {
+  animation: epTooltipReveal 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes epTooltipReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ep-state-panel-enter {
+  animation: epPanelReveal 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes epPanelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ep-map-viewport,
+  .ep-state-path,
+  .ep-state-label {
+    transition-duration: 0.01ms !important;
+  }
+  .ep-map-tooltip,
+  .ep-state-panel-enter,
+  .animate-fadeIn,
+  .page-enter {
+    animation-duration: 0.01ms !important;
+  }
+}
+

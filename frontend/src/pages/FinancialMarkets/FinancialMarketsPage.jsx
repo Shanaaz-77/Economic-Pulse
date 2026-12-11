@@ -11,10 +11,8 @@ import {
   XAxis, YAxis, Tooltip, CartesianGrid, Legend
 } from 'recharts';
 
-import { FINANCIAL_MARKETS_DATA } from '../../data/marketsData';
 import MarketsService from '../../services/marketsService';
 import useThemeColors from '../../hooks/useThemeColors';
-import DemoDataBadge from '../../components/common/DemoDataBadge';
 import { DisclosureAccordion } from '../../components/common/ProgressiveDisclosure';
 import AIInvestmentModal from '../../components/markets/AIInvestmentModal';
 
@@ -47,64 +45,96 @@ const ASSET_COLOR_MAP = {
   crude: '#4A5568'
 };
 
+function getFreshnessBadgeStyle(freshnessStatus) {
+  switch (freshnessStatus) {
+    case 'LIVE':
+      return 'bg-emerald-50 text-emerald-900 border-emerald-300';
+    case 'DELAYED':
+      return 'bg-pale-olive text-olive-800 border-soft-olive';
+    case 'HISTORICAL':
+      return 'bg-amber-50 text-amber-900 border-amber-300';
+    case 'STALE':
+      return 'bg-orange-50 text-orange-900 border-orange-300';
+    case 'UNAVAILABLE':
+    default:
+      return 'bg-stone-100 text-stone-700 border-stone-300';
+  }
+}
+
+function formatInstrumentValue(val, unit = '') {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) {
+    return 'Unavailable';
+  }
+  const num = Number(val);
+  if (num >= 1000) return num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  return num.toFixed(2);
+}
+
 export default function FinancialMarketsPage({ evidenceMode = false }) {
   const themeColors = useThemeColors();
-  // Main view state
+  // Main view state (default to verified USD/INR official reference series)
   const [activeCategory, setActiveCategory] = useState('All Instruments');
-  const [selectedAssetId, setSelectedAssetId] = useState('nifty50');
+  const [selectedAssetId, setSelectedAssetId] = useState('usdinr');
   const [timeframe, setTimeframe] = useState('1m');
   const [chartType, setChartType] = useState('area'); // 'area' | 'line' | 'bar'
   const [activeSubSection, setActiveSubSection] = useState('overview'); // 'overview' | 'transmissions' | 'intelligence' | 'compare'
   const [investigationModalOpen, setInvestigationModalOpen] = useState(false);
 
-  // Comparison module state
-  const [compareAssetIds, setCompareAssetIds] = useState(['nifty50', 'crude']);
-  const [compareTimeframe, setCompareTimeframe] = useState('1m');
+  // Comparison module state (default to verified daily pair: USD/INR vs Brent Crude)
+  const [compareAssetIds, setCompareAssetIds] = useState(['usdinr', 'crude']);
+  const [compareTimeframe, setCompareTimeframe] = useState('3m');
 
   // Active Transmission Channel
   const [selectedTransmissionId, setSelectedTransmissionId] = useState('rate_transmission');
 
   // Active Intelligence Category
-  const [selectedIntelCategory, setSelectedIntelCategory] = useState('Equity Markets');
+  const [selectedIntelCategory, setSelectedIntelCategory] = useState('Currency Markets');
 
-  // Backend / Dynamic Data State
+  // Backend / Dynamic Data State (never falls back silently to hardcoded demo prices)
   const [backendOverview, setBackendOverview] = useState(null);
+  const [overviewError, setOverviewError] = useState('');
+  const [loadingOverview, setLoadingOverview] = useState(true);
   const [historyData, setHistoryData] = useState([]);
   const [historyMeta, setHistoryMeta] = useState(null);
   const [compareData, setCompareData] = useState(null);
   const [transmissionChannels, setTransmissionChannels] = useState([]);
   const [marketIntelligence, setMarketIntelligence] = useState([]);
-  
+
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [loadingCompare, setLoadingCompare] = useState(false);
   const [backendConnected, setBackendConnected] = useState(false);
-  const [lastRefreshed, setLastRefreshed] = useState(new Date().toLocaleTimeString());
+  const [lastRefreshed, setLastRefreshed] = useState('');
 
   // 1. Initial Overview & Metadata Fetch
   useEffect(() => {
     let isMounted = true;
+    setLoadingOverview(true);
+    setOverviewError('');
     async function loadInitialData() {
       try {
         const [overviewRes, transRes, intelRes] = await Promise.all([
-          MarketsService.getOverview().catch(() => null),
-          MarketsService.getTransmissions().catch(() => null),
-          MarketsService.getIntelligence().catch(() => null)
+          MarketsService.getOverview(),
+          MarketsService.getTransmissions().catch(() => []),
+          MarketsService.getIntelligence().catch(() => [])
         ]);
 
         if (!isMounted) return;
 
-        if (overviewRes && overviewRes.instruments) {
-          setBackendOverview(overviewRes);
-          setBackendConnected(true);
-        }
-        if (transRes && Array.isArray(transRes)) {
-          setTransmissionChannels(transRes);
-        }
-        if (intelRes && Array.isArray(intelRes)) {
-          setMarketIntelligence(intelRes);
-        }
+        setBackendOverview(overviewRes);
+        setBackendConnected(true);
+        setLastRefreshed(
+          overviewRes?.timestamp
+            ? new Date(overviewRes.timestamp).toLocaleTimeString('en-IN')
+            : new Date().toLocaleTimeString('en-IN')
+        );
+        if (Array.isArray(transRes)) setTransmissionChannels(transRes);
+        if (Array.isArray(intelRes)) setMarketIntelligence(intelRes);
       } catch (err) {
-        console.warn('Initial data load error:', err);
+        if (!isMounted) return;
+        setOverviewError(err.message || 'Unable to load verified financial market feeds from backend.');
+        setBackendConnected(false);
+      } finally {
+        if (isMounted) setLoadingOverview(false);
       }
     }
     loadInitialData();
@@ -124,19 +154,13 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
         setBackendConnected(true);
       } catch (err) {
         if (!isMounted) return;
-        console.warn(`Fallback for history (${selectedAssetId}, ${timeframe}):`, err);
-        // Fallback to local data
-        const fallbackAsset = allAssets.find(a => a.id === selectedAssetId);
-        if (fallbackAsset && fallbackAsset.historical) {
-          setHistoryData(fallbackAsset.historical);
-          setHistoryMeta({
-            instrument_id: fallbackAsset.id,
-            timeframe,
-            unit: fallbackAsset.unit || '',
-            data_status: 'DEMO DATA',
-            data_source: fallbackAsset.data_source || 'Exchange Settlement'
-          });
-        }
+        setHistoryData([]);
+        setHistoryMeta({
+          instrument_id: selectedAssetId,
+          timeframe,
+          data_status: 'SOURCE UNAVAILABLE',
+          unavailable_reason: err.message || 'Unable to retrieve historical series from backend.',
+        });
       } finally {
         if (isMounted) setLoadingHistory(false);
       }
@@ -156,7 +180,12 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
         if (!isMounted) return;
         setCompareData(res);
       } catch (err) {
-        console.warn('Comparison fetch error:', err);
+        if (!isMounted) return;
+        setCompareData({
+          compatible: false,
+          combined_timeline: [],
+          methodology_note: err.message || 'Comparison request failed.',
+        });
       } finally {
         if (isMounted) setLoadingCompare(false);
       }
@@ -165,25 +194,9 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
     return () => { isMounted = false; };
   }, [compareAssetIds, compareTimeframe]);
 
-  // Consolidate asset list from backend or local fallback
+  // Consolidated verified instrument list directly from backend provider API
   const allAssets = useMemo(() => {
-    if (backendOverview && backendOverview.instruments) {
-      return backendOverview.instruments;
-    }
-    // Default fallback from marketsData.js
-    return [
-      ...FINANCIAL_MARKETS_DATA.indices,
-      ...FINANCIAL_MARKETS_DATA.fixedIncome,
-      ...FINANCIAL_MARKETS_DATA.commoditiesCurrencies
-    ].map(a => ({
-      ...a,
-      current_price: a.currentPrice ?? a.current_price,
-      change_points: a.changePoints ?? a.change_points,
-      change_percent: a.changePercent ?? a.change_percent,
-      data_source: a.data_source || (a.category === 'Equities' ? 'NSE / BSE' : a.category === 'Sovereign Debt' ? 'CCIL / RBI NDS-OM' : 'MCX / ICE'),
-      data_status: 'DEMO DATA',
-      data_status_label: 'DEMO DATA — Replace with validated official data in production.'
-    }));
+    return backendOverview?.instruments || [];
   }, [backendOverview]);
 
   // Filtered asset list for selector
@@ -206,18 +219,20 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
 
   // Refresh handler
   const handleRefresh = async () => {
+    setLoadingOverview(true);
+    setOverviewError('');
     try {
       const overviewRes = await MarketsService.getOverview();
-      if (overviewRes) setBackendOverview(overviewRes);
+      setBackendOverview(overviewRes);
       const histRes = await MarketsService.getHistory(selectedAssetId, timeframe);
-      if (histRes) {
-        setHistoryData(histRes.history || []);
-        setHistoryMeta(histRes);
-      }
-      setLastRefreshed(new Date().toLocaleTimeString());
+      setHistoryData(histRes.history || []);
+      setHistoryMeta(histRes);
+      setLastRefreshed(new Date().toLocaleTimeString('en-IN'));
       setBackendConnected(true);
-    } catch {
-      setLastRefreshed(new Date().toLocaleTimeString());
+    } catch (err) {
+      setOverviewError(err.message || 'Refresh failed.');
+    } finally {
+      setLoadingOverview(false);
     }
   };
 
@@ -301,25 +316,55 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <DemoDataBadge inline note="Simulated institutional benchmark values." />
+          {backendOverview?.freshness_summary && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono bg-warm-white border border-soft-olive px-2.5 py-1.5 rounded-xl">
+              <span className="text-olive-800 font-bold">
+                Verified Feeds: {(backendOverview.freshness_summary.DELAYED || 0) + (backendOverview.freshness_summary.LIVE || 0)} Daily/Delayed
+              </span>
+              <span className="text-muted-grey">•</span>
+              <span className="text-amber-900 font-bold">
+                {backendOverview.freshness_summary.HISTORICAL || 0} Historical
+              </span>
+              <span className="text-muted-grey">•</span>
+              <span className="text-stone-700 font-bold">
+                {backendOverview.freshness_summary.UNAVAILABLE || 0} License-Gated Unavailable
+              </span>
+            </div>
+          )}
           <button
             onClick={handleRefresh}
             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-soft-olive bg-white hover:bg-pale-olive text-charcoal text-xs font-mono transition shadow-2xs"
-            title="Refresh market indicators from backend"
+            title="Refresh verified market providers (respects provider cache intervals)"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-olive-700" />
-            <span>Sync ({lastRefreshed})</span>
+            <RefreshCw className={`w-3.5 h-3.5 text-olive-700 ${loadingOverview ? 'animate-spin' : ''}`} />
+            <span>Sync{lastRefreshed ? ` (${lastRefreshed})` : ''}</span>
           </button>
           <button
             onClick={() => setInvestigationModalOpen(true)}
             className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl border border-olive-700 bg-olive-800 hover:bg-olive-700 text-white text-xs font-mono font-bold transition shadow-xs active:scale-95"
-            title="Investigate if you invest in this asset under current macroeconomic conditions"
+            title="Investigate macroeconomic drivers for this instrument"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span>Investigate Investment</span>
           </button>
         </div>
       </div>
+
+      {overviewError && (
+        <div className="p-4 rounded-2xl border border-red-200 bg-red-50 text-xs text-red-900 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
+            <span>{overviewError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            className="px-3 py-1 rounded-lg bg-red-800 text-white font-mono"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* ── Section Mode Switcher ── */}
       <div className="flex items-center space-x-2 overflow-x-auto custom-scrollbar pb-1">
@@ -380,11 +425,14 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {filteredAssets.map(asset => {
               const isSelected = selectedAssetId === asset.id;
-              const price = asset.current_price ?? asset.currentPrice ?? 0;
-              const chgPct = asset.change_percent ?? asset.changePercent ?? 0;
-              const chgPts = asset.change_points ?? asset.changePoints ?? 0;
-              const isUp = chgPct > 0;
-              const isDown = chgPct < 0;
+              const price = asset.current_price;
+              const hasPrice = price !== null && price !== undefined;
+              const chgPct = asset.change_percent;
+              const chgPts = asset.change_points;
+              const isUp = typeof chgPct === 'number' && chgPct > 0;
+              const isDown = typeof chgPct === 'number' && chgPct < 0;
+              const freshSt = asset.freshness?.freshness_status || 'UNAVAILABLE';
+              const badgeCls = getFreshnessBadgeStyle(freshSt);
 
               return (
                 <div
@@ -393,63 +441,65 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
                   className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected
                       ? 'bg-pale-olive/90 border-olive-700 shadow-xs ring-1 ring-olive-700/30'
-                      : 'bg-white border-soft-olive hover:border-olive-400 hover:shadow-2xs'
+                      : hasPrice
+                        ? 'bg-white border-soft-olive hover:border-olive-400 hover:shadow-2xs'
+                        : 'bg-warm-white border-stone-300 hover:border-olive-400'
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-1.5">
                       <span className="text-[9px] font-mono font-bold text-olive-800 uppercase bg-white px-2 py-0.5 rounded border border-soft-olive">
                         {asset.category}
                       </span>
-                      <div className="flex items-center space-x-1.5">
-                        <span className="text-[10px] font-mono text-muted-grey">{asset.ticker}</span>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedAssetId(asset.id);
-                            setInvestigationModalOpen(true);
-                          }}
-                          className="p-1 rounded-md bg-pale-olive hover:bg-olive-200 text-olive-800 transition"
-                          title={`Investigate ${asset.name} with AI`}
-                          aria-label={`Investigate ${asset.name}`}
-                        >
-                          <Sparkles className="w-3 h-3 text-amber-600" />
-                        </button>
-                      </div>
+                      <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded border ${badgeCls}`}>
+                        {asset.data_status || freshSt}
+                      </span>
                     </div>
 
-                    <h3 className="text-sm font-bold font-serif text-charcoal mt-2">
-                      {asset.name}
-                    </h3>
+                    <div className="flex items-center justify-between gap-2 mt-2">
+                      <h3 className="text-sm font-bold font-serif text-charcoal">
+                        {asset.name}
+                      </h3>
+                      <span className="text-[10px] font-mono text-muted-grey shrink-0">{asset.ticker}</span>
+                    </div>
                   </div>
 
-                  <div className="mt-3 pt-2.5 border-t border-soft-olive/60 flex items-end justify-between">
-                    <div>
-                      <div className="text-lg font-bold font-display text-charcoal leading-none">
-                        {typeof price === 'number'
-                          ? (price > 1000 ? price.toLocaleString('en-IN') : price.toFixed(2))
-                          : price}
-                        {asset.unit && <span className="text-[11px] font-normal text-muted-grey ml-1 font-mono">{asset.unit}</span>}
+                  <div className="mt-3 pt-2.5 border-t border-soft-olive/60 flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className={`text-lg font-bold font-display leading-none ${hasPrice ? 'text-charcoal' : 'text-stone-500 text-sm font-mono'}`}>
+                        {hasPrice ? formatInstrumentValue(price, asset.unit) : 'Unavailable'}
+                        {hasPrice && asset.unit && (
+                          <span className="text-[11px] font-normal text-muted-grey ml-1 font-mono">{asset.unit}</span>
+                        )}
                       </div>
-                      <div className="text-[9px] font-mono text-muted-grey mt-0.5 truncate max-w-[120px]">
-                        Src: {asset.data_source || 'Exchange'}
+                      <div className="text-[9px] font-mono text-muted-grey mt-1 truncate">
+                        {hasPrice
+                          ? `Obs: ${asset.freshness?.observation_timestamp || asset.last_updated || 'N/A'}`
+                          : asset.freshness?.access_requirement || 'Exchange license required'}
+                      </div>
+                      <div className="text-[9px] font-mono text-muted-grey truncate">
+                        Src: {asset.data_source}
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <span
-                        className={`inline-flex items-center text-xs font-mono font-bold ${
-                          isUp ? 'text-olive-700' : isDown ? 'text-olive-900' : 'text-muted-grey'
-                        }`}
-                      >
-                        {isUp && <TrendingUp className="w-3.5 h-3.5 mr-0.5" />}
-                        {isDown && <TrendingDown className="w-3.5 h-3.5 mr-0.5" />}
-                        {isUp ? '+' : ''}{chgPct}%
-                      </span>
-                      <div className="text-[10px] font-mono text-muted-grey">
-                        {isUp ? '+' : ''}{typeof chgPts === 'number' ? chgPts.toFixed(2) : chgPts}
+                    {hasPrice && typeof chgPct === 'number' ? (
+                      <div className="text-right shrink-0">
+                        <span
+                          className={`inline-flex items-center text-xs font-mono font-bold ${
+                            isUp ? 'text-olive-700' : isDown ? 'text-amber-900' : 'text-muted-grey'
+                          }`}
+                        >
+                          {isUp && <TrendingUp className="w-3.5 h-3.5 mr-0.5" />}
+                          {isDown && <TrendingDown className="w-3.5 h-3.5 mr-0.5" />}
+                          {isUp ? '+' : ''}{chgPct}%
+                        </span>
+                        <div className="text-[10px] font-mono text-muted-grey">
+                          {typeof chgPts === 'number' ? `${chgPts > 0 ? '+' : ''}${chgPts.toFixed(2)}` : ''}
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <span className="text-[10px] font-mono text-stone-500 shrink-0">License Gated</span>
+                    )}
                   </div>
                 </div>
               );
@@ -457,64 +507,169 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
           </div>
 
           {/* ── Active Instrument Inspector & Interactive Chart Canvas (Section B) ── */}
+          {activeAsset?.id && (
           <div className="bg-white rounded-3xl border border-soft-olive p-5 sm:p-7 shadow-xs space-y-6">
             {/* Header with Active Instrument Metadata & Data Integrity Stamp */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-soft-olive">
-              <div>
-                <div className="flex items-center space-x-2">
+            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-5 border-b border-soft-olive">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[10px] font-mono uppercase font-bold text-olive-800 bg-pale-olive px-2.5 py-0.5 rounded border border-soft-olive">
                     {activeAsset.category}
                   </span>
                   <span className="text-xs font-mono text-muted-grey">{activeAsset.ticker}</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-pale-olive text-olive-800 font-semibold border border-soft-olive">
-                    {activeAsset.data_status || 'DEMO DATA'}
+                  <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold border ${getFreshnessBadgeStyle(
+                      activeAsset.freshness?.freshness_status
+                    )}`}
+                  >
+                    {activeAsset.data_status || 'SOURCE UNAVAILABLE'}
                   </span>
+                  {activeAsset.freshness?.rate_type && (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-warm-white border border-soft-olive text-charcoal">
+                      {activeAsset.freshness.rate_type}
+                    </span>
+                  )}
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1.5">
+                <h2 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive">
                   {activeAsset.name}
                 </h2>
-                <p className="text-xs text-muted-grey mt-1 max-w-2xl">
-                  {activeAsset.macro_link || activeAsset.macroLink}
+                <p className="text-xs text-muted-grey max-w-2xl">
+                  {activeAsset.macro_link}
                 </p>
               </div>
 
-              <div className="text-left lg:text-right bg-pale-olive/40 p-3.5 rounded-2xl border border-soft-olive">
-                <div className="text-2xl sm:text-3xl font-bold font-display text-charcoal">
-                  {typeof (activeAsset.current_price ?? activeAsset.currentPrice) === 'number'
-                    ? ((activeAsset.current_price ?? activeAsset.currentPrice) > 1000
-                        ? (activeAsset.current_price ?? activeAsset.currentPrice).toLocaleString('en-IN')
-                        : (activeAsset.current_price ?? activeAsset.currentPrice).toFixed(2))
-                    : (activeAsset.current_price ?? activeAsset.currentPrice)}
-                  {activeAsset.unit && <span className="text-sm font-normal text-muted-grey ml-1 font-mono">{activeAsset.unit}</span>}
-                </div>
-                <div className="flex items-center lg:justify-end space-x-2 mt-1">
-                  <span
-                    className={`inline-flex items-center text-xs font-mono font-bold ${
-                      (activeAsset.change_percent ?? activeAsset.changePercent ?? 0) > 0 ? 'text-olive-700' : 'text-olive-900'
-                    }`}
-                  >
-                    {(activeAsset.change_percent ?? activeAsset.changePercent ?? 0) > 0 ? '+' : ''}
-                    {activeAsset.change_percent ?? activeAsset.changePercent}%
-                  </span>
-                  <span className="text-[10px] font-mono text-muted-grey">
-                    ({(activeAsset.change_points ?? activeAsset.changePoints ?? 0) > 0 ? '+' : ''}
-                    {activeAsset.change_points ?? activeAsset.changePoints})
-                  </span>
-                </div>
-                <div className="text-[10px] font-mono text-muted-grey mt-1">
-                  Updated: {activeAsset.last_updated ? new Date(activeAsset.last_updated).toLocaleString('en-IN') : 'Latest EOD Session'}
-                </div>
+              <div className="text-left lg:text-right bg-pale-olive/40 p-4 rounded-2xl border border-soft-olive min-w-[240px]">
+                {activeAsset.current_price !== null && activeAsset.current_price !== undefined ? (
+                  <>
+                    <div className="text-2xl sm:text-3xl font-bold font-display text-charcoal">
+                      {formatInstrumentValue(activeAsset.current_price, activeAsset.unit)}
+                      {activeAsset.unit && (
+                        <span className="text-sm font-normal text-muted-grey ml-1 font-mono">{activeAsset.unit}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center lg:justify-end space-x-2 mt-1 text-xs font-mono">
+                      <span
+                        className={`font-bold ${
+                          (activeAsset.change_percent ?? 0) > 0
+                            ? 'text-olive-700'
+                            : (activeAsset.change_percent ?? 0) < 0
+                              ? 'text-amber-900'
+                              : 'text-muted-grey'
+                        }`}
+                      >
+                        {activeAsset.change_percent > 0 ? '+' : ''}
+                        {activeAsset.change_percent}%
+                      </span>
+                      <span className="text-muted-grey">
+                        ({activeAsset.change_points > 0 ? '+' : ''}
+                        {activeAsset.change_points?.toFixed?.(2) ?? activeAsset.change_points})
+                      </span>
+                    </div>
+                    {activeAsset.previous_close !== null && activeAsset.previous_close !== undefined && (
+                      <div className="text-[10px] font-mono text-muted-grey mt-1">
+                        Prev Close ({activeAsset.freshness?.previous_observation_date}):{' '}
+                        <strong className="text-charcoal">
+                          {formatInstrumentValue(activeAsset.previous_close)} {activeAsset.unit}
+                        </strong>
+                      </div>
+                    )}
+                    <div className="text-[10px] font-mono text-muted-grey mt-0.5">
+                      Observation Date: <strong className="text-charcoal">{activeAsset.freshness?.observation_timestamp}</strong>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-1">
+                    <div className="text-lg font-bold font-mono text-stone-700">SOURCE UNAVAILABLE</div>
+                    <p className="text-[11px] font-sans text-muted-grey">
+                      {activeAsset.freshness?.access_requirement || 'Authorized market data license required.'}
+                    </p>
+                  </div>
+                )}
+
                 <button
                   onClick={() => setInvestigationModalOpen(true)}
-                  className="mt-2.5 w-full inline-flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-olive-800 to-deep-olive hover:from-olive-700 hover:to-olive-800 text-white font-mono font-bold text-xs shadow-xs transition active:scale-95 border border-olive-600/40"
-                  title="Run macroeconomic AI investment analysis for this asset"
+                  className="mt-3 w-full inline-flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-olive-800 to-deep-olive hover:from-olive-700 hover:to-olive-800 text-white font-mono font-bold text-xs shadow-xs transition"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                   <span>Investigate Investment</span>
                   <ArrowRight className="w-3 h-3 text-pale-olive" />
                 </button>
               </div>
             </div>
+
+            {/* Secondary FX Rate Type Comparison (e.g. ECB Official Reference vs Commercial Mid-Market vs RBI/FBIL note) */}
+            {activeAsset.secondary_reference && (
+              <div className="p-3.5 rounded-2xl bg-warm-white border border-soft-olive grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono">
+                <div>
+                  <span className="text-[10px] uppercase text-olive-800 font-bold block">
+                    Primary: Official Daily Reference (ECB)
+                  </span>
+                  <div className="font-bold text-deep-olive text-sm mt-0.5">
+                    {formatInstrumentValue(activeAsset.current_price)} {activeAsset.unit}
+                  </div>
+                  <div className="text-[10px] text-muted-grey">
+                    Obs Date: {activeAsset.freshness?.observation_timestamp}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase text-olive-800 font-bold block">
+                    Cross-Check: Mid-Market Indicative
+                  </span>
+                  <div className="font-bold text-charcoal text-sm mt-0.5">
+                    {formatInstrumentValue(activeAsset.secondary_reference.rate)} {activeAsset.unit}
+                  </div>
+                  <div className="text-[10px] text-muted-grey truncate" title={activeAsset.secondary_reference.observation_timestamp}>
+                    {activeAsset.secondary_reference.provider}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase text-muted-grey font-bold block">
+                    Onshore Settlement Fix: RBI / FBIL
+                  </span>
+                  <div className="text-[11px] font-sans text-muted-grey mt-0.5">
+                    13:30 IST onshore polled fix requires RBI DBIE / FBIL institutional clearance (never substituted silently).
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Centralized Data-Freshness & Licensing Strip */}
+            {activeAsset.freshness && (
+              <div className="p-3.5 rounded-2xl bg-warm-white border border-soft-olive grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 text-[10px] font-mono">
+                <div>
+                  <span className="text-muted-grey uppercase block">Source ID</span>
+                  <strong className="text-charcoal break-all">{activeAsset.freshness.source_id}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-grey uppercase block">Observation Time</span>
+                  <strong className="text-charcoal">{activeAsset.freshness.observation_timestamp || 'Unavailable'}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-grey uppercase block">Retrieved (UTC)</span>
+                  <strong className="text-charcoal">
+                    {activeAsset.freshness.retrieved_at
+                      ? new Date(activeAsset.freshness.retrieved_at).toLocaleString('en-IN')
+                      : 'Unavailable'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-muted-grey uppercase block">Frequency</span>
+                  <strong className="text-charcoal">{activeAsset.freshness.frequency}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-grey uppercase block">Unit</span>
+                  <strong className="text-charcoal">{activeAsset.freshness.unit}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-grey uppercase block">License / Access</span>
+                  <strong className="text-charcoal">{activeAsset.freshness.license_status}</strong>
+                </div>
+                <div>
+                  <span className="text-muted-grey uppercase block">Freshness</span>
+                  <strong className="text-olive-800">{activeAsset.freshness.freshness_status}</strong>
+                </div>
+              </div>
+            )}
 
             {/* Timeframe Controls & Chart Switcher */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
@@ -569,122 +724,138 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
                 <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex items-center justify-center rounded-2xl z-10">
                   <div className="flex items-center space-x-2 text-xs font-mono text-olive-800 font-bold">
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Loading {activeAsset.name} {timeframe.toUpperCase()} series...</span>
+                    <span>Loading verified {activeAsset.name} {timeframe.toUpperCase()} series...</span>
                   </div>
                 </div>
               )}
 
-              <div className="w-full min-w-0 overflow-hidden relative" style={{ height: 320 }}>
-                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                  {chartType === 'area' ? (
-                    <AreaChart data={historyData} margin={{ top: 10, right: 15, left: 10, bottom: 5 }}>
-                      <defs>
-                        <linearGradient id="assetGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor={ASSET_COLOR_MAP[activeAsset.id] || '#687747'} stopOpacity={0.35} />
-                          <stop offset="95%" stopColor={ASSET_COLOR_MAP[activeAsset.id] || '#687747'} stopOpacity={0.0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
-                      <XAxis
-                        dataKey="period"
-                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: themeColors.axisStroke }}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        width={54}
-                        domain={['auto', 'auto']}
-                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: themeColors.axisStroke }}
-                        tickLine={false}
-                        unit={activeAsset.unit ? ` ${activeAsset.unit}` : ''}
-                      />
-                      <Tooltip
-                        content={({ active, payload, label }) => {
-                          if (active && payload && payload.length) {
-                            return (
-                              <div className="bg-white/95 backdrop-blur-md border border-soft-olive p-3 rounded-xl shadow-lg text-xs font-mono space-y-1">
-                                <div className="text-muted-grey font-bold text-[10px] pb-1 border-b border-soft-olive">
-                                  {label}
+              {historyData.length === 0 ? (
+                <div className="p-8 rounded-xl bg-warm-white border border-soft-olive text-center space-y-2 my-4">
+                  <div className="text-xs font-mono font-bold uppercase text-charcoal">
+                    {activeAsset.data_status === 'SOURCE UNAVAILABLE'
+                      ? `${activeAsset.name} — Source Unavailable`
+                      : `No Verified ${timeframe.toUpperCase()} Data Points Available`}
+                  </div>
+                  <p className="text-xs font-sans text-muted-grey max-w-xl mx-auto">
+                    {historyMeta?.unavailable_reason ||
+                      activeAsset.freshness?.access_requirement ||
+                      'Select 1W–5Y for official daily feeds or 3M–5Y for monthly OECD bond yields.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="w-full min-w-0 overflow-hidden relative" style={{ height: 320 }}>
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                    {chartType === 'area' ? (
+                      <AreaChart data={historyData} margin={{ top: 10, right: 15, left: 14, bottom: 5 }}>
+                        <defs>
+                          <linearGradient id="assetGradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor={ASSET_COLOR_MAP[activeAsset.id] || '#687747'} stopOpacity={0.35} />
+                            <stop offset="95%" stopColor={ASSET_COLOR_MAP[activeAsset.id] || '#687747'} stopOpacity={0.0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
+                        <XAxis
+                          dataKey="period"
+                          tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                          axisLine={{ stroke: themeColors.axisStroke }}
+                          minTickGap={18}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          width={74}
+                          domain={['auto', 'auto']}
+                          tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                          axisLine={{ stroke: themeColors.axisStroke }}
+                          tickLine={false}
+                          tickFormatter={(v) => Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                        />
+                        <Tooltip
+                          content={({ active, payload, label }) => {
+                            if (active && payload && payload.length) {
+                              return (
+                                <div className="bg-white/95 backdrop-blur-md border border-soft-olive p-3 rounded-xl shadow-lg text-xs font-mono space-y-1">
+                                  <div className="text-muted-grey font-bold text-[10px] pb-1 border-b border-soft-olive">
+                                    Observation: {label}
+                                  </div>
+                                  <div className="flex items-center justify-between gap-4 text-deep-olive font-bold">
+                                    <span>{activeAsset.name}:</span>
+                                    <span>{payload[0].value} {activeAsset.unit}</span>
+                                  </div>
                                 </div>
-                                <div className="flex items-center justify-between gap-4 text-deep-olive font-bold">
-                                  <span>{activeAsset.name}:</span>
-                                  <span>{payload[0].value} {activeAsset.unit}</span>
-                                </div>
-                              </div>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="value"
-                        stroke={ASSET_COLOR_MAP[activeAsset.id] || '#687747'}
-                        strokeWidth={2.5}
-                        fill="url(#assetGradient)"
-                        dot={{ r: 2.5, fill: ASSET_COLOR_MAP[activeAsset.id] || '#687747' }}
-                      />
-                    </AreaChart>
-                  ) : chartType === 'line' ? (
-                    <LineChart data={historyData} margin={{ top: 10, right: 15, left: 10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
-                      <XAxis
-                        dataKey="period"
-                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: themeColors.axisStroke }}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        width={54}
-                        domain={['auto', 'auto']}
-                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: themeColors.axisStroke }}
-                        tickLine={false}
-                        unit={activeAsset.unit ? ` ${activeAsset.unit}` : ''}
-                      />
-                      <Tooltip />
-                      <Line
-                        type="monotone"
-                        dataKey="value"
-                        stroke={ASSET_COLOR_MAP[activeAsset.id] || '#687747'}
-                        strokeWidth={2.5}
-                        dot={{ r: 3, fill: ASSET_COLOR_MAP[activeAsset.id] || '#687747' }}
-                      />
-                    </LineChart>
-                  ) : (
-                    <BarChart data={historyData} margin={{ top: 10, right: 15, left: 10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
-                      <XAxis
-                        dataKey="period"
-                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: themeColors.axisStroke }}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        width={54}
-                        domain={['auto', 'auto']}
-                        tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                        axisLine={{ stroke: themeColors.axisStroke }}
-                        tickLine={false}
-                        unit={activeAsset.unit ? ` ${activeAsset.unit}` : ''}
-                      />
-                      <Tooltip />
-                      <Bar
-                        dataKey="value"
-                        fill={ASSET_COLOR_MAP[activeAsset.id] || '#687747'}
-                        radius={[4, 4, 0, 0]}
-                      />
-                    </BarChart>
-                  )}
-                </ResponsiveContainer>
-              </div>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="value"
+                          stroke={ASSET_COLOR_MAP[activeAsset.id] || '#687747'}
+                          strokeWidth={2.5}
+                          fill="url(#assetGradient)"
+                          dot={historyData.length <= 45 ? { r: 2.2, fill: ASSET_COLOR_MAP[activeAsset.id] || '#687747' } : false}
+                        />
+                      </AreaChart>
+                    ) : chartType === 'line' ? (
+                      <LineChart data={historyData} margin={{ top: 10, right: 15, left: 14, bottom: 5 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
+                        <XAxis
+                          dataKey="period"
+                          tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                          axisLine={{ stroke: themeColors.axisStroke }}
+                          minTickGap={18}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          width={74}
+                          domain={['auto', 'auto']}
+                          tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                          axisLine={{ stroke: themeColors.axisStroke }}
+                          tickLine={false}
+                        />
+                        <Tooltip />
+                        <Line
+                          type="monotone"
+                          dataKey="value"
+                          stroke={ASSET_COLOR_MAP[activeAsset.id] || '#687747'}
+                          strokeWidth={2.5}
+                          dot={historyData.length <= 45 ? { r: 2.5, fill: ASSET_COLOR_MAP[activeAsset.id] || '#687747' } : false}
+                        />
+                      </LineChart>
+                    ) : (
+                      <BarChart data={historyData} margin={{ top: 10, right: 15, left: 14, bottom: 5 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
+                        <XAxis
+                          dataKey="period"
+                          tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                          axisLine={{ stroke: themeColors.axisStroke }}
+                          minTickGap={18}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          width={74}
+                          domain={['auto', 'auto']}
+                          tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                          axisLine={{ stroke: themeColors.axisStroke }}
+                          tickLine={false}
+                        />
+                        <Tooltip />
+                        <Bar
+                          dataKey="value"
+                          fill={ASSET_COLOR_MAP[activeAsset.id] || '#687747'}
+                          radius={[4, 4, 0, 0]}
+                        />
+                      </BarChart>
+                    )}
+                  </ResponsiveContainer>
+                </div>
+              )}
 
               {/* Data Integrity Footnote */}
-              <div className="flex items-center justify-between text-[10px] font-mono text-muted-grey pt-2 border-t border-soft-olive/60 mt-2">
-                <span>Verified Source: {activeAsset.data_source || 'National Stock Exchange / CCIL / RBI'}</span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[10px] font-mono text-muted-grey pt-2 border-t border-soft-olive/60 mt-2">
+                <span>Provider: {activeAsset.data_source}</span>
                 <span className="text-olive-800 font-bold">
-                  {activeAsset.data_status_label || 'DEMO DATA — Replace with validated official data in production.'}
+                  {activeAsset.data_status_label}
                 </span>
               </div>
             </div>
@@ -694,29 +865,31 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
               <div className="p-3 rounded-xl bg-pale-olive/60 border border-soft-olive">
                 <div className="text-[10px] text-muted-grey uppercase">52-Week High</div>
                 <div className="font-bold text-charcoal mt-0.5">
-                  {activeAsset.valuation?.high_52w ?? activeAsset.high52 ?? 'N/A'}
+                  {activeAsset.valuation?.high_52w ?? 'Unavailable'}
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-pale-olive/60 border border-soft-olive">
                 <div className="text-[10px] text-muted-grey uppercase">52-Week Low</div>
                 <div className="font-bold text-charcoal mt-0.5">
-                  {activeAsset.valuation?.low_52w ?? activeAsset.low52 ?? 'N/A'}
+                  {activeAsset.valuation?.low_52w ?? 'Unavailable'}
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-pale-olive/60 border border-soft-olive">
                 <div className="text-[10px] text-muted-grey uppercase">
-                  {activeAsset.category === 'Sovereign Debt' ? 'YTM / Coupon' : 'P/E / Multiplier'}
+                  {activeAsset.category === 'Sovereign Debt' ? 'Latest Official YTM' : 'P/E / Benchmark Multiple'}
                 </div>
                 <div className="font-bold text-charcoal mt-0.5">
                   {activeAsset.valuation?.yield_to_maturity
-                    ? `${activeAsset.valuation.yield_to_maturity}% (${activeAsset.valuation.coupon || 'Benchmark'})`
-                    : (activeAsset.valuation?.pe_ratio ?? activeAsset.peRatio ?? 'N/A')}
+                    ? `${activeAsset.valuation.yield_to_maturity}%`
+                    : (activeAsset.valuation?.pe_ratio ?? 'Unavailable')}
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-pale-olive/60 border border-soft-olive">
-                <div className="text-[10px] text-muted-grey uppercase">Volume / Turnover</div>
+                <div className="text-[10px] text-muted-grey uppercase">Previous Close</div>
                 <div className="font-bold text-charcoal mt-0.5 truncate">
-                  {activeAsset.valuation?.turnover ?? activeAsset.turnover ?? 'High Interbank Liquidity'}
+                  {activeAsset.previous_close !== null && activeAsset.previous_close !== undefined
+                    ? `${formatInstrumentValue(activeAsset.previous_close)} ${activeAsset.unit}`
+                    : 'Unavailable'}
                 </div>
               </div>
             </div>
@@ -725,25 +898,37 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
             <div className="pt-4 border-t border-soft-olive space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-olive-800">
-                  GLOBAL MARKET BENCHMARKS (COMPARATIVE REFERENCE)
+                  GLOBAL MARKET BENCHMARKS (VERIFIED FRED SERIES &amp; LICENSE STATUS)
                 </span>
                 <Globe className="w-3.5 h-3.5 text-olive-700" />
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {(backendOverview?.global_benchmarks || FINANCIAL_MARKETS_DATA.internationalIndices).map((intl, idx) => (
-                  <div key={idx} className="p-2.5 rounded-xl bg-pale-olive/30 border border-soft-olive">
-                    <div className="text-[11px] font-bold font-serif text-charcoal truncate">{intl.name}</div>
-                    <div className="text-xs font-mono font-bold text-deep-olive mt-0.5">{intl.value}</div>
-                    <div className="text-[10px] font-mono text-olive-700">{intl.change}</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {(backendOverview?.global_benchmarks || []).map((intl, idx) => (
+                  <div key={idx} className="p-3 rounded-xl bg-pale-olive/30 border border-soft-olive space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[11px] font-bold font-serif text-charcoal truncate">{intl.name}</div>
+                      <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded border ${getFreshnessBadgeStyle(intl.freshness_status)}`}>
+                        {intl.freshness_status}
+                      </span>
+                    </div>
+                    <div className="text-sm font-mono font-bold text-deep-olive">
+                      {intl.value || 'Unavailable'}
+                      {intl.change && <span className="text-[10px] font-normal text-olive-700 ml-1.5">{intl.change}</span>}
+                    </div>
+                    <div className="text-[9px] font-mono text-muted-grey truncate">
+                      {intl.observation_date ? `Obs: ${intl.observation_date} • ${intl.source}` : (intl.license_note || intl.source)}
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           </div>
+          )}
 
           {/* ════════════════════════════════════════════════════════════════ */}
           {/* ── LAYER 2: DETAILED ECONOMIC ANALYSIS (7 RESEARCH QUESTIONS) ── */}
           {/* ════════════════════════════════════════════════════════════════ */}
+          {activeAsset?.id && (
           <DisclosureAccordion
             title={`Explore Detailed Economic Analysis: ${activeAsset.name}`}
             subtitle="7-part macroeconomic research breakdown: valuation drivers, fundamental cash flow anchors, and balance sheet transmission."
@@ -857,10 +1042,12 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
               </div>
             </div>
           </DisclosureAccordion>
+          )}
 
           {/* ════════════════════════════════════════════════════════════════ */}
           {/* ── LAYER 3: RESEARCH, VALUATION METHODOLOGY & PROVENANCE ─────── */}
           {/* ════════════════════════════════════════════════════════════════ */}
+          {activeAsset?.id && (
           <DisclosureAccordion
             title="Institutional Valuation Models, Term Premium & Data Provenance"
             subtitle="Examine theoretical pricing frameworks, equity risk premia, data sources, frequency, and statistical limitations."
@@ -872,14 +1059,14 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
             <div className="space-y-4 pt-3 text-xs font-mono">
               <div className="bg-card p-4 rounded-xl border border-callout-amber-border space-y-2">
                 <span className="text-[10px] font-bold text-callout-amber-text uppercase tracking-wider">
-                  EQUITY RISK PREMIUM & SOVEREIGN SPREAD FORMULATION
+                  EQUITY RISK PREMIUM &amp; SOVEREIGN SPREAD METHODOLOGY
                 </span>
                 <p className="text-charcoal font-sans text-xs leading-relaxed">
-                  The Implied Equity Risk Premium (ERP) for Indian equities is computed as the reciprocal of the trailing earnings yield minus the 10-Year G-Sec sovereign yield:
+                  The Implied Equity Risk Premium (ERP) is defined as:
                   <code className="block my-2 p-2.5 rounded-lg bg-pale-olive/60 font-mono text-[11px] text-deep-olive border border-soft-olive">
-                    ERP = (1 / P/E_Nifty) - Y_10Y_GSec = (1 / 22.8) - 6.86% = 4.38% - 6.86% = -2.48% (Yield Gap)
+                    ERP = (1 / P/E_Equity_Index) − Y_10Y_GSec
                   </code>
-                  Historically, negative yield gap episodes occur during corporate earnings expansion phases when investors price in sustained future double-digit EPS growth.
+                  Empirical calculation requires BOTH a licensed equity index P/E multiple and a matching daily sovereign G-Sec yield; Economic Pulse refuses to compute fake ERP spreads from stale placeholder numbers.
                 </p>
               </div>
 
@@ -925,10 +1112,11 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
               </div>
 
               <div className="p-3 rounded-xl bg-pale-olive border border-soft-olive text-[11px] text-olive-900 font-mono">
-                <strong>Data Provenance Notice:</strong> {activeAsset.data_status_label || 'DEMO DATA — Replace with validated official data in production.'}
+                <strong>Data Provenance Notice:</strong> {activeAsset.data_status_label || 'Verified provider provenance active.'}
               </div>
             </div>
           </DisclosureAccordion>
+          )}
         </div>
       )}
 
@@ -1015,61 +1203,81 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
             </div>
 
             <div className="w-full min-w-0 overflow-hidden relative" style={{ height: 340 }}>
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <LineChart data={compareData?.combined_timeline || []} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
-                  <XAxis
-                    dataKey="period"
-                    tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                    axisLine={{ stroke: themeColors.axisStroke }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    width={52}
-                    domain={['auto', 'auto']}
-                    tick={{ fill: themeColors.axisText, fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                    axisLine={{ stroke: themeColors.axisStroke }}
-                    tickLine={false}
-                    unit=" pts"
-                  />
-                  <Tooltip
-                    content={({ active, payload, label }) => {
-                      if (active && payload && payload.length) {
-                        return (
-                          <div className="bg-white/95 backdrop-blur-md border border-soft-olive p-3 rounded-xl shadow-lg text-xs font-mono space-y-1.5">
-                            <div className="text-muted-grey font-bold text-[10px] pb-1 border-b border-soft-olive">
-                              Period: {label}
-                            </div>
-                            {payload.map((p, idx) => (
-                              <div key={idx} className="flex items-center justify-between gap-4 font-semibold" style={{ color: p.color }}>
-                                <span>{p.name}:</span>
-                                <span>{p.value} (Norm)</span>
+              {compareData && !compareData.compatible ? (
+                <div className="p-8 rounded-2xl bg-warm-white border border-soft-olive text-center space-y-2 my-6">
+                  <div className="text-xs font-mono font-bold uppercase text-charcoal">
+                    Multi-Asset Comparison Unavailable
+                  </div>
+                  <p className="text-xs font-sans text-muted-grey max-w-xl mx-auto">
+                    {compareData.methodology_note}
+                  </p>
+                  {compareData.unavailable_instruments?.length > 0 && (
+                    <div className="text-[11px] font-mono text-amber-900 pt-2 space-y-1">
+                      {compareData.unavailable_instruments.map((u) => (
+                        <div key={u.instrument_id}>
+                          • {u.name}: {u.reason}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <LineChart data={compareData?.combined_timeline || []} margin={{ top: 10, right: 20, left: 14, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
+                    <XAxis
+                      dataKey="period"
+                      tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                      axisLine={{ stroke: themeColors.axisStroke }}
+                      minTickGap={18}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      width={60}
+                      domain={['auto', 'auto']}
+                      tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                      axisLine={{ stroke: themeColors.axisStroke }}
+                      tickLine={false}
+                      unit=" pts"
+                    />
+                    <Tooltip
+                      content={({ active, payload, label }) => {
+                        if (active && payload && payload.length) {
+                          return (
+                            <div className="bg-white/95 backdrop-blur-md border border-soft-olive p-3 rounded-xl shadow-lg text-xs font-mono space-y-1.5">
+                              <div className="text-muted-grey font-bold text-[10px] pb-1 border-b border-soft-olive">
+                                Period: {label}
                               </div>
-                            ))}
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontFamily: 'JetBrains Mono', fontSize: '11px', paddingTop: '10px' }} />
-                  {compareAssetIds.map(id => {
-                    const inst = allAssets.find(a => a.id === id);
-                    const color = ASSET_COLOR_MAP[id] || '#687747';
-                    return (
-                      <Line
-                        key={id}
-                        type="monotone"
-                        dataKey={`${id}_normalized`}
-                        name={inst?.name || id}
-                        stroke={color}
-                        strokeWidth={2.5}
-                        dot={{ r: 2.5, fill: color }}
-                      />
-                    );
-                  })}
-                </LineChart>
-              </ResponsiveContainer>
+                              {payload.map((p, idx) => (
+                                <div key={idx} className="flex items-center justify-between gap-4 font-semibold" style={{ color: p.color }}>
+                                  <span>{p.name}:</span>
+                                  <span>{p.value} (Idx)</span>
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontFamily: 'JetBrains Mono', fontSize: '11px', paddingTop: '10px' }} />
+                    {(compareData?.series || []).map(ser => {
+                      const color = ASSET_COLOR_MAP[ser.instrument_id] || '#687747';
+                      return (
+                        <Line
+                          key={ser.instrument_id}
+                          type="monotone"
+                          dataKey={`${ser.instrument_id}_normalized`}
+                          name={ser.name}
+                          stroke={color}
+                          strokeWidth={2.5}
+                          dot={false}
+                        />
+                      );
+                    })}
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
 

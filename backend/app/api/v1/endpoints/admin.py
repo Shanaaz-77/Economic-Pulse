@@ -1,11 +1,19 @@
 """Admin Console API routes with server-side RBAC enforcement and audit logging."""
 
 from datetime import datetime
+import time
 from typing import Literal, Optional
 import uuid
 
 from fastapi import APIRouter, Depends, Path, Query, Request
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.monitoring import api_metrics
+from app.db.models.raw_ingestion import IngestionJob
+from app.db.models.staging_dq import StagingObservation
+from app.ml.validation_monitoring import ModelValidationService
 
 from app.core.permissions import (
     AuthenticatedPrincipal,
@@ -155,3 +163,58 @@ def list_audit_events(
         page=page,
         page_size=page_size,
     )
+
+
+@router.get(
+    "/system/monitoring",
+    summary="Production infrastructure, DB health, API latency, ETL & ML drift monitoring (Admin)",
+)
+def get_system_monitoring(
+    db: Session = Depends(get_db),
+    _principal: AuthenticatedPrincipal = Depends(require_permission(Permission.ADMIN_DASHBOARD_VIEW)),
+):
+    settings = get_settings()
+    t0 = time.perf_counter()
+    db.execute(text("SELECT 1")).scalar()
+    db_latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    job_rows = db.execute(
+        select(IngestionJob.status, func.count(IngestionJob.id)).group_by(IngestionJob.status)
+    ).all()
+    jobs_by_status = {str(st): int(cnt) for st, cnt in job_rows}
+    quarantined_backlog = int(
+        db.scalar(
+            select(func.count(StagingObservation.id)).where(
+                StagingObservation.dq_state == "QUARANTINED"
+            )
+        )
+        or 0
+    )
+    ml_summary = ModelValidationService.get_governance_monitoring(db)
+
+    return {
+        "environment": settings.APP_ENV,
+        "database": {
+            "status": "connected",
+            "ping_latency_ms": db_latency_ms,
+        },
+        "api_metrics": api_metrics.snapshot(),
+        "ingestion_monitoring": {
+            "jobs_by_status": jobs_by_status,
+            "quarantined_backlog": quarantined_backlog,
+        },
+        "ml_monitoring": {
+            "total_models": ml_summary["total_models"],
+            "production_count": ml_summary["production_count"],
+            "eligible_candidates_count": ml_summary["eligible_candidates_count"],
+            "retraining_eligible_count": ml_summary["retraining_eligible_count"],
+            "drift_alerts_count": ml_summary["drift_alerts_count"],
+        },
+        "security_posture": {
+            "cookie_secure": settings.COOKIE_SECURE,
+            "cookie_samesite": settings.COOKIE_SAMESITE,
+            "email_mode": settings.EMAIL_MODE,
+            "cors_origins_configured": len(settings.cors_origins_list),
+            "docs_exposed": settings.APP_ENV != "production",
+        },
+    }

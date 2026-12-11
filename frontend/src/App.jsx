@@ -25,6 +25,52 @@ import AdminDashboardPage from './pages/Admin/AdminDashboardPage';
 
 const PROTECTED_TABS = new Set(['admin']);
 
+const TAB_ALIASES = {
+  pulse: 'home',
+  macro_pulse: 'indicators',
+  market_pulse: 'markets',
+  explorer: 'relationships',
+  xray: 'relationships',
+  forecast: 'forecasts',
+  forecasting: 'forecasts',
+  policy: 'scenarios',
+  scenario: 'scenarios',
+  insights: 'explainable-ai',
+  evidence: 'evidence',
+  claim: 'evidence',
+  claims: 'evidence',
+  transparency: 'evidence',
+  inequality: 'regional',
+  atlas: 'regional',
+  adaptive: 'explainable-ai',
+  storylines: 'learn',
+  'research-desk': 'about',
+};
+
+const VALID_TABS = new Set([
+  'home',
+  'indicators',
+  'markets',
+  'forecasts',
+  'relationships',
+  'evidence',
+  'scenarios',
+  'regional',
+  'explainable-ai',
+  'learn',
+  'about',
+  'admin',
+]);
+
+function resolveTabFromHash() {
+  if (typeof window === 'undefined') return 'home';
+  const raw = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+  if (!raw || raw === 'intro') return 'home';
+  const normalized = TAB_ALIASES[raw] || raw;
+  if (!VALID_TABS.has(normalized) || normalized === 'admin') return 'home';
+  return normalized;
+}
+
 export default function App() {
   const {
     isAuthenticated,
@@ -40,10 +86,11 @@ export default function App() {
   // During internal SPA navigation, this remains false.
   const [showIntro, setShowIntro] = useState(true);
 
-  // Navigation state (Default to 'home')
-  const [currentTab, setCurrentTab] = useState('home');
+  // Navigation state (preserves deep-linked/refreshed hash route after CinematicIntro completes)
+  const [currentTab, setCurrentTab] = useState(() => resolveTabFromHash());
   const [prevTab, setPrevTab] = useState(null);
   const [selectedState, setSelectedState] = useState('');
+  const [selectedIndicator, setSelectedIndicator] = useState(null);
   const [timeHorizon, setTimeHorizon] = useState('5Y');
 
   // Refs to enforce session-aware browser history / Back-Forward protection
@@ -238,28 +285,7 @@ export default function App() {
   // Handle tab navigation with backward compatibility mapping
   const handleTabChange = useCallback((tab) => {
     setPrevTab(currentTab);
-    const normalizedMap = {
-      'pulse': 'home',
-      'macro_pulse': 'indicators',
-      'market_pulse': 'markets',
-      'explorer': 'relationships',
-      'xray': 'relationships',
-      'forecast': 'forecasts',
-      'forecasting': 'forecasts',
-      'policy': 'scenarios',
-      'scenario': 'scenarios',
-      'insights': 'explainable-ai',
-      'evidence': 'evidence',
-      'claim': 'evidence',
-      'claims': 'evidence',
-      'transparency': 'evidence',
-      'inequality': 'regional',
-      'atlas': 'regional',
-      'adaptive': 'explainable-ai',
-      'storylines': 'learn',
-      'research-desk': 'about'
-    };
-    const targetTab = normalizedMap[tab] || tab;
+    const targetTab = TAB_ALIASES[tab] || tab;
     if (PROTECTED_TABS.has(targetTab) && (!isAuthenticated || !isAdmin)) {
       if (!isAuthenticated) {
         redirectToIntro({ replaceHistory: true });
@@ -290,7 +316,9 @@ export default function App() {
       setCurrentTab: handleTabChange,
       evidenceMode,
       selectedState,
-      setSelectedState
+      setSelectedState,
+      selectedIndicator,
+      setSelectedIndicator,
     };
 
     switch (currentTab) {

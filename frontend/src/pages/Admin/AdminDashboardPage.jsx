@@ -23,6 +23,9 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import AdminService from '../../services/adminService';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import AdminEtlPanel from '../../components/admin/AdminEtlPanel';
+import AdminMlPanel from '../../components/admin/AdminMlPanel';
+import AdminMonitoringPanel from '../../components/admin/AdminMonitoringPanel';
 
 function StatusBadge({ status }) {
   const styles = {
@@ -451,6 +454,42 @@ export default function AdminDashboardPage({ setCurrentTab }) {
           <FileText className="w-3.5 h-3.5" />
           <span>Security Audit Trail</span>
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('etl')}
+          className={`px-4 py-2 rounded-xl text-xs font-mono font-semibold transition flex items-center space-x-2 ${
+            activeSubTab === 'etl'
+              ? 'bg-olive-800 text-white shadow-2xs'
+              : 'bg-card border border-soft-olive text-muted-grey hover:bg-pale-olive hover:text-charcoal'
+          }`}
+        >
+          <Database className="w-3.5 h-3.5" />
+          <span>ETL & Data Quality Review</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('ml')}
+          className={`px-4 py-2 rounded-xl text-xs font-mono font-semibold transition flex items-center space-x-2 ${
+            activeSubTab === 'ml'
+              ? 'bg-olive-800 text-white shadow-2xs'
+              : 'bg-card border border-soft-olive text-muted-grey hover:bg-pale-olive hover:text-charcoal'
+          }`}
+        >
+          <Activity className="w-3.5 h-3.5" />
+          <span>ML Governance & Training</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('monitoring')}
+          className={`px-4 py-2 rounded-xl text-xs font-mono font-semibold transition flex items-center space-x-2 ${
+            activeSubTab === 'monitoring'
+              ? 'bg-olive-800 text-white shadow-2xs'
+              : 'bg-card border border-soft-olive text-muted-grey hover:bg-pale-olive hover:text-charcoal'
+          }`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>System & Security Monitoring</span>
+        </button>
       </div>
 
       {/* ── USERS & ROLES TAB ── */}
@@ -799,6 +838,21 @@ export default function AdminDashboardPage({ setCurrentTab }) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── ETL & DATA QUALITY REVIEW TAB ── */}
+      {activeSubTab === 'etl' && (
+        <AdminEtlPanel onActionBanner={setActionBanner} />
+      )}
+
+      {/* ── ML GOVERNANCE & TRAINING TAB ── */}
+      {activeSubTab === 'ml' && (
+        <AdminMlPanel onActionBanner={setActionBanner} />
+      )}
+
+      {/* ── SYSTEM & SECURITY MONITORING TAB ── */}
+      {activeSubTab === 'monitoring' && (
+        <AdminMonitoringPanel />
       )}
 
       {/* ── USER DETAIL MODAL ── */}

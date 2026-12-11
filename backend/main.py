@@ -6,6 +6,7 @@ causal transmission mechanisms, and secure PostgreSQL-backed auth & RBAC.
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import time
 import uuid
 
 from fastapi import FastAPI, Request
@@ -15,6 +16,7 @@ from app.api.v1.api import api_router
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, correlation_id_ctx, get_logger
+from app.core.monitoring import api_metrics
 from app.db.session import check_database_connectivity, dispose_engine
 
 settings = get_settings()
@@ -56,9 +58,21 @@ app.add_middleware(
 async def correlation_id_middleware(request: Request, call_next):
     cid = request.headers.get("X-Correlation-ID") or str(uuid.uuid4())
     token = correlation_id_ctx.set(cid)
+    t0 = time.perf_counter()
     try:
         response = await call_next(request)
+        duration_ms = (time.perf_counter() - t0) * 1000.0
+        api_metrics.record(status_code=response.status_code, duration_ms=duration_ms)
+
         response.headers["X-Correlation-ID"] = cid
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+        if settings.APP_ENV == "production":
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        if request.url.path.startswith("/api/v1/auth") or request.url.path.startswith("/api/v1/admin"):
+            response.headers.setdefault("Cache-Control", "no-store")
         return response
     finally:
         correlation_id_ctx.reset(token)

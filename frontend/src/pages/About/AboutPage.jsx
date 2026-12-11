@@ -24,7 +24,7 @@ export default function AboutPage() {
       </div>
 
       {/* ── 1. MISSION & PROBLEM STATEMENT ── */}
-      <section className="bg-white rounded-3xl border border-soft-olive p-6 sm:p-8 shadow-xs space-y-4">
+      <section className="bg-card rounded-3xl border border-soft-olive p-6 sm:p-8 shadow-xs space-y-4">
         <div className="space-y-2">
           <span className="text-[10px] font-mono uppercase tracking-wider text-olive-800 font-bold">
             PROJECT CHARTER & PHILOSOPHY

@@ -1,5 +1,6 @@
 """PostgreSQL engine and session lifecycle management."""
 
+import logging
 from typing import Generator
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
@@ -7,14 +8,19 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 
+logger = logging.getLogger("economic_pulse.db")
+
 _engine: Engine | None = None
+_engine_url: str | None = None
 _SessionLocal: sessionmaker[Session] | None = None
 
 
 def get_engine() -> Engine:
-    global _engine
-    if _engine is None:
-        settings = get_settings()
+    global _engine, _engine_url, _SessionLocal
+    settings = get_settings()
+    if _engine is None or _engine_url != settings.DATABASE_URL:
+        if _engine is not None:
+            _engine.dispose()
         _engine = create_engine(
             settings.DATABASE_URL,
             pool_pre_ping=True,
@@ -22,14 +28,17 @@ def get_engine() -> Engine:
             max_overflow=10,
             future=True,
         )
+        _engine_url = settings.DATABASE_URL
+        _SessionLocal = None
     return _engine
 
 
 def get_session_factory() -> sessionmaker[Session]:
     global _SessionLocal
+    engine = get_engine()
     if _SessionLocal is None:
         _SessionLocal = sessionmaker(
-            bind=get_engine(),
+            bind=engine,
             autocommit=False,
             autoflush=False,
             expire_on_commit=False,
@@ -38,10 +47,11 @@ def get_session_factory() -> sessionmaker[Session]:
 
 
 def dispose_engine() -> None:
-    global _engine, _SessionLocal
+    global _engine, _engine_url, _SessionLocal
     if _engine is not None:
         _engine.dispose()
         _engine = None
+    _engine_url = None
     _SessionLocal = None
 
 
@@ -60,5 +70,6 @@ def check_database_connectivity() -> bool:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return True
-    except Exception:
+    except Exception as exc:
+        logger.warning("Database connectivity check failed: %s", type(exc).__name__)
         return False

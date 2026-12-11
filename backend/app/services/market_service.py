@@ -1,290 +1,43 @@
 """
 Financial Markets Service Layer.
-Encapsulates business logic for market data aggregation, historical time-series generation,
-normalized multi-asset comparison, and statistical correlation calculation.
+Coordinates verifiable external data providers, centralized freshness classification,
+honest license enforcement (NSE, BSE, MCX), real date-aligned history/comparisons,
+and statistical correlation calculations (never synthetic curves).
 """
 
-from typing import List, Dict, Any, Optional
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
 import math
-from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Tuple
 from fastapi import HTTPException
 
 from app.schemas.markets import (
-    DataStatus,
-    TimeFrame,
-    HistoricalPoint,
-    MarketInstrument,
-    MarketsOverviewResponse,
-    HistoryResponse,
     CompareResponse,
     ComparisonSeries,
+    DataStatus,
+    DirectionEnum,
     EconomicTransmissionChannel,
-    MarketIntelligenceItem
+    FreshnessStatus,
+    GlobalBenchmark,
+    HistoricalPoint,
+    HistoryResponse,
+    MarketFreshnessMetadata,
+    MarketInstrument,
+    MarketIntelligenceItem,
+    MarketsOverviewResponse,
+    ValuationMetrics,
 )
 from app.data.market_store import (
-    MARKET_INSTRUMENTS_DATA,
-    GLOBAL_BENCHMARKS,
-    TRANSMISSION_CHANNELS,
+    MARKET_DISCLAIMER,
+    MARKET_INSTRUMENTS_CATALOG,
     MARKET_INTELLIGENCE,
-    DEMO_DISCLAIMER
+    TRANSMISSION_CHANNELS,
 )
-
-# Reference historical multipliers per instrument and timeframe (relative to current price = 1.00)
-# Designed around macroeconomic reality (e.g. NIFTY grew from ~14,000 in 2021 to ~24,850 in 2026)
-TIMEFRAME_PROFILE = {
-    "nifty50": {
-        "intraday": [
-            ("09:15", 0.994), ("09:45", 0.996), ("10:15", 0.998), ("10:45", 0.995),
-            ("11:15", 0.997), ("11:45", 0.999), ("12:15", 0.998), ("12:45", 1.001),
-            ("13:15", 1.003), ("13:45", 1.002), ("14:15", 1.004), ("14:45", 1.002),
-            ("15:15", 0.999), ("15:30", 1.000)
-        ],
-        "1d": [
-            ("09:15", 0.994), ("10:00", 0.996), ("11:00", 0.998), ("12:00", 0.997),
-            ("13:00", 1.002), ("14:00", 1.004), ("15:00", 1.001), ("15:30", 1.000)
-        ],
-        "1w": [
-            ("6D ago", 0.992), ("5D ago", 0.995), ("4D ago", 0.991),
-            ("3D ago", 0.996), ("2D ago", 0.998), ("Yesterday", 0.994), ("Today", 1.000)
-        ],
-        "1m": [
-            ("Day 1", 0.975), ("Day 5", 0.978), ("Day 9", 0.982), ("Day 13", 0.979),
-            ("Day 17", 0.988), ("Day 21", 0.992), ("Day 25", 0.995), ("Current", 1.000)
-        ],
-        "3m": [
-            ("12W ago", 0.952), ("10W ago", 0.958), ("8W ago", 0.965), ("6W ago", 0.972),
-            ("4W ago", 0.983), ("2W ago", 0.991), ("Current", 1.000)
-        ],
-        "6m": [
-            ("24W ago", 0.910), ("20W ago", 0.925), ("16W ago", 0.940), ("12W ago", 0.955),
-            ("8W ago", 0.970), ("4W ago", 0.988), ("Current", 1.000)
-        ],
-        "1y": [
-            ("12M ago", 0.810), ("10M ago", 0.840), ("8M ago", 0.875), ("6M ago", 0.915),
-            ("4M ago", 0.945), ("2M ago", 0.980), ("Current", 1.000)
-        ],
-        "5y": [
-            ("2021", 0.585), ("2022", 0.710), ("2023", 0.785),
-            ("2024", 0.880), ("2025", 0.950), ("Current", 1.000)
-        ]
-    },
-    "sensex": {
-        "intraday": [
-            ("09:15", 0.995), ("09:45", 0.996), ("10:15", 0.997), ("10:45", 0.995),
-            ("11:15", 0.998), ("11:45", 0.999), ("12:15", 0.997), ("12:45", 1.001),
-            ("13:15", 1.002), ("13:45", 1.001), ("14:15", 1.003), ("14:45", 1.001),
-            ("15:15", 0.999), ("15:30", 1.000)
-        ],
-        "1d": [
-            ("09:15", 0.995), ("10:00", 0.997), ("11:00", 0.998), ("12:00", 0.997),
-            ("13:00", 1.001), ("14:00", 1.003), ("15:00", 1.001), ("15:30", 1.000)
-        ],
-        "1w": [
-            ("6D ago", 0.993), ("5D ago", 0.994), ("4D ago", 0.990),
-            ("3D ago", 0.995), ("2D ago", 0.997), ("Yesterday", 0.995), ("Today", 1.000)
-        ],
-        "1m": [
-            ("Day 1", 0.978), ("Day 5", 0.980), ("Day 9", 0.984), ("Day 13", 0.981),
-            ("Day 17", 0.989), ("Day 21", 0.993), ("Day 25", 0.996), ("Current", 1.000)
-        ],
-        "3m": [
-            ("12W ago", 0.955), ("10W ago", 0.960), ("8W ago", 0.967), ("6W ago", 0.974),
-            ("4W ago", 0.985), ("2W ago", 0.992), ("Current", 1.000)
-        ],
-        "6m": [
-            ("24W ago", 0.915), ("20W ago", 0.928), ("16W ago", 0.942), ("12W ago", 0.958),
-            ("8W ago", 0.972), ("4W ago", 0.989), ("Current", 1.000)
-        ],
-        "1y": [
-            ("12M ago", 0.815), ("10M ago", 0.845), ("8M ago", 0.878), ("6M ago", 0.918),
-            ("4M ago", 0.948), ("2M ago", 0.982), ("Current", 1.000)
-        ],
-        "5y": [
-            ("2021", 0.590), ("2022", 0.715), ("2023", 0.790),
-            ("2024", 0.885), ("2025", 0.955), ("Current", 1.000)
-        ]
-    },
-    "banknifty": {
-        "intraday": [
-            ("09:15", 0.993), ("09:45", 0.995), ("10:15", 0.997), ("10:45", 0.994),
-            ("11:15", 0.996), ("11:45", 0.998), ("12:15", 0.997), ("12:45", 1.002),
-            ("13:15", 1.004), ("13:45", 1.003), ("14:15", 1.005), ("14:45", 1.002),
-            ("15:15", 0.999), ("15:30", 1.000)
-        ],
-        "1d": [
-            ("09:15", 0.993), ("10:00", 0.996), ("11:00", 0.998), ("12:00", 0.996),
-            ("13:00", 1.002), ("14:00", 1.005), ("15:00", 1.001), ("15:30", 1.000)
-        ],
-        "1w": [
-            ("6D ago", 0.990), ("5D ago", 0.994), ("4D ago", 0.988),
-            ("3D ago", 0.995), ("2D ago", 0.998), ("Yesterday", 0.994), ("Today", 1.000)
-        ],
-        "1m": [
-            ("Day 1", 0.970), ("Day 5", 0.975), ("Day 9", 0.980), ("Day 13", 0.976),
-            ("Day 17", 0.987), ("Day 21", 0.991), ("Day 25", 0.994), ("Current", 1.000)
-        ],
-        "3m": [
-            ("12W ago", 0.948), ("10W ago", 0.955), ("8W ago", 0.963), ("6W ago", 0.971),
-            ("4W ago", 0.982), ("2W ago", 0.990), ("Current", 1.000)
-        ],
-        "6m": [
-            ("24W ago", 0.902), ("20W ago", 0.920), ("16W ago", 0.938), ("12W ago", 0.952),
-            ("8W ago", 0.968), ("4W ago", 0.985), ("Current", 1.000)
-        ],
-        "1y": [
-            ("12M ago", 0.795), ("10M ago", 0.830), ("8M ago", 0.865), ("6M ago", 0.905),
-            ("4M ago", 0.940), ("2M ago", 0.975), ("Current", 1.000)
-        ],
-        "5y": [
-            ("2021", 0.550), ("2022", 0.680), ("2023", 0.760),
-            ("2024", 0.860), ("2025", 0.940), ("Current", 1.000)
-        ]
-    },
-    "usdinr": {
-        "intraday": [
-            ("09:15", 1.001), ("09:45", 1.001), ("10:15", 1.000), ("10:45", 1.000),
-            ("11:15", 0.999), ("11:45", 1.000), ("12:15", 1.000), ("12:45", 0.999),
-            ("13:15", 0.999), ("13:45", 1.000), ("14:15", 1.000), ("14:45", 1.000),
-            ("15:15", 1.000), ("15:30", 1.000)
-        ],
-        "1d": [
-            ("09:15", 1.001), ("10:00", 1.001), ("11:00", 1.000), ("12:00", 1.000),
-            ("13:00", 0.999), ("14:00", 1.000), ("15:00", 1.000), ("15:30", 1.000)
-        ],
-        "1w": [
-            ("6D ago", 1.002), ("5D ago", 1.001), ("4D ago", 1.001),
-            ("3D ago", 1.000), ("2D ago", 1.000), ("Yesterday", 1.000), ("Today", 1.000)
-        ],
-        "1m": [
-            ("Day 1", 1.003), ("Day 5", 1.002), ("Day 9", 1.001), ("Day 13", 1.001),
-            ("Day 17", 1.000), ("Day 21", 1.000), ("Day 25", 1.000), ("Current", 1.000)
-        ],
-        "3m": [
-            ("12W ago", 0.996), ("10W ago", 0.997), ("8W ago", 0.998), ("6W ago", 0.999),
-            ("4W ago", 1.000), ("2W ago", 1.000), ("Current", 1.000)
-        ],
-        "6m": [
-            ("24W ago", 0.993), ("20W ago", 0.994), ("16W ago", 0.996), ("12W ago", 0.997),
-            ("8W ago", 0.998), ("4W ago", 0.999), ("Current", 1.000)
-        ],
-        "1y": [
-            ("12M ago", 0.988), ("10M ago", 0.990), ("8M ago", 0.992), ("6M ago", 0.994),
-            ("4M ago", 0.996), ("2M ago", 0.998), ("Current", 1.000)
-        ],
-        "5y": [
-            ("2021", 0.875), ("2022", 0.925), ("2023", 0.965),
-            ("2024", 0.985), ("2025", 0.995), ("Current", 1.000)
-        ]
-    },
-    "gsec10y": {
-        "intraday": [
-            ("09:15", 1.004), ("09:45", 1.003), ("10:15", 1.002), ("10:45", 1.002),
-            ("11:15", 1.001), ("11:45", 1.001), ("12:15", 1.000), ("12:45", 1.001),
-            ("13:15", 1.000), ("13:45", 1.000), ("14:15", 1.001), ("14:45", 1.000),
-            ("15:15", 1.000), ("15:30", 1.000)
-        ],
-        "1d": [
-            ("09:15", 1.004), ("10:00", 1.003), ("11:00", 1.002), ("12:00", 1.001),
-            ("13:00", 1.000), ("14:00", 1.001), ("15:00", 1.000), ("15:30", 1.000)
-        ],
-        "1w": [
-            ("6D ago", 1.006), ("5D ago", 1.005), ("4D ago", 1.004),
-            ("3D ago", 1.003), ("2D ago", 1.002), ("Yesterday", 1.001), ("Today", 1.000)
-        ],
-        "1m": [
-            ("Day 1", 1.012), ("Day 5", 1.010), ("Day 9", 1.008), ("Day 13", 1.006),
-            ("Day 17", 1.004), ("Day 21", 1.003), ("Day 25", 1.001), ("Current", 1.000)
-        ],
-        "3m": [
-            ("12W ago", 1.025), ("10W ago", 1.020), ("8W ago", 1.016), ("6W ago", 1.012),
-            ("4W ago", 1.008), ("2W ago", 1.003), ("Current", 1.000)
-        ],
-        "6m": [
-            ("24W ago", 1.042), ("20W ago", 1.036), ("16W ago", 1.028), ("12W ago", 1.020),
-            ("8W ago", 1.014), ("4W ago", 1.006), ("Current", 1.000)
-        ],
-        "1y": [
-            ("12M ago", 1.060), ("10M ago", 1.050), ("8M ago", 1.040), ("6M ago", 1.030),
-            ("4M ago", 1.020), ("2M ago", 1.010), ("Current", 1.000)
-        ],
-        "5y": [
-            ("2021", 0.905), ("2022", 1.075), ("2023", 1.050),
-            ("2024", 1.035), ("2025", 1.015), ("Current", 1.000)
-        ]
-    },
-    "gold": {
-        "intraday": [
-            ("09:15", 0.997), ("09:45", 0.998), ("10:15", 0.998), ("10:45", 0.999),
-            ("11:15", 0.999), ("11:45", 1.000), ("12:15", 1.001), ("12:45", 1.001),
-            ("13:15", 1.002), ("13:45", 1.001), ("14:15", 1.000), ("14:45", 1.001),
-            ("15:15", 1.000), ("15:30", 1.000)
-        ],
-        "1d": [
-            ("09:15", 0.997), ("10:00", 0.998), ("11:00", 0.999), ("12:00", 1.000),
-            ("13:00", 1.002), ("14:00", 1.001), ("15:00", 1.000), ("15:30", 1.000)
-        ],
-        "1w": [
-            ("6D ago", 0.994), ("5D ago", 0.995), ("4D ago", 0.997),
-            ("3D ago", 0.998), ("2D ago", 0.999), ("Yesterday", 0.998), ("Today", 1.000)
-        ],
-        "1m": [
-            ("Day 1", 0.982), ("Day 5", 0.985), ("Day 9", 0.988), ("Day 13", 0.990),
-            ("Day 17", 0.993), ("Day 21", 0.996), ("Day 25", 0.998), ("Current", 1.000)
-        ],
-        "3m": [
-            ("12W ago", 0.952), ("10W ago", 0.959), ("8W ago", 0.968), ("6W ago", 0.976),
-            ("4W ago", 0.985), ("2W ago", 0.993), ("Current", 1.000)
-        ],
-        "6m": [
-            ("24W ago", 0.908), ("20W ago", 0.922), ("16W ago", 0.938), ("12W ago", 0.955),
-            ("8W ago", 0.972), ("4W ago", 0.988), ("Current", 1.000)
-        ],
-        "1y": [
-            ("12M ago", 0.812), ("10M ago", 0.842), ("8M ago", 0.875), ("6M ago", 0.912),
-            ("4M ago", 0.945), ("2M ago", 0.978), ("Current", 1.000)
-        ],
-        "5y": [
-            ("2021", 0.635), ("2022", 0.690), ("2023", 0.775),
-            ("2024", 0.870), ("2025", 0.945), ("Current", 1.000)
-        ]
-    },
-    "crude": {
-        "intraday": [
-            ("09:15", 0.988), ("09:45", 0.991), ("10:15", 0.993), ("10:45", 0.992),
-            ("11:15", 0.995), ("11:45", 0.998), ("12:15", 0.997), ("12:45", 1.002),
-            ("13:15", 1.005), ("13:45", 1.004), ("14:15", 1.002), ("14:45", 1.001),
-            ("15:15", 1.000), ("15:30", 1.000)
-        ],
-        "1d": [
-            ("09:15", 0.988), ("10:00", 0.992), ("11:00", 0.995), ("12:00", 0.997),
-            ("13:00", 1.005), ("14:00", 1.003), ("15:00", 1.001), ("15:30", 1.000)
-        ],
-        "1w": [
-            ("6D ago", 0.982), ("5D ago", 0.986), ("4D ago", 0.990),
-            ("3D ago", 0.994), ("2D ago", 0.998), ("Yesterday", 0.992), ("Today", 1.000)
-        ],
-        "1m": [
-            ("Day 1", 1.031), ("Day 5", 1.025), ("Day 9", 1.018), ("Day 13", 1.012),
-            ("Day 17", 1.008), ("Day 21", 1.004), ("Day 25", 0.995), ("Current", 1.000)
-        ],
-        "3m": [
-            ("12W ago", 1.094), ("10W ago", 1.078), ("8W ago", 1.060), ("6W ago", 1.042),
-            ("4W ago", 1.025), ("2W ago", 1.010), ("Current", 1.000)
-        ],
-        "6m": [
-            ("24W ago", 1.164), ("20W ago", 1.140), ("16W ago", 1.110), ("12W ago", 1.080),
-            ("8W ago", 1.050), ("4W ago", 1.020), ("Current", 1.000)
-        ],
-        "1y": [
-            ("12M ago", 1.192), ("10M ago", 1.170), ("8M ago", 1.140), ("6M ago", 1.100),
-            ("4M ago", 1.065), ("2M ago", 1.030), ("Current", 1.000)
-        ],
-        "5y": [
-            ("2021", 0.945), ("2022", 1.340), ("2023", 1.120),
-            ("2024", 1.080), ("2025", 1.020), ("Current", 1.000)
-        ]
-    }
-}
+from app.services.market_providers import (
+    MarketDataProvider,
+    ProviderSeriesResult,
+    classify_freshness,
+)
 
 ASSET_COLORS = {
     "nifty50": "#687747",
@@ -292,179 +45,418 @@ ASSET_COLORS = {
     "banknifty": "#8C6D23",
     "usdinr": "#3B6E8C",
     "gsec10y": "#8C4A2D",
-    "gold": "#D4AF37",
-    "crude": "#5A6577"
+    "gold": "#B67E26",
+    "crude": "#5A6577",
 }
+
+ALLOWED_TIMEFRAMES = ["intraday", "1d", "1w", "1m", "3m", "6m", "1y", "5y"]
+
+TIMEFRAME_DAYS = {
+    "1w": 10,
+    "1m": 32,
+    "3m": 95,
+    "6m": 185,
+    "1y": 366,
+    "5y": 365 * 5 + 10,
+}
+
+
+def _slice_points_for_timeframe(
+    points: List[Tuple[str, float]],
+    timeframe: str,
+    frequency: str,
+) -> Tuple[List[HistoricalPoint], Optional[str]]:
+    if not points:
+        return [], "No verified historical observations available from provider."
+
+    tf = timeframe.lower().strip()
+    is_monthly = "Monthly" in frequency
+
+    if tf == "intraday":
+        return [], (
+            f"Intraday tick series unavailable: provider cadence is '{frequency}'. "
+            "Economic Pulse never fabricates synthetic intraday curves."
+        )
+
+    if tf == "1d":
+        if is_monthly:
+            return [], (
+                "1-Day breakdown is unavailable for a Monthly OECD benchmark series; "
+                "select 3M, 6M, 1Y, or 5Y to inspect real verified monthly yields."
+            )
+        subset = points[-2:] if len(points) >= 2 else points[-1:]
+        return [HistoricalPoint(period=d, value=v, date=d) for d, v in subset], None
+
+    if tf == "1w" and is_monthly:
+        return [], (
+            "1-Week breakdown is unavailable for a Monthly OECD benchmark series; "
+            "select 3M, 6M, 1Y, or 5Y to inspect real verified monthly yields."
+        )
+
+    days = TIMEFRAME_DAYS.get(tf, 32)
+    latest_date = date.fromisoformat(points[-1][0][:10])
+    cutoff_str = (latest_date - timedelta(days=days)).isoformat()
+    filtered = [(d, v) for d, v in points if d >= cutoff_str]
+    if not filtered:
+        filtered = points[-12:]
+    return [HistoricalPoint(period=d, value=v, date=d) for d, v in filtered], None
+
+
+def _compute_52w_range(points: List[Tuple[str, float]]) -> Tuple[Optional[float], Optional[float]]:
+    if not points:
+        return None, None
+    latest_d = date.fromisoformat(points[-1][0][:10])
+    cutoff = (latest_d - timedelta(days=366)).isoformat()
+    year_vals = [v for d, v in points if d >= cutoff]
+    if not year_vals:
+        year_vals = [v for _, v in points]
+    return round(max(year_vals), 4), round(min(year_vals), 4)
+
+
+def _fetch_provider_for_instrument(instrument_id: str) -> Optional[ProviderSeriesResult]:
+    if instrument_id == "usdinr":
+        return MarketDataProvider.fetch_usdinr()
+    if instrument_id == "crude":
+        return MarketDataProvider.fetch_brent_crude()
+    if instrument_id == "gsec10y":
+        return MarketDataProvider.fetch_india_gsec_10y()
+    return None
+
+
+def _build_instrument_from_catalog(
+    instrument_id: str,
+    timeframe: str = "1m",
+) -> Tuple[MarketInstrument, Optional[str]]:
+    meta = MARKET_INSTRUMENTS_CATALOG[instrument_id]
+    provider_res = _fetch_provider_for_instrument(instrument_id)
+
+    if provider_res is None:
+        # Unlicensed exchange benchmark -> SOURCE UNAVAILABLE, zero synthetic numbers
+        freshness = MarketFreshnessMetadata(
+            source_id=meta["source_id"],
+            provider_name=meta["data_source"],
+            rate_type=meta["rate_type"],
+            observation_timestamp=None,
+            previous_observation_date=None,
+            retrieved_at=None,
+            frequency=meta["frequency"],
+            unit=meta["unit"],
+            refresh_interval_seconds=0,
+            license_status=meta["license_status"],
+            access_requirement=meta["access_requirement"],
+            freshness_status=FreshnessStatus.UNAVAILABLE,
+            freshness_note=meta["access_requirement"] or "Authorized source credentials required.",
+        )
+        inst = MarketInstrument(
+            id=meta["id"],
+            name=meta["name"],
+            ticker=meta["ticker"],
+            category=meta["category"],
+            current_price=None,
+            previous_close=None,
+            unit=meta["unit"],
+            change_points=None,
+            change_percent=None,
+            direction=DirectionEnum.FLAT,
+            last_updated=None,
+            data_source=meta["data_source"],
+            data_status=DataStatus.UNAVAILABLE,
+            data_status_label=f"SOURCE UNAVAILABLE — {meta['access_requirement']}",
+            freshness=freshness,
+            secondary_reference=None,
+            macro_link=meta["macro_link"],
+            valuation=ValuationMetrics(**meta.get("valuation", {})),
+            layer2=meta["layer2"],
+            layer3=meta["layer3"],
+            historical=[],
+        )
+        return inst, meta["access_requirement"]
+
+    pts = provider_res.points
+    latest_date_str = pts[-1][0] if pts else None
+    prev_date_str = pts[-2][0] if len(pts) >= 2 else None
+    curr_val = round(pts[-1][1], 2) if pts else None
+    prev_val = round(pts[-2][1], 2) if len(pts) >= 2 else None
+
+    chg_pts: Optional[float] = None
+    chg_pct: Optional[float] = None
+    direction = DirectionEnum.FLAT
+    if curr_val is not None and prev_val is not None:
+        chg_pts = round(pts[-1][1] - pts[-2][1], 4)
+        chg_pct = round(((pts[-1][1] - pts[-2][1]) / pts[-2][1]) * 100.0, 2) if pts[-2][1] != 0 else 0.0
+        direction = (
+            DirectionEnum.UP if chg_pts > 0 else (DirectionEnum.DOWN if chg_pts < 0 else DirectionEnum.FLAT)
+        )
+
+    fresh_enum_str, data_status_str, fresh_note = classify_freshness(
+        latest_date_str, provider_res.frequency, provider_res.license_status
+    )
+    high_52, low_52 = _compute_52w_range(pts)
+    val_dict = dict(meta.get("valuation", {}))
+    if high_52 is not None:
+        val_dict["high_52w"] = round(high_52, 2)
+    if low_52 is not None:
+        val_dict["low_52w"] = round(low_52, 2)
+    if instrument_id == "gsec10y" and curr_val is not None:
+        val_dict["yield_to_maturity"] = curr_val
+
+    hist_pts, unavail_reason = _slice_points_for_timeframe(pts, timeframe, provider_res.frequency)
+
+    freshness = MarketFreshnessMetadata(
+        source_id=provider_res.source_id,
+        provider_name=provider_res.provider_name,
+        rate_type=provider_res.rate_type,
+        observation_timestamp=latest_date_str,
+        previous_observation_date=prev_date_str,
+        retrieved_at=provider_res.retrieved_at,
+        frequency=provider_res.frequency,
+        unit=provider_res.unit,
+        refresh_interval_seconds=provider_res.refresh_interval_seconds,
+        license_status=provider_res.license_status,
+        access_requirement=provider_res.access_requirement,
+        freshness_status=FreshnessStatus(fresh_enum_str),
+        freshness_note=fresh_note,
+    )
+
+    inst = MarketInstrument(
+        id=meta["id"],
+        name=meta["name"],
+        ticker=meta["ticker"],
+        category=meta["category"],
+        current_price=curr_val,
+        previous_close=prev_val,
+        unit=meta["unit"],
+        change_points=round(chg_pts, 2) if chg_pts is not None else None,
+        change_percent=chg_pct,
+        direction=direction,
+        last_updated=latest_date_str,
+        data_source=provider_res.provider_name,
+        data_status=DataStatus(data_status_str),
+        data_status_label=f"{data_status_str} — {fresh_note}",
+        freshness=freshness,
+        secondary_reference=provider_res.secondary_reference,
+        macro_link=meta["macro_link"],
+        valuation=ValuationMetrics(**val_dict),
+        layer2=meta["layer2"],
+        layer3=meta["layer3"],
+        historical=hist_pts,
+    )
+    return inst, unavail_reason
+
 
 class MarketService:
     @staticmethod
     def get_overview() -> MarketsOverviewResponse:
-        instruments = [
-            MarketInstrument(**data) for data in MARKET_INSTRUMENTS_DATA.values()
-        ]
+        inst_ids = list(MARKET_INSTRUMENTS_CATALOG.keys())
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            inst_futures = {iid: pool.submit(_build_instrument_from_catalog, iid, "1m") for iid in inst_ids}
+            gb_future = pool.submit(MarketDataProvider.fetch_global_benchmarks)
+            instruments = [inst_futures[iid].result()[0] for iid in inst_ids]
+            global_benchmarks = [GlobalBenchmark(**gb) for gb in gb_future.result()]
+
+        freshness_summary: Dict[str, int] = {
+            "LIVE": 0,
+            "DELAYED": 0,
+            "HISTORICAL": 0,
+            "STALE": 0,
+            "UNAVAILABLE": 0,
+        }
+        for inst in instruments:
+            key = inst.freshness.freshness_status.value
+            freshness_summary[key] = freshness_summary.get(key, 0) + 1
+
         return MarketsOverviewResponse(
             timestamp=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             status="success",
-            data_disclaimer=DEMO_DISCLAIMER,
+            data_disclaimer=MARKET_DISCLAIMER,
+            freshness_summary=freshness_summary,
             instruments=instruments,
-            global_benchmarks=GLOBAL_BENCHMARKS
+            global_benchmarks=global_benchmarks,
         )
 
     @staticmethod
     def get_by_category(category: str) -> List[MarketInstrument]:
-        results = []
-        for data in MARKET_INSTRUMENTS_DATA.values():
-            if data["category"].lower() == category.lower():
-                results.append(MarketInstrument(**data))
+        results: List[MarketInstrument] = []
+        for inst_id, meta in MARKET_INSTRUMENTS_CATALOG.items():
+            if meta["category"].lower() == category.lower():
+                inst, _ = _build_instrument_from_catalog(inst_id, "1m")
+                results.append(inst)
         return results
 
     @staticmethod
     def get_instrument(instrument_id: str) -> MarketInstrument:
         clean_id = instrument_id.lower().strip()
-        if clean_id not in MARKET_INSTRUMENTS_DATA:
+        if clean_id not in MARKET_INSTRUMENTS_CATALOG:
             raise HTTPException(
                 status_code=404,
-                detail=f"Financial instrument '{instrument_id}' not found. Available instruments: {list(MARKET_INSTRUMENTS_DATA.keys())}"
+                detail=f"Financial instrument '{instrument_id}' not found. Available instruments: {list(MARKET_INSTRUMENTS_CATALOG.keys())}",
             )
-        return MarketInstrument(**MARKET_INSTRUMENTS_DATA[clean_id])
+        inst, _ = _build_instrument_from_catalog(clean_id, "1m")
+        return inst
 
     @staticmethod
     def get_history(instrument_id: str, timeframe: str = "1m") -> HistoryResponse:
         clean_id = instrument_id.lower().strip()
-        if clean_id not in MARKET_INSTRUMENTS_DATA:
+        if clean_id not in MARKET_INSTRUMENTS_CATALOG:
             raise HTTPException(
                 status_code=404,
-                detail=f"Financial instrument '{instrument_id}' not found. Available instruments: {list(MARKET_INSTRUMENTS_DATA.keys())}"
+                detail=f"Financial instrument '{instrument_id}' not found. Available instruments: {list(MARKET_INSTRUMENTS_CATALOG.keys())}",
             )
 
         clean_tf = timeframe.lower().strip()
-        allowed_tfs = ["intraday", "1d", "1w", "1m", "3m", "6m", "1y", "5y"]
-        if clean_tf not in allowed_tfs:
+        if clean_tf not in ALLOWED_TIMEFRAMES:
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid timeframe '{timeframe}'. Allowed: {allowed_tfs}"
+                detail=f"Invalid timeframe '{timeframe}'. Allowed: {ALLOWED_TIMEFRAMES}",
             )
 
-        inst = MARKET_INSTRUMENTS_DATA[clean_id]
-        curr_price = inst["current_price"]
-
-        profile = TIMEFRAME_PROFILE.get(clean_id, {}).get(clean_tf)
-        if not profile:
-            # Fallback to nifty50 profile shape scaled
-            profile = TIMEFRAME_PROFILE["nifty50"][clean_tf]
-
-        points = []
-        for period, mult in profile:
-            raw_val = round(curr_price * mult, 2 if curr_price < 1000 else 1)
-            points.append(HistoricalPoint(period=period, value=raw_val))
-
+        inst, unavail_reason = _build_instrument_from_catalog(clean_id, clean_tf)
+        hist = inst.historical or []
         return HistoryResponse(
-            instrument_id=inst["id"],
-            instrument_name=inst["name"],
-            ticker=inst["ticker"],
+            instrument_id=inst.id,
+            instrument_name=inst.name,
+            ticker=inst.ticker,
             timeframe=clean_tf,
-            unit=inst["unit"],
-            data_status=DataStatus.DEMO,
-            data_status_label=DEMO_DISCLAIMER,
-            data_source=inst["data_source"],
-            last_updated=inst["last_updated"],
-            points_count=len(points),
-            history=points
+            unit=inst.unit or "",
+            data_status=inst.data_status,
+            data_status_label=inst.data_status_label,
+            data_source=inst.data_source,
+            last_updated=inst.last_updated,
+            freshness=inst.freshness,
+            unavailable_reason=unavail_reason if not hist else None,
+            points_count=len(hist),
+            history=hist,
         )
 
     @staticmethod
-    def compare_instruments(instrument_ids: List[str], timeframe: str = "1m") -> CompareResponse:
+    def compare_instruments(instrument_ids: List[str], timeframe: str = "3m") -> CompareResponse:
         if len(instrument_ids) < 2:
             raise HTTPException(
                 status_code=400,
-                detail="At least 2 instruments are required for comparison."
+                detail="At least 2 instruments are required for comparison.",
             )
 
         clean_tf = timeframe.lower().strip()
-        allowed_tfs = ["intraday", "1d", "1w", "1m", "3m", "6m", "1y", "5y"]
-        if clean_tf not in allowed_tfs:
+        if clean_tf not in ALLOWED_TIMEFRAMES:
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid timeframe '{timeframe}'. Allowed: {allowed_tfs}"
+                detail=f"Invalid timeframe '{timeframe}'. Allowed: {ALLOWED_TIMEFRAMES}",
             )
 
-        # Validate instruments
-        histories = {}
-        for i_id in instrument_ids:
-            cid = i_id.lower().strip()
-            if cid not in MARKET_INSTRUMENTS_DATA:
+        clean_ids = [i.lower().strip() for i in instrument_ids]
+        histories: Dict[str, HistoryResponse] = {}
+        unavailable: List[Dict[str, str]] = []
+
+        for cid in clean_ids:
+            if cid not in MARKET_INSTRUMENTS_CATALOG:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Instrument '{cid}' not found in benchmark universe."
+                    detail=f"Instrument '{cid}' not found in benchmark universe.",
                 )
-            histories[cid] = MarketService.get_history(cid, clean_tf)
+            h_resp = MarketService.get_history(cid, clean_tf)
+            if not h_resp.history:
+                unavailable.append(
+                    {
+                        "instrument_id": cid,
+                        "name": h_resp.instrument_name,
+                        "reason": h_resp.unavailable_reason or h_resp.data_status_label,
+                    }
+                )
+            else:
+                histories[cid] = h_resp
 
-        # Build comparison series
-        series_list = []
+        if len(histories) < 2:
+            return CompareResponse(
+                timeframe=clean_tf,
+                compatible=False,
+                instruments=clean_ids,
+                series=[],
+                combined_timeline=[],
+                correlation=None,
+                unavailable_instruments=unavailable,
+                methodology_note=(
+                    "At least 2 verified instruments with overlapping real observations are required for comparison; "
+                    "unlicensed or mismatched-frequency series are excluded rather than fabricated."
+                ),
+            )
+
+        # Align strictly on exact matching ISO dates (or YYYY-MM prefix if comparing Monthly vs Daily)
+        freq_set = {histories[cid].freshness.frequency for cid in histories}
+        use_monthly_key = any("Monthly" in f for f in freq_set)
+
+        def _date_key(d_str: str) -> str:
+            return d_str[:7] if use_monthly_key else d_str[:10]
+
+        date_maps: Dict[str, Dict[str, float]] = {}
         for cid, h_resp in histories.items():
-            inst = MARKET_INSTRUMENTS_DATA[cid]
-            base_val = h_resp.history[0].value
-            latest_val = h_resp.history[-1].value
-            pct_change = round(((latest_val - base_val) / base_val) * 100, 2)
+            dmap: Dict[str, float] = {}
+            for pt in h_resp.history:
+                k = _date_key(pt.date or pt.period)
+                dmap[k] = pt.value  # latest within month if monthly alignment required
+            date_maps[cid] = dmap
 
+        common_keys = sorted(set.intersection(*(set(dm.keys()) for dm in date_maps.values())))
+        if len(common_keys) < 2:
+            return CompareResponse(
+                timeframe=clean_tf,
+                compatible=False,
+                instruments=clean_ids,
+                series=[],
+                combined_timeline=[],
+                correlation=None,
+                unavailable_instruments=unavailable,
+                methodology_note="Selected instruments share fewer than 2 overlapping verified dates in this timeframe.",
+            )
+
+        series_list: List[ComparisonSeries] = []
+        for cid, h_resp in histories.items():
+            base_v = date_maps[cid][common_keys[0]]
+            latest_v = date_maps[cid][common_keys[-1]]
+            pct_chg = round(((latest_v - base_v) / base_v) * 100.0, 2) if base_v != 0 else 0.0
             series_list.append(
                 ComparisonSeries(
                     instrument_id=cid,
-                    name=inst["name"],
-                    ticker=inst["ticker"],
-                    unit=inst["unit"],
+                    name=h_resp.instrument_name,
+                    ticker=h_resp.ticker,
+                    unit=h_resp.unit,
                     color=ASSET_COLORS.get(cid, "#687747"),
-                    base_value=base_val,
-                    latest_value=latest_val,
-                    percent_change_over_period=pct_change
+                    base_value=round(base_v, 4),
+                    latest_value=round(latest_v, 4),
+                    percent_change_over_period=pct_chg,
+                    observation_start=common_keys[0],
+                    observation_end=common_keys[-1],
                 )
             )
 
-        # Build combined timeline (Normalized performance base = 100.0)
-        # All series on the same timeframe have identical period labels
-        first_cid = instrument_ids[0].lower().strip()
-        periods = [pt.period for pt in histories[first_cid].history]
-
-        combined_timeline = []
-        for idx, period in enumerate(periods):
-            row = {"period": period}
-            for cid in instrument_ids:
-                cid_clean = cid.lower().strip()
-                hist_pt = histories[cid_clean].history[idx]
-                base_v = histories[cid_clean].history[0].value
-                # Normalized performance: percentage relative to period start (100 = 0% change)
-                norm_val = round((hist_pt.value / base_v) * 100, 2)
-                pct_val = round(((hist_pt.value - base_v) / base_v) * 100, 2)
-                row[f"{cid_clean}_normalized"] = norm_val
-                row[f"{cid_clean}_pct_change"] = pct_val
-                row[f"{cid_clean}_raw"] = hist_pt.value
+        combined_timeline: List[Dict[str, Any]] = []
+        for k in common_keys:
+            row: Dict[str, Any] = {"period": k}
+            for cid in histories.keys():
+                v = date_maps[cid][k]
+                b = date_maps[cid][common_keys[0]]
+                row[f"{cid}_normalized"] = round((v / b) * 100.0, 2) if b != 0 else 100.0
+                row[f"{cid}_pct_change"] = round(((v - b) / b) * 100.0, 2) if b != 0 else 0.0
+                row[f"{cid}_raw"] = round(v, 4)
             combined_timeline.append(row)
 
-        # Compute correlation if exactly 2 instruments compared
-        correlation_info = None
-        if len(instrument_ids) == 2:
-            id1 = instrument_ids[0].lower().strip()
-            id2 = instrument_ids[1].lower().strip()
-            vals1 = [pt.value for pt in histories[id1].history]
-            vals2 = [pt.value for pt in histories[id2].history]
-
+        correlation_info: Optional[Dict[str, Any]] = None
+        valid_ids = list(histories.keys())
+        if len(valid_ids) == 2 and len(common_keys) >= 5:
+            id1, id2 = valid_ids[0], valid_ids[1]
+            vals1 = [date_maps[id1][k] for k in common_keys]
+            vals2 = [date_maps[id2][k] for k in common_keys]
             n = len(vals1)
             mean1 = sum(vals1) / n
             mean2 = sum(vals2) / n
             num = sum((vals1[i] - mean1) * (vals2[i] - mean2) for i in range(n))
             den1 = math.sqrt(sum((vals1[i] - mean1) ** 2 for i in range(n)))
             den2 = math.sqrt(sum((vals2[i] - mean2) ** 2 for i in range(n)))
-
-            r = 0.0
-            if den1 * den2 > 0:
-                r = round(num / (den1 * den2), 2)
-
-            direction = "positive" if r > 0.05 else "negative" if r < -0.05 else "neutral"
+            r = round(num / (den1 * den2), 3) if den1 * den2 > 0 else 0.0
+            direction = "positive" if r > 0.1 else ("negative" if r < -0.1 else "neutral")
             abs_r = abs(r)
-            strength = "strong" if abs_r >= 0.7 else "moderate" if abs_r >= 0.4 else "weak"
-
+            strength = "strong" if abs_r >= 0.7 else ("moderate" if abs_r >= 0.4 else "weak")
             correlation_info = {
-                "pair": f"{MARKET_INSTRUMENTS_DATA[id1]['name']} vs {MARKET_INSTRUMENTS_DATA[id2]['name']}",
+                "pair": f"{histories[id1].instrument_name} vs {histories[id2].instrument_name}",
                 "instrument_a": id1,
                 "instrument_b": id2,
                 "correlation_coefficient": r,
@@ -472,17 +464,22 @@ class MarketService:
                 "strength": strength,
                 "sample_periods": n,
                 "timeframe": clean_tf,
-                "macro_note": f"A sample correlation coefficient of r = {r} ({strength} {direction}) was observed over the {clean_tf.upper()} timeframe.",
-                "causation_warning": "CRITICAL METHODOLOGY NOTE: Correlation does not imply causation. Financial price co-movements frequently reflect shared exogenous macro factors (e.g. global liquidity, oil shock, Fed interest rates) rather than a direct bilateral causal relationship."
+                "macro_note": f"Real aligned Pearson r = {r} ({strength} {direction}) across {n} overlapping observations ({common_keys[0]} to {common_keys[-1]}).",
+                "causation_warning": "Correlation describes statistical association, not causation. Shared exogenous macro drivers frequently move both assets concurrently.",
             }
 
         return CompareResponse(
             timeframe=clean_tf,
-            instruments=[i.lower().strip() for i in instrument_ids],
+            compatible=True,
+            instruments=clean_ids,
             series=series_list,
             combined_timeline=combined_timeline,
             correlation=correlation_info,
-            methodology_note="Normalized performance tracks relative percentage change from timeframe commencement (Base = 100.0)."
+            unavailable_instruments=unavailable,
+            methodology_note=(
+                "Aligned strictly on overlapping verified observation dates and indexed to 100.0 at first common period."
+                + (" (Aligned by YYYY-MM month because a monthly benchmark is included.)" if use_monthly_key else "")
+            ),
         )
 
     @staticmethod

@@ -10,13 +10,13 @@ import { useAuth } from '../../context/AuthContext';
 
 export const PRIMARY_SECTIONS = [
   { id: 'home', label: 'Executive Pulse', icon: Home, shortcut: 'H', desc: 'Landing dashboard & executive overview' },
-  { id: 'indicators', label: 'Economic Indicators', icon: Activity, shortcut: '1', desc: '16 core macroeconomic indicators' },
+  { id: 'indicators', label: 'Economic Indicators', icon: Activity, shortcut: '1', desc: 'Two-indicator comparison & level explorer' },
   { id: 'markets', label: 'Financial Markets', icon: Landmark, shortcut: '2', desc: 'Equities, yields, currencies & commodities' },
   { id: 'relationships', label: 'Economic X-Ray', icon: Share2, shortcut: '3', desc: 'Causal transmission channels & elasticities' },
   { id: 'evidence', label: 'Evidence Room', icon: ShieldCheck, shortcut: '4', desc: 'Empirical claim verification & data pipeline' },
   { id: 'forecasts', label: 'Forecasting Observatory', icon: GitBranch, shortcut: '5', desc: 'ML/DL nowcasts & uncertainty bands' },
   { id: 'scenarios', label: 'Scenario Laboratory', icon: Sliders, shortcut: '6', desc: '"What-if?" policy stress testing lab' },
-  { id: 'regional', label: 'Regional Economic Atlas', icon: MapPin, shortcut: '7', desc: 'Geographic convergence & state dossiers' },
+  { id: 'regional', label: 'Regional Economic Atlas', icon: MapPin, shortcut: '7', desc: '38 States/UTs, districts & economic hotspots' },
   { id: 'explainable-ai', label: 'Explainable AI', icon: Cpu, shortcut: '8', desc: 'SHAP & LIME model attributions' },
   { id: 'learn', label: 'Economic Storylines', icon: BookOpen, shortcut: '9', desc: 'Economic literacy & historic case studies' },
   { id: 'about', label: 'Research Desk', icon: Info, shortcut: '0', desc: 'Mission, transparency charter & methodology' }
@@ -24,13 +24,13 @@ export const PRIMARY_SECTIONS = [
 
 const COMMAND_ITEMS = [
   { label: 'Executive Pulse — Landing Dashboard & Headline Metrics', tab: 'home', category: 'Executive', keywords: ['home', 'dashboard', 'overview', 'main', 'pulse'] },
-  { label: 'Economic Indicators — 16 Core Indicators with 3-Layer Dossiers', tab: 'indicators', category: 'Macro Output', keywords: ['indicators', 'gdp', 'inflation', 'cpi', 'wpi', 'iip', 'debt', 'deficit', 'forex'] },
+  { label: 'Economic Indicators — Two-Indicator Comparison & Regional Level Explorer', tab: 'indicators', category: 'Macro Output', keywords: ['indicators', 'gdp', 'inflation', 'cpi', 'wpi', 'iip', 'debt', 'deficit', 'forex'] },
   { label: 'Financial Markets — Equities, Sovereign Yields, FX & Commodities', tab: 'markets', category: 'Markets', keywords: ['markets', 'nifty', 'sensex', 'bonds', 'yield', 'usdinr', 'gold', 'crude'] },
   { label: 'Economic X-Ray — Causal Transmission Mechanisms & SVAR', tab: 'relationships', category: 'Transmission', keywords: ['relationships', 'explorer', 'transmission', 'causality', 'correlation', 'xray'] },
   { label: 'Evidence Room — Empirical Fact-Checks & Data Pipeline Audit', tab: 'evidence', category: 'Evidence', keywords: ['evidence', 'claims', 'fact check', 'transparency', 'pipeline', 'audit'] },
   { label: 'Forecasting Observatory — ML/DL Predictions & Fan Charts', tab: 'forecasts', category: 'Forecasting', keywords: ['forecast', 'predict', 'nowcast', 'uncertainty', 'fan chart', 'xgboost', 'lstm', 'observatory'] },
   { label: 'Scenario Laboratory — "What-If" Counterfactual Policy Simulator', tab: 'scenarios', category: 'Simulation', keywords: ['scenarios', 'simulator', 'what if', 'policy', 'stress test', 'sliders', 'laboratory'] },
-  { label: 'Regional Economic Atlas — 37 States & UTs Vector Choropleth', tab: 'regional', category: 'Geographic', keywords: ['regional', 'state', 'india', 'map', 'heatmap', 'district', 'atlas', 'maharashtra', 'karnataka'] },
+  { label: 'Regional Economic Atlas — 38 States/UTs, Districts & Hotspots', tab: 'regional', category: 'Geographic', keywords: ['regional', 'state', 'india', 'map', 'heatmap', 'district', 'atlas', 'maharashtra', 'karnataka'] },
   { label: 'Explainable AI — SHAP Waterfall & LIME Surrogates', tab: 'explainable-ai', category: 'Interpretability', keywords: ['ai', 'explainable', 'xai', 'shap', 'lime', 'feature importance', 'waterfall'] },
   { label: 'Economic Storylines — Literacy Curriculum & Historic Cases', tab: 'learn', category: 'Literacy', keywords: ['learn', 'literacy', 'concepts', 'storylines', 'repo rate', 'cpi wpi', 'case studies', 'quiz'] },
   { label: 'Research Desk — Institutional Charter & Data Provenance', tab: 'about', category: 'Governance', keywords: ['about', 'mission', 'methodology', 'data sources', 'team', 'transparency', 'research desk'] },

@@ -49,12 +49,20 @@ export function useThemeColors() {
     deepOlive: isDark ? '#E2EAD8' : '#3F4A30',
     lightOlive: isDark ? '#263220' : '#E9EDDF',
 
-    // Map Choropleth & SVG boundaries
-    mapSelected: isDark ? '#8EA764' : '#3F4A30',
-    mapHover: isDark ? '#B5C896' : '#7D8D5C',
-    mapStroke: isDark ? '#11150F' : '#FFFFFF',
+    // Map Choropleth & SVG boundaries (Original Economic Pulse Olive Palette)
+    mapBg: isDark ? '#151B12' : '#FAFAF7',
+    mapSageBase: isDark ? '#435538' : '#A9B890',
+    mapSageHover: isDark ? '#5C734B' : '#7D8D5C',
+    mapUnavailable: isDark ? '#2B3128' : '#D5D9D2',
+    mapUnavailableHover: isDark ? '#3A4236' : '#C3C8BF',
+    mapSelected: isDark ? '#6B8455' : '#3F4A30',
+    mapSelectedStroke: '#C5A059',
+    mapHover: isDark ? '#688253' : '#7D8D5C',
+    mapStroke: isDark ? '#1A2216' : '#FAFAF7',
+    mapHoverStroke: isDark ? '#B5C896' : '#546237',
     mapLabelSelected: '#FFFFFF',
-    mapLabelDefault: isDark ? '#EBF0E6' : '#1F221E',
+    mapLabelDefault: isDark ? '#EBF0E6' : '#292D27',
+    mapLabelMuted: isDark ? '#A6B0A0' : '#4F544B',
 
     // Choropleth 5-tier scales
     mapScale: isDark ? {

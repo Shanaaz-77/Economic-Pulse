@@ -43,12 +43,38 @@ export async function apiRequest(url, options = {}) {
     }
   }
 
-  const response = await fetch(url, {
-    ...options,
-    method,
-    headers,
-    credentials: 'include',
-  });
+  const maxAttempts = method === 'GET' || method === 'HEAD' ? 2 : 1;
+  let response = null;
+  let lastNetworkErr = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      response = await fetch(url, {
+        ...options,
+        method,
+        headers,
+        credentials: 'include',
+      });
+      lastNetworkErr = null;
+      break;
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw err;
+      }
+      lastNetworkErr = err;
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+    }
+  }
+
+  if (lastNetworkErr || !response) {
+    throw new ApiError(
+      0,
+      'NETWORK_ERROR',
+      'Unable to reach the Economic Pulse API server (http://127.0.0.1:8000). Verify the backend server and Vite proxy are running, then retry.'
+    );
+  }
 
   const text = await response.text();
   let data = null;

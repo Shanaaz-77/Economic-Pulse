@@ -45,7 +45,9 @@ class Settings(BaseSettings):
     RATE_LIMIT_AUTH_MAX_REQUESTS: int = Field(default=15, ge=3, le=500)
 
     # CORS & Frontend base URL
-    CORS_ORIGINS: str = Field(default="http://127.0.0.1:3000,http://localhost:3000")
+    CORS_ORIGINS: str = Field(
+        default="http://127.0.0.1:3000,http://localhost:3000,http://127.0.0.1:3001,http://localhost:3001"
+    )
     FRONTEND_BASE_URL: str = Field(default="http://127.0.0.1:3000")
 
     # Email delivery
@@ -53,6 +55,8 @@ class Settings(BaseSettings):
     EMAIL_FROM: str = Field(default="economicpulse.support@gmail.com")
     EMAIL_FROM_NAME: str = Field(default="Economic Pulse Support")
     DEV_OUTBOX_DIR: str = Field(default=".dev_outbox")
+    RAW_ARCHIVE_DIR: str = Field(default="data_raw")
+    MODEL_ARTIFACTS_DIR: str = Field(default="model_artifacts")
     SMTP_HOST: str = Field(default="smtp.gmail.com")
     SMTP_PORT: int = Field(default=587, ge=1, le=65535)
     SMTP_USERNAME: str = Field(default="economicpulse.support@gmail.com")
@@ -131,6 +135,20 @@ class Settings(BaseSettings):
             p = BACKEND_DIR / p
         return p
 
+    @property
+    def raw_archive_path(self) -> Path:
+        p = Path(self.RAW_ARCHIVE_DIR)
+        if not p.is_absolute():
+            p = BACKEND_DIR / p
+        return p
+
+    @property
+    def model_artifacts_path(self) -> Path:
+        p = Path(self.MODEL_ARTIFACTS_DIR)
+        if not p.is_absolute():
+            p = BACKEND_DIR / p
+        return p
+
 
 _settings_lock = threading.Lock()
 _cached_settings: Optional[Tuple[Optional[int], Settings]] = None
@@ -160,3 +178,9 @@ def _clear_settings_cache() -> None:
 
 
 get_settings.cache_clear = _clear_settings_cache
+
+
+def __getattr__(name: str):
+    if name == "settings":
+        return get_settings()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

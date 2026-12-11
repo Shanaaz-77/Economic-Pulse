@@ -33,6 +33,10 @@ class Permission(str, Enum):
     ADMIN_USERS_STATUS_WRITE = "admin:users:status:write"
     ADMIN_USERS_ROLES_WRITE = "admin:users:roles:write"
     ADMIN_AUDIT_READ = "admin:audit:read"
+    DATA_PIPELINES_READ = "data:pipelines:read"
+    DATA_PIPELINES_RUN = "data:pipelines:run"
+    DATA_VALIDATION_RESOLVE = "data:validation:resolve"
+    ML_MODELS_MANAGE = "ml:models:manage"
 
 
 ROLE_PERMISSIONS: dict[str, FrozenSet[Permission]] = {
@@ -55,6 +59,10 @@ ROLE_PERMISSIONS: dict[str, FrozenSet[Permission]] = {
         Permission.ADMIN_USERS_STATUS_WRITE,
         Permission.ADMIN_USERS_ROLES_WRITE,
         Permission.ADMIN_AUDIT_READ,
+        Permission.DATA_PIPELINES_READ,
+        Permission.DATA_PIPELINES_RUN,
+        Permission.DATA_VALIDATION_RESOLVE,
+        Permission.ML_MODELS_MANAGE,
     }),
 }
 

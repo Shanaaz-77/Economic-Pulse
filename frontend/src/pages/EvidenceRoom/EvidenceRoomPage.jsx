@@ -1,375 +1,449 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FileCheck, Search, CheckCircle2, AlertCircle, ArrowRight,
-  ShieldCheck, Database, RefreshCw, Layers, FileText, ChevronRight,
-  HelpCircle, ExternalLink, Activity, Sparkles, Scale, BookOpen,
-  ShieldAlert, GitBranch
+  AlertCircle,
+  CheckCircle2,
+  Database,
+  FileCheck,
+  Filter,
+  RefreshCw,
 } from 'lucide-react';
-import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend
-} from 'recharts';
-import { CLAIMS_DATABASE } from '../../data/claimsData';
-import { DATA_METADATA_TABLE } from '../../data/modelMetrics';
-import DemoDataBadge from '../../components/common/DemoDataBadge';
-import { DisclosureAccordion, ResearchNote } from '../../components/common/ProgressiveDisclosure';
-import useThemeColors from '../../hooks/useThemeColors';
+import EconomyService from '../../services/economyService';
+import ProvenanceModal from '../../components/common/ProvenanceModal';
+import ClaimSearchAndFiltersBar from '../../components/evidence/ClaimSearchAndFiltersBar';
+import ClaimVerdictAndInterpretationPanel, {
+  getOutcomeBadgeStyle,
+} from '../../components/evidence/ClaimVerdictAndInterpretationPanel';
+import ClaimEvidenceChartPanel from '../../components/evidence/ClaimEvidenceChartPanel';
+import ClaimObservationsTablePanel from '../../components/evidence/ClaimObservationsTablePanel';
+import ClaimMethodologyAndProvenancePanel from '../../components/evidence/ClaimMethodologyAndProvenancePanel';
 
-const PIPELINE_STAGES = [
-  {
-    id: 'ingestion',
-    step: '1',
-    name: 'DATA INGESTION',
-    title: 'Automated API Ingestion & Webhook Harvester',
-    desc: 'Automated ingestion pipeline pulling directly from official statistical agency endpoints (MoSPI, RBI, SEBI, CGA).',
-    details: 'Every observation is stamped with source URL, raw document hash, and UTC arrival timestamp.'
-  },
-  {
-    id: 'validation',
-    step: '2',
-    name: 'ANOMALY TESTING',
-    title: 'Statistical Validation & Outlier Boundaries',
-    desc: 'Sanity checks against historical statistical bounds and structural schema constraints.',
-    details: 'Z-score check against 10-year rolling variance bounds (|Z| > 3.5 flags manual inspection) and vintage diffing.'
-  },
-  {
-    id: 'harmonisation',
-    step: '3',
-    name: 'HARMONISATION',
-    title: 'Frequency Alignment & Historical Splicing',
-    desc: 'Standardizing disparate time frequencies and historical base-year splicing (2004-05 to 2011-12 base).',
-    details: 'Geometric link factors applied with explicit missing/unobserved data flags; zero synthetic fabrication.'
-  },
-  {
-    id: 'features',
-    step: '4',
-    name: 'FEATURE PURGING',
-    title: 'Purged Lag Calculation & Real Spreads',
-    desc: 'Feature engineering strictly calculated on historical embargoed vintages to prevent future data leakage.',
-    details: 'Calculates real wage spread, real policy rate (Repo minus Core CPI), and REER index movements.'
-  }
+const BASE_REGIONS = [
+  { code: 'IND', name: 'India' },
+  { code: 'USA', name: 'United States' },
+  { code: 'WLD', name: 'World' },
+  { code: 'CHN', name: 'China' },
+  { code: 'GBR', name: 'United Kingdom' },
 ];
 
 export default function EvidenceRoomPage({ evidenceMode = false }) {
-  const themeColors = useThemeColors();
-  const [selectedClaimId, setSelectedClaimId] = useState('claim-1');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [claims, setClaims] = useState([]);
+  const [selectedDomain, setSelectedDomain] = useState('ALL');
+  const [selectedCode, setSelectedCode] = useState('');
+  const [regionOptions, setRegionOptions] = useState(BASE_REGIONS);
 
-  const activeClaim = CLAIMS_DATABASE.find(c => c.id === selectedClaimId) || CLAIMS_DATABASE[0];
+  // Interactive Draft Controls
+  const [customClaim, setCustomClaim] = useState('');
+  const [regionOverride, setRegionOverride] = useState('AUTO');
+  const [startYear, setStartYear] = useState('');
+  const [endYear, setEndYear] = useState('');
+  const [isDirty, setIsDirty] = useState(false);
 
-  const filteredClaims = CLAIMS_DATABASE.filter(c =>
-    c.claim.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.summary.toLowerCase().includes(searchQuery.toLowerCase())
+  // Evaluation & Page state
+  const [evaluatedClaim, setEvaluatedClaim] = useState(null);
+  const [evalLoading, setEvalLoading] = useState(false);
+  const [validationError, setValidationError] = useState('');
+  const [evalError, setEvalError] = useState('');
+
+  const [sources, setSources] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [inspectObsId, setInspectObsId] = useState(null);
+
+  const abortRef = useRef(null);
+  const reqSeqRef = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([
+      EconomyService.listClaims(),
+      EconomyService.listSources(),
+      EconomyService.getRegionalAnalysis().catch(() => null),
+    ])
+      .then(([claimsRes, sourcesRes, regRes]) => {
+        if (!active) return;
+        const list = claimsRes || [];
+        setClaims(list);
+        if (list.length) {
+          setSelectedCode(list[0].claim_code);
+          setCustomClaim(list[0].claim_text);
+        }
+        setSources(sourcesRes);
+        if (regRes?.subnational_regions?.length) {
+          const states = regRes.subnational_regions.map((s) => ({
+            code: s.region_code,
+            name: `${s.region_name} (State/UT)`,
+          }));
+          setRegionOptions([...BASE_REGIONS, ...states]);
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Unable to load evidence claims or sources.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const domains = useMemo(() => {
+    const uniq = Array.from(new Set(claims.map((c) => c.domain).filter(Boolean)));
+    return ['ALL', ...uniq];
+  }, [claims]);
+
+  const filteredClaims = useMemo(() => {
+    if (selectedDomain === 'ALL') return claims;
+    return claims.filter((c) => c.domain === selectedDomain);
+  }, [claims, selectedDomain]);
+
+  const runEvaluation = useCallback(
+    async ({ text, reg, sYr, eYr }) => {
+      const q = (text || '').trim();
+      if (q.length < 6) {
+        setValidationError('Enter an economic claim of at least 6 characters to investigate.');
+        setEvaluatedClaim(null);
+        return;
+      }
+      if (sYr && !/^\d{4}$/.test(sYr)) {
+        setValidationError('Start year must be a valid 4-digit year (e.g., 2018).');
+        return;
+      }
+      if (eYr && !/^\d{4}$/.test(eYr)) {
+        setValidationError('End year must be a valid 4-digit year (e.g., 2025).');
+        return;
+      }
+      if (sYr && eYr && Number(sYr) > Number(eYr)) {
+        setValidationError('Start year cannot be greater than End year.');
+        return;
+      }
+
+      setValidationError('');
+      setEvalError('');
+      setEvalLoading(true);
+      if (abortRef.current) abortRef.current.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      const myReqId = ++reqSeqRef.current;
+
+      try {
+        const params = {};
+        if (reg && reg !== 'AUTO') params.region_code = reg;
+        if (sYr) params.start_year = Number(sYr);
+        if (eYr) params.end_year = Number(eYr);
+        const res = await EconomyService.evaluateClaim(q, params, { signal: ctrl.signal });
+        if (reqSeqRef.current !== myReqId) return;
+        setEvaluatedClaim(res);
+        setIsDirty(false);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (reqSeqRef.current !== myReqId) return;
+        setEvaluatedClaim(null);
+        setEvalError(err.message || 'Claim evaluation failed.');
+      } finally {
+        if (reqSeqRef.current === myReqId) setEvalLoading(false);
+      }
+    },
+    []
   );
 
-  const getRatingBadge = (rating) => {
-    if (rating?.includes('MISLEADING')) {
-      return {
-        label: 'MISLEADING / NEEDS CONTEXT',
-        badgeClass: 'bg-callout-amber-bg text-callout-amber-text border-callout-amber-border'
-      };
+  const invalidateDraft = () => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
     }
-    if (rating?.includes('PARTIALLY')) {
-      return {
-        label: 'PARTIALLY ACCURATE',
-        badgeClass: 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800'
-      };
-    }
-    if (rating?.includes('NEEDS CONTEXT')) {
-      return {
-        label: 'NEEDS IMPORTANT CONTEXT',
-        badgeClass: 'bg-pale-olive text-olive-800 border-olive-300'
-      };
-    }
-    return {
-      label: 'REQUIRES CAREFUL EXAMINATION',
-      badgeClass: 'bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 border-red-200 dark:border-red-800'
-    };
+    setEvalLoading(false);
+    setEvaluatedClaim(null);
+    setEvalError('');
+    setValidationError('');
+    setIsDirty(true);
   };
 
-  const ratingInfo = getRatingBadge(activeClaim.rating);
+  const handleEvaluateClick = () => {
+    runEvaluation({
+      text: customClaim,
+      reg: regionOverride,
+      sYr: startYear,
+      eYr: endYear,
+    });
+  };
+
+  const handleClear = () => {
+    if (abortRef.current) abortRef.current.abort();
+    setCustomClaim('');
+    setRegionOverride('AUTO');
+    setStartYear('');
+    setEndYear('');
+    setEvaluatedClaim(null);
+    setEvalError('');
+    setValidationError('');
+    setIsDirty(false);
+  };
+
+  const handleSelectExample = (exText) => {
+    setCustomClaim(exText);
+    setRegionOverride('AUTO');
+    setStartYear('');
+    setEndYear('');
+    setSelectedCode('');
+    runEvaluation({ text: exText, reg: 'AUTO', sYr: '', eYr: '' });
+  };
+
+  const handleSelectCurated = (c) => {
+    if (abortRef.current) abortRef.current.abort();
+    setSelectedCode(c.claim_code);
+    setCustomClaim(c.claim_text);
+    setRegionOverride('AUTO');
+    setStartYear('');
+    setEndYear('');
+    setEvaluatedClaim(null);
+    setEvalError('');
+    setValidationError('');
+    setIsDirty(false);
+  };
+
+  const activeClaim = useMemo(() => {
+    if (isDirty) return evaluatedClaim; // Never show stale curated verdict after parameter changes
+    return evaluatedClaim || claims.find((c) => c.claim_code === selectedCode) || null;
+  }, [isDirty, evaluatedClaim, claims, selectedCode]);
 
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
-      {/* ── Page Header ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-soft-olive">
+      {/* Header */}
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-soft-olive">
         <div>
           <div className="flex items-center space-x-2 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
             <FileCheck className="w-3.5 h-3.5" />
-            <span>MODULE 4: EVIDENCE ROOM — FACT-CHECKS, VERIFICATION & DATA PIPELINE</span>
+            <span>EVIDENCE ROOM — DETERMINISTIC STATISTICAL FACT-CHECKING LAB</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Empirical Claim Verification & Data Pipeline Audit
+            Claim Verification &amp; Official Data Provenance
           </h1>
-          <p className="text-xs text-muted-grey mt-0.5 font-sans">
-            Scrutinize public economic claims against verified official time series, audit data provenance, and dismantle misleading statistical narratives.
+          <p className="text-xs sm:text-sm text-muted-grey mt-0.5 font-sans max-w-3xl">
+            Claims are not evidence. Inspect what a macroeconomic statement asserts, what official PostgreSQL records actually show period by period, which transitions support or contradict it, and which conclusions cannot be drawn.
           </p>
         </div>
 
-        <DemoDataBadge inline note="Based on verified official longitudinal time series." />
-      </div>
-
-      {/* ── Search Claims Bar ── */}
-      <div className="bg-white p-3.5 rounded-2xl border border-soft-olive shadow-2xs flex items-center justify-between">
-        <div className="relative w-full max-w-md">
-          <Search className="w-4 h-4 text-muted-grey absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search claims by keyword (inflation, GDP, capex, wages)..."
-            className="w-full text-xs bg-pale-olive/60 border border-soft-olive rounded-xl pl-9 pr-3 py-2 outline-none focus:border-olive-600 font-sans"
-          />
+        <div className="flex items-center gap-2 shrink-0 self-start lg:self-end">
+          <span className="px-3 py-1.5 rounded-xl border border-soft-olive bg-pale-olive text-[11px] font-mono font-bold text-deep-olive">
+            {claims.length} Evaluated Claims
+          </span>
+          {evidenceMode && (
+            <span className="px-2.5 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-[10px] font-mono font-bold text-amber-950">
+              EVIDENCE AUDIT ON
+            </span>
+          )}
         </div>
-        <div className="text-[11px] font-mono text-muted-grey hidden sm:block">
-          Showing {filteredClaims.length} of {CLAIMS_DATABASE.length} Registry Claims
-        </div>
-      </div>
+      </header>
 
-      {/* ── Main Two-Column Layout ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Claims Directory (5 cols) */}
-        <div className="lg:col-span-5 space-y-2.5 max-h-[780px] overflow-y-auto custom-scrollbar pr-1">
-          <div className="text-[11px] font-mono text-muted-grey px-1 flex items-center justify-between">
-            <span>REGISTERED ECONOMIC CLAIMS</span>
-            <span>CLICK TO SCRUTINIZE</span>
+      {/* Section A: Interactive Claim Search & Scope Overrides */}
+      <ClaimSearchAndFiltersBar
+        customClaim={customClaim}
+        onChangeClaim={(v) => {
+          setCustomClaim(v);
+          invalidateDraft();
+        }}
+        regionCode={regionOverride}
+        onChangeRegion={(r) => {
+          setRegionOverride(r);
+          invalidateDraft();
+        }}
+        regionOptions={regionOptions}
+        startYear={startYear}
+        endYear={endYear}
+        onChangeStartYear={(yr) => {
+          setStartYear(yr);
+          invalidateDraft();
+        }}
+        onChangeEndYear={(yr) => {
+          setEndYear(yr);
+          invalidateDraft();
+        }}
+        onEvaluate={handleEvaluateClick}
+        onClear={handleClear}
+        onSelectExample={handleSelectExample}
+        loading={evalLoading}
+        isDirty={isDirty}
+        validationError={validationError}
+      />
+
+      {evalError && (
+        <div role="alert" className="p-4 rounded-2xl border border-red-200 bg-red-50 text-xs text-red-900 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-700" />
+            <span>{evalError}</span>
           </div>
-
-          {filteredClaims.map(claim => {
-            const isSelected = selectedClaimId === claim.id;
-            const badge = getRatingBadge(claim.rating);
-
-            return (
-              <div
-                key={claim.id}
-                onClick={() => setSelectedClaimId(claim.id)}
-                className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                  isSelected
-                    ? 'bg-pale-olive border-olive-600 shadow-xs ring-1 ring-olive-600/30'
-                    : 'bg-white border-soft-olive hover:border-olive-300'
-                }`}
-              >
-                <div className="flex items-center justify-between text-[10px] font-mono text-muted-grey mb-1">
-                  <span className="text-olive-800 font-bold uppercase bg-white px-1.5 py-0.5 rounded border border-soft-olive">
-                    {claim.category}
-                  </span>
-                  <span className={`px-2 py-0.5 rounded font-bold border text-[9px] ${badge.badgeClass}`}>
-                    {badge.label}
-                  </span>
-                </div>
-                <h4 className="text-xs sm:text-sm font-bold font-serif text-charcoal mt-1 line-clamp-2">
-                  "{claim.claim}"
-                </h4>
-                <div className="text-[10px] text-muted-grey font-sans mt-1 line-clamp-1">
-                  {claim.summary}
-                </div>
-              </div>
-            );
-          })}
+          <button
+            type="button"
+            onClick={handleEvaluateClick}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-red-300 bg-white font-mono text-[11px] font-semibold hover:bg-red-100"
+          >
+            <RefreshCw className="w-3 h-3" /> Retry
+          </button>
         </div>
+      )}
 
-        {/* Right Column: 3-Layer Dossier & Provenance (7 cols) */}
-        <div className="lg:col-span-7 space-y-5">
-          {/* ═══════════════════════════════════════════════════════════ */}
-          {/* ── LAYER 1: EXECUTIVE CLAIM VERDICT (DEFAULT VIEW) ─────── */}
-          {/* ═══════════════════════════════════════════════════════════ */}
-          <div className="bg-white rounded-3xl border border-soft-olive p-5 sm:p-7 shadow-xs space-y-6">
-            {/* Header of Active Claim */}
-            <div className="space-y-3 pb-4 border-b border-soft-olive">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono uppercase font-bold text-olive-800 bg-pale-olive px-2 py-0.5 rounded border border-soft-olive">
-                  {activeClaim.category}
+      {loading ? (
+        <div className="p-8 rounded-2xl border border-soft-olive bg-card text-center text-xs font-mono text-muted-grey flex items-center justify-center gap-2">
+          <RefreshCw className="w-4 h-4 animate-spin text-olive-700" />
+          <span>Evaluating curated claim library against verified PostgreSQL observations...</span>
+        </div>
+      ) : error ? (
+        <div role="alert" className="p-4 rounded-2xl border border-red-200 bg-red-50 text-xs text-red-800 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Curated Claims Library */}
+          <aside className="lg:col-span-4 space-y-3">
+            <div className="bg-card rounded-2xl border border-soft-olive p-3 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-olive-800">
+                <span className="flex items-center gap-1">
+                  <Filter className="w-3 h-3" /> Curated Claims Library
                 </span>
-                <span className={`px-2.5 py-1 rounded-xl font-bold font-mono border text-xs ${ratingInfo.badgeClass}`}>
-                  {ratingInfo.label}
-                </span>
+                <span>{filteredClaims.length} claims</span>
               </div>
-
-              <h2 className="text-xl sm:text-2xl font-bold font-serif text-deep-olive leading-snug">
-                "{activeClaim.claim}"
-              </h2>
-
-              <p className="text-xs sm:text-sm text-charcoal/90 font-serif italic">
-                {activeClaim.summary}
-              </p>
+              <select
+                value={selectedDomain}
+                onChange={(e) => setSelectedDomain(e.target.value)}
+                aria-label="Filter curated claims by domain"
+                className="w-full text-xs font-mono bg-warm-white border border-soft-olive rounded-xl px-2.5 py-1.5 text-charcoal outline-none"
+              >
+                {domains.map((dom) => (
+                  <option key={dom} value={dom}>
+                    {dom === 'ALL' ? 'All Domains (Complete Library)' : dom}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            {/* Quick Verdict Matrix (3 Columns) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-sans">
-              <div className="p-3.5 rounded-xl bg-pale-olive/60 border border-soft-olive space-y-1">
-                <div className="flex items-center space-x-1.5 font-bold font-mono text-olive-800 text-[10px] uppercase">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-olive-700" />
-                  <span>WHAT OFFICIAL DATA SHOWS</span>
-                </div>
-                <p className="text-charcoal leading-relaxed text-[11px]">
-                  {activeClaim.whatDataSays}
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-warm-white border border-soft-olive space-y-1">
-                <div className="flex items-center space-x-1.5 font-bold font-mono text-callout-amber-text text-[10px] uppercase">
-                  <AlertCircle className="w-3.5 h-3.5 text-callout-amber-text" />
-                  <span>WHAT THE DATA DOES NOT IMPLY</span>
-                </div>
-                <p className="text-charcoal leading-relaxed text-[11px]">
-                  {activeClaim.whatDataDoesNotImply}
-                </p>
-              </div>
+            <div className="space-y-2 max-h-[820px] overflow-y-auto custom-scrollbar pr-1">
+              {filteredClaims.map((c) => {
+                const isSelected = !evaluatedClaim && !isDirty && c.claim_code === activeClaim?.claim_code;
+                const out = c.verification_outcome || c.verdict_status;
+                const outLbl = c.verification_outcome_label || c.classification_label;
+                return (
+                  <button
+                    key={c.claim_code}
+                    type="button"
+                    onClick={() => handleSelectCurated(c)}
+                    className={`w-full text-left p-3.5 rounded-2xl border transition space-y-1.5 ${
+                      isSelected
+                        ? 'bg-pale-olive border-olive-600 shadow-xs'
+                        : 'bg-card border-soft-olive hover:border-olive-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`inline-block px-2 py-0.5 rounded border text-[9px] font-mono font-bold uppercase ${getOutcomeBadgeStyle(out)}`}>
+                        {outLbl}
+                      </span>
+                      <span className="text-[9px] font-mono text-muted-grey truncate">{c.domain}</span>
+                    </div>
+                    <div className="text-xs sm:text-sm font-bold font-serif text-charcoal leading-snug">
+                      {c.claim_text}
+                    </div>
+                    <div className="text-[10px] font-mono text-muted-grey truncate">
+                      {c.indicator_code || 'Awaiting Dataset'} · {c.region_code}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
+          </aside>
 
-            {/* Verification Time Series Chart */}
-            {activeClaim.chartData && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-mono font-bold text-charcoal">
-                  <span>LONGITUDINAL EMPIRICAL VERIFICATION</span>
-                  <span className="text-[10px] text-muted-grey font-normal">Base-Year Adjusted Time Series</span>
-                </div>
-
-                <div className="w-full min-w-0 overflow-hidden h-[230px] bg-pale-olive/20 rounded-2xl border border-soft-olive p-2 relative">
-                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                    <LineChart data={activeClaim.chartData} margin={{ top: 10, right: 15, bottom: 0, left: 10 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={themeColors.gridStroke} vertical={false} />
-                      <XAxis dataKey="year" tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }} />
-                      <YAxis width={45} tick={{ fill: themeColors.axisText, fontSize: 10, fontFamily: 'JetBrains Mono' }} />
-                      <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'JetBrains Mono' }} />
-                      {Object.keys(activeClaim.chartData[0]).filter(k => k !== 'year').map((key, i) => (
-                        <Line
-                          key={key}
-                          type="monotone"
-                          dataKey={key}
-                          name={key.replace(/([A-Z])/g, ' $1').toUpperCase()}
-                          stroke={i === 0 ? '#3F4A30' : i === 1 ? '#687747' : '#C5A059'}
-                          strokeWidth={2.2}
-                          dot={{ r: 3 }}
-                        />
-                      ))}
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
+          {/* Complete Analytical Evidence Breakdown */}
+          <div className="lg:col-span-8 space-y-6">
+            {evalLoading && (
+              <div className="p-8 rounded-3xl border border-soft-olive bg-card text-center text-xs font-mono text-muted-grey flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-olive-700" />
+                <span>Evaluating claim against canonical PostgreSQL observations...</span>
               </div>
             )}
 
-            {/* Literacy Key Takeaway Banner */}
-            <div className="p-3 rounded-xl bg-pale-olive/60 border border-soft-olive flex items-center justify-between text-xs font-mono">
-              <span className="text-muted-grey">Core Economic Literacy Concept:</span>
-              <strong className="text-olive-800 font-bold">{activeClaim.literacyKey}</strong>
+            {!evalLoading && !activeClaim && (
+              <div className="p-8 rounded-3xl border border-dashed border-soft-olive bg-warm-white text-center text-xs font-mono text-muted-grey">
+                Select a curated claim on the left or click <strong>Re-Evaluate Claim</strong> above to run live verification.
+              </div>
+            )}
+
+            {!evalLoading && activeClaim && (
+              <>
+                <ClaimVerdictAndInterpretationPanel claim={activeClaim} />
+                <ClaimEvidenceChartPanel claim={activeClaim} />
+                <ClaimObservationsTablePanel
+                  claim={activeClaim}
+                  onInspectObservation={(obsId) => setInspectObsId(obsId)}
+                />
+                <ClaimMethodologyAndProvenancePanel claim={activeClaim} />
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Official Sources & Licensing Governance Registry */}
+      {sources && (
+        <section className="bg-card rounded-3xl border border-soft-olive p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-soft-olive">
+            <div>
+              <div className="text-[10px] font-mono font-bold uppercase text-olive-800">
+                OFFICIAL DATA GOVERNANCE REGISTRY
+              </div>
+              <h2 className="text-xl font-bold font-serif text-deep-olive">
+                {sources.institutions_count} Official Institutions &amp; {sources.datasets_count} Canonical Datasets
+              </h2>
             </div>
+            <Database className="w-4 h-4 text-olive-700" />
           </div>
 
-          {/* ═══════════════════════════════════════════════════════════ */}
-          {/* ── LAYER 2: DETAILED ECONOMIC ANALYSIS (PROGRESSIVE) ─── */}
-          {/* ═══════════════════════════════════════════════════════════ */}
-          <DisclosureAccordion
-            title="Explore Detailed Economic Analysis & Contextual Deep-Dive"
-            subtitle="Understand omitted base effects, selective timeframe biases, and international comparisons."
-            icon={BookOpen}
-            badge="Layer 2 Analysis"
-            badgeColor="olive"
-            defaultOpen={false}
-          >
-            <div className="space-y-4 pt-3 text-xs font-sans">
-              {/* Question 1 & 2 */}
-              <div className="p-3.5 rounded-xl bg-white border border-soft-olive space-y-1">
-                <span className="text-[10px] font-mono uppercase font-bold text-olive-800">
-                  1 & 2. EXACT CLAIM & EMPIRICAL REALITY
-                </span>
-                <p className="text-charcoal leading-relaxed text-[11px]">
-                  {activeClaim.explanation}
-                </p>
-              </div>
-
-              {/* Question 3 & 4 */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-white border border-soft-olive space-y-1">
-                  <span className="text-[10px] font-mono uppercase font-bold text-olive-800">
-                    3. WHY CONTEXTUAL NUANCE MATTERS
-                  </span>
-                  <p className="text-muted-grey text-[11px] leading-relaxed">
-                    Slogans in public discourse frequently conflate first derivatives (rates of change) with static price levels. A drop in inflation does not mean grocery bills decline; it only means they climb at a moderated rate.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-white border border-soft-olive space-y-1">
-                  <span className="text-[10px] font-mono uppercase font-bold text-olive-800">
-                    4. OMITTED FACTORS & BASE EFFECTS
-                  </span>
-                  <p className="text-muted-grey text-[11px] leading-relaxed">
-                    Partisan arguments often cherry-pick a trough month (e.g. pandemic lockdown lows) as the baseline to boast artificial 20%+ rebounds, obscuring normal multi-year trend growth.
-                  </p>
-                </div>
-              </div>
-
-              {/* Question 5, 6 & 7 */}
-              <div className="p-3.5 rounded-xl bg-white border border-soft-olive space-y-2">
-                <span className="text-[10px] font-mono uppercase font-bold text-olive-800">
-                  5, 6 & 7. ALTERNATIVE EXPLANATIONS & HISTORICAL EVIDENCE
-                </span>
-                <ul className="space-y-1.5 text-[11px] text-charcoal">
-                  {activeClaim.alternativeExplanations?.map((alt, idx) => (
-                    <li key={idx} className="flex items-start space-x-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-olive-600 shrink-0 mt-1" />
-                      <span>{alt}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </DisclosureAccordion>
-
-          {/* ═══════════════════════════════════════════════════════════ */}
-          {/* ── LAYER 3: DATA PIPELINE & PROVENANCE AUDIT (PROGRESSIVE) */}
-          {/* ═══════════════════════════════════════════════════════════ */}
-          <DisclosureAccordion
-            title="Data Pipeline Architecture, Reporting Authorities & Provenance Audit"
-            subtitle="Inspect ingestion protocols, anomaly detection boundaries, and base-year harmonization."
-            icon={ShieldAlert}
-            badge="Layer 3 Provenance"
-            badgeColor="gold"
-            defaultOpen={false}
-          >
-            <div className="space-y-4 pt-3 text-xs font-mono">
-              <div className="text-[10px] font-bold text-callout-amber-text uppercase tracking-wider">
-                END-TO-END DATA PROCESSING & EMBARGO INTEGRITY PIPELINE
-              </div>
-
-              <div className="space-y-2.5">
-                {PIPELINE_STAGES.map((st) => (
-                  <div key={st.id} className="p-3 rounded-xl bg-card border border-callout-amber-border space-y-1">
-                    <div className="flex items-center space-x-2">
-                      <span className="w-5 h-5 rounded-md bg-pale-olive flex items-center justify-center font-bold text-olive-800 text-[10px] border border-soft-olive">
-                        {st.step}
-                      </span>
-                      <h5 className="font-bold text-deep-olive font-serif">{st.title}</h5>
-                    </div>
-                    <p className="text-[11px] font-sans text-muted-grey pl-7 leading-relaxed">
-                      {st.desc} — <strong>{st.details}</strong>
-                    </p>
-                  </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs font-mono">
+              <thead className="border-b border-soft-olive text-[10px] text-muted-grey uppercase">
+                <tr>
+                  <th className="py-2 pr-3">Tier</th>
+                  <th className="py-2 pr-3">Dataset</th>
+                  <th className="py-2 pr-3">Institution</th>
+                  <th className="py-2 pr-3">License / Status</th>
+                  <th className="py-2 pr-3">Active</th>
+                  <th className="py-2">Observations</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-soft-olive/60">
+                {sources.datasets.map((ds) => (
+                  <tr key={ds.dataset_code} className="hover:bg-pale-olive/30">
+                    <td className="py-2 pr-3 font-bold text-olive-800">{ds.priority_tier}</td>
+                    <td className="py-2 pr-3 text-charcoal">
+                      <div className="font-semibold">{ds.dataset_code}</div>
+                      <div className="text-[10px] text-muted-grey font-sans">{ds.official_name}</div>
+                    </td>
+                    <td className="py-2 pr-3 text-charcoal">{ds.institution_code}</td>
+                    <td className="py-2 pr-3 text-[11px]">{ds.redistribution_status}</td>
+                    <td className="py-2 pr-3">
+                      {ds.is_active ? (
+                        <span className="inline-flex items-center gap-1 text-olive-700 font-bold">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Active
+                        </span>
+                      ) : (
+                        <span className="text-muted-grey">Restricted / Disabled</span>
+                      )}
+                    </td>
+                    <td className="py-2 font-bold text-charcoal">{ds.observation_count}</td>
+                  </tr>
                 ))}
-              </div>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
-              <div className="bg-white p-4 rounded-xl border border-soft-olive grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div>
-                  <span className="text-muted-grey">Primary Official Authorities:</span>
-                  <div className="font-bold text-charcoal mt-0.5">MoSPI (NSO), RBI, SEBI, Ministry of Finance</div>
-                </div>
-                <div>
-                  <span className="text-muted-grey">Data Embargo Protocol:</span>
-                  <div className="font-bold text-charcoal mt-0.5">Automated release synchronization with official bulletins</div>
-                </div>
-                <div>
-                  <span className="text-muted-grey">Harmonization Rule:</span>
-                  <div className="font-bold text-charcoal mt-0.5">Zero synthetic fabrication for unobserved regional values</div>
-                </div>
-                <div>
-                  <span className="text-muted-grey">Epistemic Status:</span>
-                  <div className="font-bold text-olive-800 mt-0.5">Audited Public Data Records</div>
-                </div>
-              </div>
-            </div>
-          </DisclosureAccordion>
-        </div>
-      </div>
+      {inspectObsId && (
+        <ProvenanceModal
+          observationId={inspectObsId}
+          onClose={() => setInspectObsId(null)}
+        />
+      )}
     </div>
   );
 }

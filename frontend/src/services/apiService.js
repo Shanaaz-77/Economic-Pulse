@@ -2,7 +2,6 @@
 // Seamlessly delivers benchmark datasets and provides standard hooks for production API endpoints.
 
 import { INDICATORS_DATA } from '../data/indicatorsData';
-import { FINANCIAL_MARKETS_DATA } from '../data/marketsData';
 import { REGIONAL_DATA } from '../data/regionalData';
 import { RELATIONSHIPS_DATA } from '../data/relationshipsData';
 import { BASELINE_SCENARIO, PRESET_SCENARIOS, calculateScenarioImpact } from '../data/scenariosData';
@@ -14,13 +13,7 @@ import { MarketsService } from './marketsService';
 export const ApiService = {
   getIndicators: async () => Promise.resolve(INDICATORS_DATA),
   getIndicatorById: async (id) => Promise.resolve(INDICATORS_DATA.find(i => i.id === id)),
-  getFinancialMarkets: async () => {
-    try {
-      return await MarketsService.getOverview();
-    } catch {
-      return Promise.resolve(FINANCIAL_MARKETS_DATA);
-    }
-  },
+  getFinancialMarkets: async () => MarketsService.getOverview(),
   markets: MarketsService,
   getRegionalData: async () => Promise.resolve(REGIONAL_DATA),
   getStateById: async (id) => Promise.resolve(REGIONAL_DATA.states.find(s => s.id === id)),
