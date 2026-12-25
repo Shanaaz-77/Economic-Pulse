@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Cpu, CheckCircle2, AlertTriangle, Layers, GitBranch, ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const PRINCIPLES = [
   '1. Correlation is not causation.',
@@ -15,6 +16,7 @@ const PRINCIPLES = [
 ];
 
 export default function ArchitectureModal({ isOpen, onClose }) {
+  const { t, td } = useLanguage();
   if (!isOpen) return null;
 
   return (
@@ -26,7 +28,7 @@ export default function ArchitectureModal({ isOpen, onClose }) {
           <div className="flex items-center space-x-2">
             <Cpu className="w-5 h-5 text-[#CBD3BD]" />
             <h2 className="text-lg font-serif font-bold tracking-tight">
-              Antigravity ML/DL Research System Architecture
+              {t('modals.archTitle')}
             </h2>
           </div>
           <button 
@@ -43,7 +45,7 @@ export default function ArchitectureModal({ isOpen, onClose }) {
           {/* Architecture Flow Diagram */}
           <div>
             <h3 className="text-xs font-mono uppercase font-bold text-[#687747] tracking-wider mb-3">
-              SYSTEM PIPELINE FLOW
+              {t('modals.pipelineFlow')}
             </h3>
             <div className="bg-[#F2F4EC] text-[#292D27] p-5 rounded-2xl font-mono text-xs space-y-3 border border-[#CBD3BD]">
               <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-white rounded-xl border border-[#CBD3BD] shadow-sm">
@@ -88,13 +90,13 @@ export default function ArchitectureModal({ isOpen, onClose }) {
           {/* 10 Scientific Principles */}
           <div>
             <h3 className="text-xs font-mono uppercase font-bold text-[#687747] tracking-wider mb-3">
-              10 MANDATORY SCIENTIFIC & ETHICAL PRINCIPLES
+              {t('modals.principlesTitle')}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
               {PRINCIPLES.map((p, idx) => (
                 <div key={idx} className="p-3 bg-white border border-[#E1E5D8] rounded-xl flex items-start space-x-2 shadow-sm">
                   <ShieldCheck className="w-4 h-4 text-[#687747] shrink-0 mt-0.5" />
-                  <span className="font-medium text-[#292D27]">{p}</span>
+                  <span className="font-medium text-[#292D27]">{td(p)}</span>
                 </div>
               ))}
             </div>
@@ -107,7 +109,7 @@ export default function ArchitectureModal({ isOpen, onClose }) {
             onClick={onClose}
             className="px-4 py-2 bg-[#687747] hover:bg-[#546237] text-white rounded-xl text-xs font-semibold transition shadow-sm"
           >
-            Close Architecture
+            {t('common.close')}
           </button>
         </div>
       </div>

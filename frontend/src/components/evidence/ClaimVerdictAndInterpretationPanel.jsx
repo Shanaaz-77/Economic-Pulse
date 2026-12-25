@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, HelpCircle, Scale, XCircle } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export function getOutcomeBadgeStyle(outcome) {
   switch (outcome) {
@@ -22,6 +23,7 @@ export function getOutcomeBadgeStyle(outcome) {
 }
 
 export default function ClaimVerdictAndInterpretationPanel({ claim }) {
+  const { td } = useLanguage();
   if (!claim) return null;
 
   const outcome = claim.verification_outcome || claim.verdict_status;
@@ -42,7 +44,7 @@ export default function ClaimVerdictAndInterpretationPanel({ claim }) {
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border text-xs font-mono font-bold uppercase ${getOutcomeBadgeStyle(outcome)}`}
             >
               <Scale className="w-3.5 h-3.5" />
-              <span>{outcomeLabel}</span>
+              <span>{td(outcomeLabel)}</span>
             </span>
             {claim.claim_category_label && (
               <span className="px-2.5 py-1 rounded-lg bg-warm-white border border-soft-olive text-[10px] font-mono font-semibold text-olive-800 uppercase">

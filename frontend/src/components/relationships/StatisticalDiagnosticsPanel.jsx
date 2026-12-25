@@ -1,7 +1,9 @@
 import React from 'react';
 import { AlertTriangle, BarChart3, ShieldAlert } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function StatisticalDiagnosticsPanel({ analysis }) {
+  const { t, td } = useLanguage();
   if (!analysis) return null;
   const reg = analysis.regression || {};
   const sb = analysis.structural_break || {};
@@ -12,10 +14,10 @@ export default function StatisticalDiagnosticsPanel({ analysis }) {
         <div>
           <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
             <BarChart3 className="w-3.5 h-3.5" />
-            <span>STATISTICAL INTERPRETATION &amp; ECONOMETRIC DIAGNOSTICS</span>
+            <span>{t('provenance.diagBadge')}</span>
           </div>
           <h3 className="text-xl font-bold font-serif text-deep-olive mt-0.5">
-            Correlation, Confidence Interval, OLS Slope &amp; Regime Stability
+            {t('provenance.diagHeading')}
           </h3>
         </div>
         <span className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold border border-soft-olive bg-pale-olive text-olive-800 self-start">
@@ -26,12 +28,12 @@ export default function StatisticalDiagnosticsPanel({ analysis }) {
       {/* Mandatory Non-Causality Banner */}
       <div className="p-3.5 rounded-2xl border border-amber-300 bg-amber-50/75 text-xs text-amber-950 flex items-start gap-2.5">
         <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-        <p className="font-sans leading-snug font-medium">{analysis.causality_disclaimer}</p>
+        <p className="font-sans leading-snug font-medium">{td(analysis.causality_disclaimer)}</p>
       </div>
 
       {/* Plain-English Summary */}
       <div className="p-4 rounded-2xl bg-pale-olive/50 border border-soft-olive text-xs sm:text-sm font-sans text-charcoal leading-relaxed">
-        {analysis.plain_english_summary}
+        {td(analysis.plain_english_summary)}
       </div>
 
       {analysis.status === 'AVAILABLE' && (

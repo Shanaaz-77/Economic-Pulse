@@ -15,14 +15,30 @@ import {
 import { AlertTriangle, BarChart3, Clock, Info, TrendingUp } from 'lucide-react';
 import useThemeColors from '../../hooks/useThemeColors';
 import { formatSeriesValue } from './comparisonPresets';
+import { useLanguage } from '../../i18n/LanguageContext';
 
-function describeRelationshipPlainly(relationship) {
+function describeRelationshipPlainly(relationship, language = 'en') {
   const { pearson_r, spearman_rho, relationship_strength, trend_direction, sample_size, indicator_a, indicator_b } =
     relationship;
   const labelA = indicator_a?.short_label || 'Indicator A';
   const labelB = indicator_b?.short_label || 'Indicator B';
   if (pearson_r === null) {
+    if (language === 'hi') return 'सह-गति का सारांश देने के लिए पर्याप्त युग्मित अवलोकन उपलब्ध नहीं हैं।';
+    if (language === 'te') return 'సహ-చలనాన్ని సంగ్రహించడానికి తగినంత జత పరిశీలనలు లేవు.';
     return 'Insufficient paired observations to summarize co-movement.';
+  }
+  const rFixed = pearson_r.toFixed(3);
+  if (language === 'hi') {
+    const rankNote = spearman_rho !== null && Math.abs(pearson_r - spearman_rho) >= 0.18
+      ? ` स्पीयरमैन सहसंबंध (ρ = ${spearman_rho.toFixed(3)}) पियर्सन r से अलग है, जो असामान्य अवधियों का संकेत देता है।`
+      : '';
+    return `${sample_size} सत्यापित अवधियों में ${labelA} और ${labelB} के बीच सांख्यिकीय संबंध (r = ${rFixed}) देखा गया।${rankNote} 0 के करीब मान दर्शाते हैं कि दोनों संकेतक अधिकांश समय स्वतंत्र रूप से बदलते हैं।`;
+  }
+  if (language === 'te') {
+    const rankNote = spearman_rho !== null && Math.abs(pearson_r - spearman_rho) >= 0.18
+      ? ` స్పియర్‌మన్ సహసంబంధం (ρ = ${spearman_rho.toFixed(3)}) పియర్సన్ r కంటే భిన్నంగా ఉంది.`
+      : '';
+    return `${sample_size} ధృవీకరించబడిన కాలావధులలో ${labelA} మరియు ${labelB} మధ్య గణాంక సంబంధం (r = ${rFixed}) కనిపించింది.${rankNote} 0 కి దగ్గరగా ఉన్న విలువలు రెండు సూచికలు స్వతంత్రంగా కదులుతాయని సూచిస్తాయి.`;
   }
   const dirLabel = trend_direction.replaceAll('_', ' ');
   const rankDiff = spearman_rho !== null ? Math.abs(pearson_r - spearman_rho) : 0;
@@ -30,13 +46,12 @@ function describeRelationshipPlainly(relationship) {
     rankDiff >= 0.18
       ? ` Spearman rank correlation (ρ = ${spearman_rho.toFixed(3)}) differs notably from Pearson r, suggesting outlier episodes or non-linear threshold shifts.`
       : '';
-  return `Across ${sample_size} overlapping verified periods, ${labelA} and ${labelB} exhibit a ${relationship_strength} ${dirLabel} linear association (r = ${pearson_r.toFixed(
-    3
-  )}).${rankNote} Values near 0 mean both indicators move largely independently over the full sample, even if sharp short-term episodes diverge or align.`;
+  return `Across ${sample_size} overlapping verified periods, ${labelA} and ${labelB} exhibit a ${relationship_strength} ${dirLabel} linear association (r = ${rFixed}).${rankNote} Values near 0 mean both indicators move largely independently over the full sample, even if sharp short-term episodes diverge or align.`;
 }
 
 export default function RelationshipAnalysisPanel({ relationship }) {
   const themeColors = useThemeColors();
+  const { language } = useLanguage();
   const metaA = relationship?.indicator_a;
   const metaB = relationship?.indicator_b;
   const aligned = relationship?.aligned_points || [];
@@ -210,7 +225,7 @@ export default function RelationshipAnalysisPanel({ relationship }) {
                   <Info className="w-3.5 h-3.5 text-olive-700" />
                   <span>What These Statistics Mean</span>
                 </div>
-                <p className="leading-relaxed">{describeRelationshipPlainly(relationship)}</p>
+                <p className="leading-relaxed">{describeRelationshipPlainly(relationship, language)}</p>
                 {relationship.significance_note && (
                   <p className="text-[11px] font-mono text-muted-grey pt-1 border-t border-soft-olive/60">
                     {relationship.significance_note}

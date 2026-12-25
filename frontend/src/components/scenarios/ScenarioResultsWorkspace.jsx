@@ -34,6 +34,7 @@ import ImpactExplorerPanel from './ImpactExplorerPanel';
 import PolicyDecisionArenaPanel from './PolicyDecisionArenaPanel';
 import HistoricalRealityCheckPanel from './HistoricalRealityCheckPanel';
 import ResearchBriefPanel from './ResearchBriefPanel';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 function fmt(val, digits = 3) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return 'N/A';
@@ -47,12 +48,12 @@ function signed(val, digits = 3) {
 }
 
 const STUDIO_TABS = [
-  { id: 'overview', label: 'Overview & Charts', icon: BarChart3 },
-  { id: 'transmission', label: 'Transmission Engine', icon: GitBranch },
-  { id: 'impact', label: 'Impact Explorer (10)', icon: Layers },
-  { id: 'policy', label: 'Policy Decision Arena', icon: Scale },
-  { id: 'reality', label: 'Historical Reality Check', icon: History },
-  { id: 'brief', label: 'Research Brief & PDF', icon: FileText },
+  { id: 'overview', labelKey: 'scenarios.tabOverview', icon: BarChart3 },
+  { id: 'transmission', labelKey: 'scenarios.tabTransmission', icon: GitBranch },
+  { id: 'impact', labelKey: 'scenarios.tabImpact', icon: Layers },
+  { id: 'policy', labelKey: 'scenarios.tabPolicy', icon: Scale },
+  { id: 'reality', labelKey: 'scenarios.tabReality', icon: History },
+  { id: 'brief', labelKey: 'scenarios.tabBrief', icon: FileText },
 ];
 
 export default function ScenarioResultsWorkspace({
@@ -65,6 +66,7 @@ export default function ScenarioResultsWorkspace({
   researchBrief,
   onBriefLoaded,
 }) {
+  const { t } = useLanguage();
   const [studioTab, setStudioTab] = useState('overview');
   const [chartTab, setChartTab] = useState('trajectory');
   const [provenanceObsId, setProvenanceObsId] = useState(null);
@@ -160,21 +162,21 @@ export default function ScenarioResultsWorkspace({
 
         {/* Studio Workspace Navigation Tabs */}
         <div className="flex flex-wrap gap-1.5">
-          {STUDIO_TABS.map((t) => {
-            const Icon = t.icon;
+          {STUDIO_TABS.map((tabItem) => {
+            const Icon = tabItem.icon;
             return (
               <button
-                key={t.id}
+                key={tabItem.id}
                 type="button"
-                onClick={() => setStudioTab(t.id)}
+                onClick={() => setStudioTab(tabItem.id)}
                 className={`px-3 py-2 rounded-xl text-[11px] font-mono font-semibold border transition inline-flex items-center gap-1.5 ${
-                  studioTab === t.id
+                  studioTab === tabItem.id
                     ? 'bg-olive-800 text-white border-olive-800 shadow-xs'
                     : 'bg-warm-white text-charcoal border-soft-olive hover:border-olive-500'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
-                <span>{t.label}</span>
+                <span>{t(tabItem.labelKey)}</span>
               </button>
             );
           })}

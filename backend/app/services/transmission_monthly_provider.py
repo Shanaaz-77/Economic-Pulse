@@ -15,16 +15,26 @@ import io
 import json
 import logging
 from pathlib import Path
+import threading
 import time
 from typing import Any, Dict, List, Optional, Tuple
 import urllib.request
 
-from app.services.market_providers import _FRED_FETCH_LOCK, _KEY_LOCKS, _get_key_lock
+from app.services.market_providers import (
+    _FRED_FETCH_LOCK,
+    _clear_host_failure,
+    _get_key_lock,
+    _is_host_in_cooldown,
+    _record_host_failure,
+)
 
 logger = logging.getLogger("economic_pulse.transmission_monthly")
 
 CACHE_DIR = Path(__file__).resolve().parents[2] / "data_raw" / "market_cache"
 CACHE_TTL_SECONDS = 21600  # 6 hours for official monthly/annual macro series
+_TX_MEM_CACHE: Dict[str, Tuple[float, List[Tuple[str, float]], Optional[str]]] = {}
+_TX_MEM_LOCK = threading.Lock()
+_TX_BG_REFRESHES: set[str] = set()
 
 
 @dataclass(frozen=True)
@@ -150,62 +160,119 @@ MONTHLY_SERIES_CATALOG: Dict[str, MonthlySeriesMeta] = {
 }
 
 
+def _download_and_store_fred_series(
+    series_id: str, cache_path: Path
+) -> Tuple[List[Tuple[str, float]], Optional[str]]:
+    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
+    with _FRED_FETCH_LOCK:
+        req = urllib.request.Request(
+            url, headers={"User-Agent": "EconomicPulse/1.0 (Macroeconomic Research Platform)"}
+        )
+        with urllib.request.urlopen(req, timeout=5.0) as resp:
+            raw_csv = resp.read().decode("utf-8", errors="replace")
+        time.sleep(0.05)
+
+    reader = csv.reader(io.StringIO(raw_csv))
+    next(reader, None)
+    pts_raw: List[List[Any]] = []
+    for row in reader:
+        if len(row) < 2:
+            continue
+        d_str, v_str = row[0].strip(), row[1].strip()
+        if not d_str or v_str in {"", "."}:
+            continue
+        try:
+            pts_raw.append([d_str, round(float(v_str), 6)])
+        except ValueError:
+            continue
+
+    now_ts = time.time()
+    retrieved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    cache_path.write_text(
+        json.dumps({"fetched_epoch": now_ts, "retrieved_at": retrieved_at, "points": pts_raw}),
+        encoding="utf-8",
+    )
+    pts = [(str(p[0]), float(p[1])) for p in pts_raw]
+    with _TX_MEM_LOCK:
+        _TX_MEM_CACHE[cache_path.stem] = (now_ts, pts, retrieved_at)
+    _clear_host_failure("fred.stlouisfed.org")
+    return pts, retrieved_at
+
+
+def _schedule_tx_background_refresh(series_id: str, cache_key: str, cache_path: Path) -> None:
+    with _TX_MEM_LOCK:
+        if cache_key in _TX_BG_REFRESHES:
+            return
+        _TX_BG_REFRESHES.add(cache_key)
+
+    def _run() -> None:
+        try:
+            if _is_host_in_cooldown("fred.stlouisfed.org"):
+                return
+            lk = _get_key_lock(cache_key)
+            if not lk.acquire(blocking=False):
+                return
+            try:
+                _download_and_store_fred_series(series_id, cache_path)
+            except Exception as exc:
+                err_msg = f"{type(exc).__name__}: {exc}"
+                logger.warning("Background FRED fetch failed for %s: %s", series_id, err_msg)
+                _record_host_failure("fred.stlouisfed.org", err_msg)
+            finally:
+                lk.release()
+        finally:
+            with _TX_MEM_LOCK:
+                _TX_BG_REFRESHES.discard(cache_key)
+
+    threading.Thread(target=_run, daemon=True, name=f"tx-refresh-{cache_key}").start()
+
+
 def _fetch_fred_raw_pairs(series_id: str, cache_key: str) -> Tuple[List[Tuple[str, float]], Optional[str]]:
+    now_ts = time.time()
+    with _TX_MEM_LOCK:
+        mem = _TX_MEM_CACHE.get(cache_key)
+        if mem is not None and (now_ts - mem[0]) < CACHE_TTL_SECONDS:
+            return mem[1], mem[2]
+
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_path = CACHE_DIR / f"{cache_key}.json"
-    now_ts = time.time()
 
     with _get_key_lock(cache_key):
+        now_ts = time.time()
+        with _TX_MEM_LOCK:
+            mem = _TX_MEM_CACHE.get(cache_key)
+            if mem is not None and (now_ts - mem[0]) < CACHE_TTL_SECONDS:
+                return mem[1], mem[2]
+
         if cache_path.exists():
             try:
                 cached = json.loads(cache_path.read_text(encoding="utf-8"))
-                if (now_ts - float(cached.get("fetched_epoch", 0))) < CACHE_TTL_SECONDS:
-                    pts = [(str(p[0]), float(p[1])) for p in cached.get("points", [])]
-                    return pts, cached.get("retrieved_at")
+                pts = [(str(p[0]), float(p[1])) for p in cached.get("points", [])]
+                ret_at = cached.get("retrieved_at")
+                fetched_epoch = float(cached.get("fetched_epoch", 0))
+                if (now_ts - fetched_epoch) < CACHE_TTL_SECONDS:
+                    with _TX_MEM_LOCK:
+                        _TX_MEM_CACHE[cache_key] = (fetched_epoch, pts, ret_at)
+                    return pts, ret_at
+                # Stale-while-revalidate: serve verified disk cache immediately and refresh asynchronously
+                if pts:
+                    with _TX_MEM_LOCK:
+                        _TX_MEM_CACHE[cache_key] = (now_ts - CACHE_TTL_SECONDS + 120, pts, ret_at)
+                    if not _is_host_in_cooldown("fred.stlouisfed.org"):
+                        _schedule_tx_background_refresh(series_id, cache_key, cache_path)
+                    return pts, ret_at
             except Exception:
                 pass
 
+        if _is_host_in_cooldown("fred.stlouisfed.org"):
+            return [], None
+
         try:
-            url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
-            with _FRED_FETCH_LOCK:
-                req = urllib.request.Request(
-                    url, headers={"User-Agent": "EconomicPulse/1.0 (Macroeconomic Research Platform)"}
-                )
-                with urllib.request.urlopen(req, timeout=10.0) as resp:
-                    raw_csv = resp.read().decode("utf-8", errors="replace")
-                time.sleep(0.1)
-
-            reader = csv.reader(io.StringIO(raw_csv))
-            next(reader, None)
-            pts_raw: List[List[Any]] = []
-            for row in reader:
-                if len(row) < 2:
-                    continue
-                d_str, v_str = row[0].strip(), row[1].strip()
-                if not d_str or v_str in {"", "."}:
-                    continue
-                try:
-                    pts_raw.append([d_str, round(float(v_str), 6)])
-                except ValueError:
-                    continue
-
-            retrieved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-            cache_path.write_text(
-                json.dumps(
-                    {"fetched_epoch": now_ts, "retrieved_at": retrieved_at, "points": pts_raw}
-                ),
-                encoding="utf-8",
-            )
-            return [(str(p[0]), float(p[1])) for p in pts_raw], retrieved_at
+            return _download_and_store_fred_series(series_id, cache_path)
         except Exception as exc:
-            logger.warning("FRED fetch failed for %s: %s", series_id, exc)
-            if cache_path.exists():
-                try:
-                    cached = json.loads(cache_path.read_text(encoding="utf-8"))
-                    pts = [(str(p[0]), float(p[1])) for p in cached.get("points", [])]
-                    return pts, cached.get("retrieved_at")
-                except Exception:
-                    pass
+            err_msg = f"{type(exc).__name__}: {exc}"
+            logger.warning("FRED fetch failed for %s: %s", series_id, err_msg)
+            _record_host_failure("fred.stlouisfed.org", err_msg)
             return [], None
 
 

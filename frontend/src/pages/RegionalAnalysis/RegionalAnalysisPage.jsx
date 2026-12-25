@@ -28,6 +28,7 @@ import EconomyService from '../../services/economyService';
 import IndiaStateMap from '../../components/maps/IndiaStateMap';
 import HotspotIntelligenceCard from '../../components/regional/HotspotIntelligenceCard';
 import DistrictExplorerDrawer from '../../components/regional/DistrictExplorerDrawer';
+import { useLanguage } from '../../i18n/LanguageContext';
 import StateEconomicProfilePanel from '../../components/regional/StateEconomicProfilePanel';
 import ProvenanceMetaBar, { NoDataNotice } from '../../components/common/ProvenanceMetaBar';
 import ProvenanceModal from '../../components/common/ProvenanceModal';
@@ -171,6 +172,7 @@ function formatNumeric(val) {
 
 export default function RegionalAnalysisPage({ selectedState, setSelectedState }) {
   const themeColors = useThemeColors();
+  const { t, td } = useLanguage();
 
   // Base regional + indicator + source registry state
   const [regionalData, setRegionalData] = useState(null);
@@ -529,10 +531,10 @@ export default function RegionalAnalysisPage({ selectedState, setSelectedState }
             <span>REGIONAL &amp; SUB-NATIONAL ECONOMIC ANALYSIS</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Interactive India Economic Atlas &amp; Verified Benchmarks
+            {t('regional.title')}
           </h1>
           <p className="text-xs text-muted-grey mt-0.5 font-sans">
-            Official Survey of India state and union territory boundaries connected strictly to verified PostgreSQL observations—never fabricated figures or arbitrary rankings.
+            {t('regional.subtitle')}
           </p>
         </div>
 
@@ -652,7 +654,7 @@ export default function RegionalAnalysisPage({ selectedState, setSelectedState }
                     {regionalData.limitations.slice(0, 2).map((lim, i) => (
                       <div key={i} className="flex items-start gap-1.5">
                         <Info className="w-3.5 h-3.5 text-olive-700 shrink-0 mt-0.5" />
-                        <span>{lim}</span>
+                        <span>{td(lim)}</span>
                       </div>
                     ))}
                   </div>
@@ -700,7 +702,7 @@ export default function RegionalAnalysisPage({ selectedState, setSelectedState }
                       <span>ALL-INDIA REGIONAL OVERVIEW</span>
                     </div>
                     <h2 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive">
-                      Select a State or Union Territory
+                      {t('regional.selectState')}
                     </h2>
                     <p className="text-xs text-muted-grey font-sans">
                       Click any boundary on the India map or choose a priority state below to focus the atlas and inspect official data availability, pending institutional feeds, and structural notes.
@@ -1059,7 +1061,7 @@ export default function RegionalAnalysisPage({ selectedState, setSelectedState }
                     CROSS-COUNTRY BENCHMARKS
                   </div>
                   <h2 className="text-xl font-bold font-serif text-deep-olive">
-                    Verified National &amp; Global Reference Series
+                    {t('regional.countryBenchmarks')}
                   </h2>
                 </div>
                 <Globe className="w-4 h-4 text-olive-700" />

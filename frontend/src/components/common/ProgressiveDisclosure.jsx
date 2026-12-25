@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, BookOpen, ShieldCheck, Info, FileText, ArrowRight } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 /**
  * Reusable Progressive Disclosure Accordion / Panel
@@ -14,6 +15,7 @@ export function DisclosureAccordion({
   defaultOpen = false,
   children
 }) {
+  const { t, td } = useLanguage();
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   const badgeStyles = {
@@ -36,15 +38,15 @@ export function DisclosureAccordion({
           <div className="min-w-0">
             <div className="flex items-center space-x-2">
               <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${badgeStyles[badgeColor]}`}>
-                {badge}
+                {td(badge)}
               </span>
             </div>
             <h4 className="text-sm sm:text-base font-bold font-serif text-deep-olive mt-0.5 truncate">
-              {title}
+              {td(title)}
             </h4>
             {subtitle && (
               <p className="text-xs text-muted-grey font-sans mt-0.5 line-clamp-1">
-                {subtitle}
+                {td(subtitle)}
               </p>
             )}
           </div>
@@ -52,7 +54,7 @@ export function DisclosureAccordion({
 
         <div className="flex items-center space-x-2 shrink-0">
           <span className="text-[11px] font-mono text-olive-700 font-semibold hidden sm:inline">
-            {isOpen ? 'Collapse' : 'Explore'}
+            {isOpen ? t('common.collapse', 'Collapse') : t('common.explore', 'Explore')}
           </span>
           <div className={`w-7 h-7 rounded-lg bg-pale-olive flex items-center justify-center text-olive-800 border border-soft-olive transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>
             <ChevronDown className="w-4 h-4" />
@@ -78,21 +80,22 @@ export function ResearchNote({
   children,
   category = 'RESEARCH MEMORANDUM'
 }) {
+  const { t, td } = useLanguage();
   return (
     <div className="p-4 sm:p-5 rounded-2xl bg-card border border-soft-olive shadow-2xs space-y-2 relative overflow-hidden">
       <div className="flex items-center justify-between border-b border-soft-olive pb-2">
         <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-olive-800">
-          {category}
+          {td(category)}
         </span>
         {source && (
           <span className="text-[10px] font-mono text-muted-grey">
-            Source: {source}
+            {t('common.source', 'Source')}: {td(source)}
           </span>
         )}
       </div>
       {title && (
         <h4 className="text-sm font-bold font-serif text-deep-olive">
-          {title}
+          {td(title)}
         </h4>
       )}
       <div className="text-xs text-charcoal font-sans leading-relaxed space-y-2">

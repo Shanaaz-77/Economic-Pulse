@@ -29,7 +29,10 @@ _FRED_FETCH_LOCK = threading.Lock()
 _KEY_LOCKS: Dict[str, threading.Lock] = {}
 _MEMORY_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 _FAILURE_CACHE: Dict[str, Tuple[float, str]] = {}
-_FAILURE_COOLDOWN_SECONDS = 60.0
+_HOST_FAILURE_CACHE: Dict[str, Tuple[float, str]] = {}
+_BACKGROUND_REFRESHES: set[str] = set()
+_FAILURE_COOLDOWN_SECONDS = 300.0
+_HOST_FAILURE_COOLDOWN_SECONDS = 300.0
 
 
 def _get_key_lock(cache_key: str) -> threading.Lock:
@@ -93,11 +96,86 @@ def _http_get_text(url: str, timeout: float = 8.0) -> str:
         return resp.read().decode("utf-8", errors="replace")
 
 
+def _is_host_in_cooldown(host: Optional[str]) -> Optional[str]:
+    if not host:
+        return None
+    now_ts = time.time()
+    with _CACHE_LOCK:
+        entry = _HOST_FAILURE_CACHE.get(host)
+        if entry is not None and (now_ts - entry[0]) < _HOST_FAILURE_COOLDOWN_SECONDS:
+            return entry[1]
+    return None
+
+
+def _record_host_failure(host: Optional[str], err_msg: str) -> None:
+    if not host:
+        return
+    with _CACHE_LOCK:
+        _HOST_FAILURE_CACHE[host] = (time.time(), err_msg)
+
+
+def _clear_host_failure(host: Optional[str]) -> None:
+    if not host:
+        return
+    with _CACHE_LOCK:
+        _HOST_FAILURE_CACHE.pop(host, None)
+
+
+def _schedule_background_refresh(
+    cache_key: str,
+    refresh_interval_seconds: int,
+    fetcher: Any,
+    upstream_host: Optional[str] = None,
+) -> None:
+    with _CACHE_LOCK:
+        if cache_key in _BACKGROUND_REFRESHES:
+            return
+        _BACKGROUND_REFRESHES.add(cache_key)
+
+    def _run() -> None:
+        try:
+            if _is_host_in_cooldown(upstream_host):
+                return
+            key_lock = _get_key_lock(cache_key)
+            if not key_lock.acquire(blocking=False):
+                return
+            try:
+                now_ts = time.time()
+                fresh = fetcher()
+                fresh["fetched_epoch"] = now_ts
+                fresh["retrieved_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                _write_disk_cache(cache_key, fresh)
+                with _CACHE_LOCK:
+                    _MEMORY_CACHE[cache_key] = (now_ts, fresh)
+                    _FAILURE_CACHE.pop(cache_key, None)
+                _clear_host_failure(upstream_host)
+            except Exception as exc:
+                err_msg = f"{type(exc).__name__}: {exc}"
+                logger.warning("Background market refresh failed for %s (%s)", cache_key, err_msg)
+                with _CACHE_LOCK:
+                    _FAILURE_CACHE[cache_key] = (time.time(), err_msg)
+                _record_host_failure(upstream_host, err_msg)
+            finally:
+                key_lock.release()
+        finally:
+            with _CACHE_LOCK:
+                _BACKGROUND_REFRESHES.discard(cache_key)
+
+    threading.Thread(target=_run, daemon=True, name=f"mkt-refresh-{cache_key}").start()
+
+
 def _get_cached_or_fetch(
     cache_key: str,
     refresh_interval_seconds: int,
     fetcher: Any,
+    upstream_host: Optional[str] = None,
 ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    now_ts = time.time()
+    with _CACHE_LOCK:
+        mem_entry = _MEMORY_CACHE.get(cache_key)
+        if mem_entry is not None and (now_ts - mem_entry[0]) < refresh_interval_seconds:
+            return mem_entry[1], None
+
     key_lock = _get_key_lock(cache_key)
     with key_lock:
         now_ts = time.time()
@@ -113,10 +191,25 @@ def _get_cached_or_fetch(
                     _MEMORY_CACHE[cache_key] = (float(disk_payload["fetched_epoch"]), disk_payload)
                 return disk_payload, None
 
+        # Stale-while-revalidate: if cached data already exists on disk, return it immediately
+        # and refresh asynchronously in the background so slow/unreachable upstreams never block requests.
+        if disk_payload is not None:
+            with _CACHE_LOCK:
+                _MEMORY_CACHE[cache_key] = (now_ts - refresh_interval_seconds + 120, disk_payload)
+                fail_entry = _FAILURE_CACHE.get(cache_key)
+                in_key_cooldown = fail_entry is not None and (now_ts - fail_entry[0]) < _FAILURE_COOLDOWN_SECONDS
+            if not in_key_cooldown and not _is_host_in_cooldown(upstream_host):
+                _schedule_background_refresh(cache_key, refresh_interval_seconds, fetcher, upstream_host)
+            return disk_payload, None
+
         with _CACHE_LOCK:
             fail_entry = _FAILURE_CACHE.get(cache_key)
             if fail_entry is not None and (now_ts - fail_entry[0]) < _FAILURE_COOLDOWN_SECONDS:
-                return disk_payload, fail_entry[1]
+                return None, fail_entry[1]
+
+        host_err = _is_host_in_cooldown(upstream_host)
+        if host_err is not None:
+            return None, host_err
 
         try:
             fresh = fetcher()
@@ -126,16 +219,14 @@ def _get_cached_or_fetch(
             with _CACHE_LOCK:
                 _MEMORY_CACHE[cache_key] = (now_ts, fresh)
                 _FAILURE_CACHE.pop(cache_key, None)
+            _clear_host_failure(upstream_host)
             return fresh, None
         except Exception as exc:
             err_msg = f"{type(exc).__name__}: {exc}"
             logger.warning("Market provider fetch failed for %s (%s)", cache_key, err_msg)
             with _CACHE_LOCK:
                 _FAILURE_CACHE[cache_key] = (now_ts, err_msg)
-            if disk_payload is not None:
-                with _CACHE_LOCK:
-                    _MEMORY_CACHE[cache_key] = (now_ts - refresh_interval_seconds + 120, disk_payload)
-                return disk_payload, err_msg
+            _record_host_failure(upstream_host, err_msg)
             return None, err_msg
 
 
@@ -282,9 +373,9 @@ class MarketDataProvider:
             with _FRED_FETCH_LOCK:
                 raw_csv = _http_get_text(
                     f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}",
-                    timeout=10.0,
+                    timeout=5.0,
                 )
-                time.sleep(0.12)
+                time.sleep(0.05)
             cutoff = (datetime.now(timezone.utc).date() - timedelta(days=lookback_days + 30)).isoformat()
             reader = csv.reader(io.StringIO(raw_csv))
             header = next(reader, None)
@@ -307,7 +398,9 @@ class MarketDataProvider:
                 raise ValueError(f"No valid numeric rows returned by FRED for {series_id}.")
             return {"points": pts}
 
-        payload, err = _get_cached_or_fetch(cache_key, refresh_seconds, _download)
+        payload, err = _get_cached_or_fetch(
+            cache_key, refresh_seconds, _download, upstream_host="fred.stlouisfed.org"
+        )
         pts = [(str(p[0]), float(p[1])) for p in (payload or {}).get("points", [])]
         return pts, (payload or {}).get("retrieved_at"), err
 

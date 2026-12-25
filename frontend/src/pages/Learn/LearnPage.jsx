@@ -5,10 +5,12 @@ import {
 } from 'lucide-react';
 import { LEARN_DATA } from '../../data/learnData';
 import DemoDataBadge from '../../components/common/DemoDataBadge';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const TABS = ['Core Concepts', 'Historic Case Studies', 'Knowledge Check Quiz'];
 
 export default function LearnPage({ evidenceMode = false }) {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('Core Concepts');
   const [selectedConceptId, setSelectedConceptId] = useState('repo-rate');
 
@@ -43,10 +45,10 @@ export default function LearnPage({ evidenceMode = false }) {
             <span>MODULE 9: ECONOMIC LITERACY & INSIGHTS</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Learn Macroeconomics & Empirical Case Studies
+            {t('learn.title')}
           </h1>
           <p className="text-xs text-muted-grey mt-0.5 font-sans">
-            Intuitive, accessible, evidence-driven explanations of fundamental economic mechanisms, policy trade-offs, and historical crises.
+            {t('learn.subtitle')}
           </p>
         </div>
 
@@ -55,17 +57,21 @@ export default function LearnPage({ evidenceMode = false }) {
 
       {/* ── Tab Switcher ── */}
       <div className="flex items-center space-x-2">
-        {TABS.map(tab => (
+        {[
+          { id: 'Core Concepts', label: t('learn.startModule') },
+          { id: 'Historic Case Studies', label: t('relationships.eventsTab') },
+          { id: 'Knowledge Check Quiz', label: t('learn.keyTakeaways') },
+        ].map(tab => (
           <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2 rounded-xl text-xs font-mono font-semibold transition ${
-              activeTab === tab
+              activeTab === tab.id
                 ? 'bg-olive-800 text-white shadow-2xs'
                 : 'bg-white border border-soft-olive text-muted-grey hover:bg-pale-olive hover:text-charcoal'
             }`}
           >
-            {tab}
+            {tab.label}
           </button>
         ))}
       </div>

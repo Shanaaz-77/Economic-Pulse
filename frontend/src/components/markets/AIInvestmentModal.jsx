@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import MarketsService from '../../services/marketsService';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 /**
  * AIInvestmentModal — Institutional Financial Research Terminal Interface
@@ -20,6 +21,7 @@ import { useAuth } from '../../context/AuthContext';
  */
 export default function AIInvestmentModal({ asset, isOpen, onClose }) {
   const { isAuthenticated, openAuthModal } = useAuth();
+  const { t, td } = useLanguage();
   const [activeTab, setActiveTab] = useState('investigation'); // 'investigation' | 'simulation' | 'report' | 'transparency'
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
@@ -201,23 +203,23 @@ DISCLAIMER: Strictly for educational analysis. Not investment advice.`;
             <div className="space-y-1.5 max-w-2xl">
               <div className="flex items-center space-x-2 text-[10px] font-mono tracking-[0.18em] uppercase text-olive-300">
                 <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span>AI INVESTMENT INTELLIGENCE · MACRO RESEARCH TERMINAL</span>
+                <span>{t('markets.aiTerminalSubtitle', 'AI INVESTMENT INTELLIGENCE · MACRO RESEARCH TERMINAL')}</span>
               </div>
 
               <div className="flex flex-wrap items-baseline gap-2.5">
                 <h2 id="ai-investment-modal-title" className="text-2xl sm:text-3xl font-serif font-bold text-[#F8F7F4] tracking-tight">
-                  {asset.name}
+                  {td(asset.name)}
                 </h2>
                 <span className="text-xs font-mono font-medium text-olive-200 px-2 py-0.5 rounded-md bg-white/10 border border-white/15">
                   {asset.ticker}
                 </span>
                 <span className="text-xs font-mono font-semibold text-emerald-200 px-2.5 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-500/30">
-                  {asset.category}
+                  {td(asset.category)}
                 </span>
               </div>
 
               <p className="text-xs text-olive-100/80 font-sans leading-relaxed line-clamp-2">
-                {asset.macro_link || asset.macroLink || "Causal transmission analysis, upside catalysts, downside risks, and scenario boundary stress testing."}
+                {td(asset.macro_link || asset.macroLink || "Causal transmission analysis, upside catalysts, downside risks, and scenario boundary stress testing.")}
               </p>
             </div>
 
@@ -267,25 +269,25 @@ DISCLAIMER: Strictly for educational analysis. Not investment advice.`;
             {data && (
               <>
                 <div className="flex items-center space-x-1.5">
-                  <span className="text-white/50">Volatility:</span>
+                  <span className="text-white/50">{t('markets.volatility', 'Volatility')}:</span>
                   <span className="font-bold text-white">{data.volatility_annualized}% p.a.</span>
                 </div>
                 <span className="text-white/20">·</span>
                 <div className="flex items-center space-x-1.5">
-                  <span className="text-white/50">Regime:</span>
-                  <span className="font-semibold text-olive-100">{data.volatility_regime}</span>
+                  <span className="text-white/50">{t('markets.regime', 'Regime')}:</span>
+                  <span className="font-semibold text-olive-100">{td(data.volatility_regime)}</span>
                 </div>
                 <span className="text-white/20">·</span>
                 <div className="flex items-center space-x-1">
                   <span className="px-2 py-0.2 rounded bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-bold uppercase">
-                    {data.data_status || 'Demo Benchmark Series'}
+                    {td(data.data_status || 'Demo Benchmark Series')}
                   </span>
                 </div>
               </>
             )}
             <div className="md:ml-auto flex items-center space-x-1.5 text-white/60 text-[10px]">
-              <span>Source:</span>
-              <span className="text-white/80">{asset.data_source || 'Official National Exchange / RBI'}</span>
+              <span>{t('common.source', 'Source')}:</span>
+              <span className="text-white/80">{td(asset.data_source || 'Official National Exchange / RBI')}</span>
             </div>
           </div>
         </div>
@@ -297,11 +299,11 @@ DISCLAIMER: Strictly for educational analysis. Not investment advice.`;
           <div className="flex items-center space-x-2.5 overflow-hidden">
             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
             <span className="text-amber-950 font-sans truncate sm:whitespace-normal">
-              <strong className="font-semibold text-amber-900">Educational & Macroeconomic Research Only:</strong> Economic Pulse does not offer investment advice or return guarantees. Boundary simulations are illustrative.
+              <strong className="font-semibold text-amber-900">{t('markets.educationalResearchOnly', 'Educational & Macroeconomic Research Only:')}</strong> {t('markets.noInvestmentAdvice', 'Economic Pulse does not offer investment advice or return guarantees. Boundary simulations are illustrative.')}
             </span>
           </div>
           <span className="hidden lg:inline-block text-[11px] font-mono text-amber-800/80 shrink-0 font-medium">
-            Non-Advisory Research Terminal
+            {t('markets.nonAdvisoryTerminal', 'Non-Advisory Research Terminal')}
           </span>
         </div>
 
@@ -311,10 +313,10 @@ DISCLAIMER: Strictly for educational analysis. Not investment advice.`;
         <div className="shrink-0 bg-warm-white border-b border-soft-olive px-6 sm:px-8 pt-3 flex items-center justify-between overflow-x-auto custom-scrollbar">
           <div className="flex space-x-2 sm:space-x-3">
             {[
-              { id: 'investigation', label: '1. AI Macro Investigation', icon: Compass },
-              { id: 'simulation', label: '2. "If I Invest ₹10,000..." Simulation', icon: Calculator },
-              { id: 'report', label: '3. Structured Research Report', icon: FileText },
-              { id: 'transparency', label: '4. AI Transparency & Audit', icon: HelpCircle }
+              { id: 'investigation', label: t('markets.tabInvestigation', '1. AI Macro Investigation'), icon: Compass },
+              { id: 'simulation', label: t('markets.tabSimulation', '2. "If I Invest ₹10,000..." Simulation'), icon: Calculator },
+              { id: 'report', label: t('markets.tabReport', '3. Structured Research Report'), icon: FileText },
+              { id: 'transparency', label: t('markets.tabTransparency', '4. AI Transparency & Audit'), icon: HelpCircle }
             ].map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -344,8 +346,8 @@ DISCLAIMER: Strictly for educational analysis. Not investment advice.`;
             <div className="py-24 flex flex-col items-center justify-center space-y-4">
               <div className="w-10 h-10 border-3 border-olive-300 border-t-olive-800 rounded-full animate-spin" />
               <div className="text-center space-y-1">
-                <p className="text-sm font-serif font-bold text-deep-olive">Synthesizing Macroeconomic Intelligence</p>
-                <p className="text-xs font-mono text-muted-grey">Evaluating causal matrices, transmission channels & scenario boundaries…</p>
+                <p className="text-sm font-serif font-bold text-deep-olive">{t('markets.synthesizingTitle', 'Synthesizing Macroeconomic Intelligence')}</p>
+                <p className="text-xs font-mono text-muted-grey">{t('markets.synthesizingSub', 'Evaluating causal matrices, transmission channels & scenario boundaries…')}</p>
               </div>
             </div>
           ) : authRequired ? (

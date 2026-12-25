@@ -9,6 +9,7 @@ import EconomyService from '../../services/economyService';
 import MlService from '../../services/mlService';
 import ProvenanceMetaBar, { NoDataNotice } from '../../components/common/ProvenanceMetaBar';
 import useThemeColors from '../../hooks/useThemeColors';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const REGIONS = [
   { code: 'IND', name: 'India' },
@@ -18,6 +19,7 @@ const REGIONS = [
 
 export default function ForecastsPage() {
   const themeColors = useThemeColors();
+  const { t } = useLanguage();
   const [regionCode, setRegionCode] = useState('IND');
   const [indicators, setIndicators] = useState([]);
   const [selectedCode, setSelectedCode] = useState('WB_GDP_CURRENT_USD');
@@ -133,10 +135,10 @@ export default function ForecastsPage() {
             <span>ML FORECASTING, WALK-FORWARD EVALUATION & UNCERTAINTY</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Macroeconomic Forecasts & Model Comparison
+            {t('forecasts.title')}
           </h1>
           <p className="text-xs text-muted-grey mt-0.5 font-sans">
-            Distinguishes verified historical observations from model-generated estimates (`Derived_Model`), showing honest coverage gates and walk-forward intervals.
+            {t('forecasts.subtitle')}
           </p>
         </div>
 

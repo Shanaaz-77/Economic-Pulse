@@ -6,9 +6,11 @@ import ScenarioConfigPanel from '../../components/scenarios/ScenarioConfigPanel'
 import ScenarioResultsWorkspace from '../../components/scenarios/ScenarioResultsWorkspace';
 import ScenarioComparatorPanel from '../../components/scenarios/ScenarioComparatorPanel';
 import SavedScenariosWorkspace from '../../components/scenarios/SavedScenariosWorkspace';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function ScenariosPage() {
   const { isAuthenticated, openAuthModal } = useAuth();
+  const { t } = useLanguage();
 
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [categories, setCategories] = useState([]);
@@ -424,10 +426,10 @@ export default function ScenariosPage() {
             <span>ECONOMIC PULSE SCENARIO LAB • UNDERSTAND THE ECONOMY. EXPLORE THE TRADE-OFFS.</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Macroeconomic Scenario Laboratory
+            {t('scenarios.title')}
           </h1>
           <p className="text-xs text-muted-grey mt-0.5 font-sans max-w-3xl">
-            Construct single or multi-shock counterfactual experiments, inspect interactive transmission mechanisms and sectoral exposures, compare non-ranked policy trade-offs, cross-check against historical crisis episodes, and export traceable 12-section PDF briefs.
+            {t('scenarios.subtitle')}
           </p>
         </div>
       </div>

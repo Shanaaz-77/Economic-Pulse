@@ -11,6 +11,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function ScenarioConfigPanel({
   categories = [],
@@ -52,6 +53,7 @@ export default function ScenarioConfigPanel({
   isAuthenticated,
   onOpenLoginHint,
 }) {
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredTemplates = useMemo(() => {
@@ -571,7 +573,7 @@ export default function ScenarioConfigPanel({
             className="flex-1 py-2.5 px-4 rounded-xl bg-olive-800 text-white text-xs font-semibold hover:bg-olive-900 disabled:opacity-50 inline-flex items-center justify-center gap-2 transition"
           >
             <Play className="w-3.5 h-3.5" />
-            <span>{running ? 'Running Empirical Engine...' : 'Run Scenario Simulation'}</span>
+            <span>{running ? t('panels.runningSimulation') : t('panels.runSimulation')}</span>
           </button>
 
           {isAuthenticated ? (
@@ -582,7 +584,7 @@ export default function ScenarioConfigPanel({
               className="px-4 py-2.5 rounded-xl border border-olive-700 bg-pale-olive text-olive-900 text-xs font-semibold hover:bg-olive-100 disabled:opacity-50 inline-flex items-center gap-1.5 transition"
             >
               <BookmarkPlus className="w-3.5 h-3.5" />
-              <span>{saving ? 'Saving...' : 'Save Scenario'}</span>
+              <span>{saving ? t('panels.savingScenario') : t('panels.saveScenario')}</span>
             </button>
           ) : (
             <button

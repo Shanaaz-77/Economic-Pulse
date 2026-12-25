@@ -1,12 +1,14 @@
 import React from 'react';
 import { TrendingUp, TrendingDown, ArrowUpRight, ShieldCheck } from 'lucide-react';
 import Sparkline from '../Sparkline';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function MarketCard({
   item,
   onClick,
   evidenceMode = false
 }) {
+  const { t } = useLanguage();
   const isUp = item.changePercent > 0;
   const isDown = item.changePercent < 0;
 
@@ -67,7 +69,7 @@ export default function MarketCard({
       </div>
 
       <div className="pt-2.5 border-t border-soft-olive text-[11px] font-sans text-muted-grey line-clamp-2">
-        {item.macroLink || 'Key barometer of financial conditions and risk appetite.'}
+        {item.macroLink || t('cards.marketFallbackLink')}
       </div>
 
       {evidenceMode && item.peRatio && (

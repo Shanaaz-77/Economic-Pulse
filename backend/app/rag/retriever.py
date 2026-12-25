@@ -81,6 +81,153 @@ _DOMAIN_SYNONYMS: Dict[str, Tuple[str, ...]] = {
     "deficit": ("fiscal deficit", "current account deficit", "twin deficits"),
 }
 
+_MULTILINGUAL_TERM_MAP: Dict[str, str] = {
+    # Hindi (Devanagari) & Hinglish
+    "भारत": "india",
+    "भारतीय": "india indian",
+    "bharat": "india",
+    "hindustan": "india",
+    "जीडीपी": "gdp",
+    "सकल घरेलू उत्पाद": "gdp gross domestic product",
+    "मुद्रास्फीति": "inflation cpi",
+    "महंगाई": "inflation cpi prices",
+    "mehangai": "inflation cpi prices",
+    "mahangai": "inflation cpi prices",
+    "mudrasfiti": "inflation cpi",
+    "सीपीआई": "cpi inflation",
+    "डब्ल्यूपीआई": "wpi inflation",
+    "बेरोजगारी": "unemployment jobs plfs",
+    "रोजगार": "employment jobs plfs",
+    "berozgari": "unemployment jobs plfs",
+    "rozgar": "employment jobs plfs",
+    "नौकरी": "jobs employment",
+    "naukri": "jobs employment",
+    "रेपो": "repo rate rbi",
+    "ब्याज": "interest rate repo",
+    "byaj": "interest rate repo",
+    "व्यापार": "trade exports imports",
+    "निर्यात": "exports trade",
+    "आयात": "imports trade",
+    "vyapar": "trade exports imports",
+    "niryat": "exports trade",
+    "aayat": "imports trade",
+    "रुपया": "rupee usd inr exchange rate",
+    "रुपये": "rupee usd inr exchange rate",
+    "rupaya": "rupee usd inr exchange rate",
+    "डॉलर": "dollar usd inr",
+    "अर्थव्यवस्था": "economy india gdp",
+    "arthvyavastha": "economy india gdp",
+    "अर्थशास्त्र": "economy",
+    "राज्य": "state regional gsdp",
+    "राज्यों": "states regional gsdp",
+    "rajya": "state regional gsdp",
+    "महाराष्ट्र": "maharashtra",
+    "तमिलनाडु": "tamil nadu",
+    "कर्नाटक": "karnataka",
+    "तेलंगाना": "telangana",
+    "आंध्र प्रदेश": "andhra pradesh",
+    "उत्तर प्रदेश": "uttar pradesh",
+    "गुजरात": "gujarat",
+    "पूर्वानुमान": "forecast forecasts",
+    "परिदृश्य": "scenario scenarios",
+    "कच्चे तेल": "crude oil",
+    "कच्चा तेल": "crude oil",
+    "tel": "crude oil",
+    "डैशबोर्ड": "dashboard features",
+    "उपयोग": "use dashboard features",
+    "तुलना": "compare comparison",
+    "अंतर": "difference between",
+    "क्या है": "what is",
+    "कैसे": "how",
+    "क्यों": "why",
+    "kya hai": "what is",
+    "kaise": "how",
+    "kyon": "why",
+    "kyu": "why",
+    "batao": "explain",
+    "samjhao": "explain",
+    "kitni": "current",
+    "kitna": "current",
+    "aur": "and",
+    # Telugu & Tenglish
+    "భారతదేశం": "india",
+    "భారత్": "india",
+    "భారత": "india",
+    "bharatadesam": "india",
+    "జీడీపీ": "gdp",
+    "ద్రవ్యోల్బణం": "inflation cpi",
+    "ధరలు": "inflation cpi prices",
+    "dravyolbanam": "inflation cpi",
+    "dharalu": "inflation cpi prices",
+    "నిరుద్యోగం": "unemployment jobs plfs",
+    "ఉద్యోగాలు": "employment jobs plfs",
+    "nirudyogam": "unemployment jobs plfs",
+    "udyogalu": "employment jobs plfs",
+    "రెపో": "repo rate rbi",
+    "వడ్డీ": "interest rate repo",
+    "vaddi": "interest rate repo",
+    "వాణిజ్యం": "trade exports imports",
+    "వ్యాపారం": "trade exports imports",
+    "ఎగుమతులు": "exports trade",
+    "దిగుమతులు": "imports trade",
+    "egumathulu": "exports trade",
+    "digumathulu": "imports trade",
+    "ఎగుమతి": "exports trade",
+    "దిగుమతి": "imports trade",
+    "egumathi": "exports trade",
+    "digumathi": "imports trade",
+    "రూపాయి": "rupee usd inr exchange rate",
+    "డాలర్": "dollar usd inr",
+    "ఆర్థిక వ్యవస్థ": "economy india gdp",
+    "ఆర్థిక": "economy",
+    "arthika": "economy",
+    "రాష్ట్రం": "state regional gsdp",
+    "రాష్ట్రాలు": "states regional gsdp",
+    "rashtram": "state regional gsdp",
+    "మహారాష్ట్ర": "maharashtra",
+    "తమిళనాడు": "tamil nadu",
+    "కర్ణాటక": "karnataka",
+    "తెలంగాణ": "telangana",
+    "ఆంధ్రప్రదేశ్": "andhra pradesh",
+    "అంచనాలు": "forecast forecasts",
+    "అంచనా": "forecast",
+    "anchana": "forecast",
+    "దృశ్యాలు": "scenario scenarios",
+    "ముడి చమురు": "crude oil",
+    "చమురు": "crude oil",
+    "డ్యాష్‌బోర్డ్": "dashboard features",
+    "డ్యాష్బోర్డ్": "dashboard features",
+    "వినియోగం": "use dashboard",
+    "పోలిక": "compare comparison",
+    "పోల్చండి": "compare",
+    "తేడా": "difference between",
+    "ఏమిటి": "what is",
+    "అంటే ఏమిటి": "what is",
+    "ante enti": "what is",
+    "enti": "what is",
+    "ఎలా": "how",
+    "ela": "how",
+    "ఎందుకు": "why",
+    "enduku": "why",
+    "ఎంత": "current",
+    "entha": "current",
+    "వివరించండి": "explain",
+    "cheppandi": "explain",
+    "మరియు": "and",
+}
+
+
+def normalize_multilingual_query(query: str) -> str:
+    """Append English retrieval equivalents for Hindi, Hinglish, Telugu, and Tenglish terms."""
+    q_lower = query.strip().lower()
+    extra_terms: List[str] = []
+    for src, target in _MULTILINGUAL_TERM_MAP.items():
+        if src in q_lower:
+            extra_terms.append(target)
+    if not extra_terms:
+        return query
+    return f"{query} {' '.join(extra_terms)}"
+
 
 def _tokenize(text: str) -> List[str]:
     return re.findall(r"[a-z0-9]+", text.lower())
@@ -258,7 +405,8 @@ class HybridRagIndex:
         return base_tokens, [t for t in expanded if t not in base_tokens]
 
     def retrieve(self, query: str, top_k: int = 5) -> RetrievalResult:
-        query_lower = query.strip().lower()
+        normalized_query = normalize_multilingual_query(query)
+        query_lower = normalized_query.strip().lower()
         base_tokens = _content_tokens(query_lower)
         intent = self._classify_intent(query_lower)
 

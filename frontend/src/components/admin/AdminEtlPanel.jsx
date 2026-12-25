@@ -3,8 +3,10 @@ import {
   Activity, AlertCircle, CheckCircle2, RefreshCw, ShieldAlert, XCircle
 } from 'lucide-react';
 import AdminService from '../../services/adminService';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function AdminEtlPanel({ onActionBanner }) {
+  const { t } = useLanguage();
   const [jobs, setJobs] = useState([]);
   const [quarantined, setQuarantined] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -83,7 +85,7 @@ export default function AdminEtlPanel({ onActionBanner }) {
     return (
       <div className="p-8 rounded-3xl border border-soft-olive bg-card text-center text-xs font-mono text-muted-grey flex items-center justify-center gap-2">
         <RefreshCw className="w-4 h-4 animate-spin text-olive-700" />
-        <span>Loading ETL jobs and quarantined Data Quality items...</span>
+        <span>{t('admin.loadingEtl')}</span>
       </div>
     );
   }
@@ -109,10 +111,10 @@ export default function AdminEtlPanel({ onActionBanner }) {
         <div className="flex items-center justify-between pb-3 border-b border-soft-olive">
           <div>
             <div className="text-[10px] font-mono font-bold uppercase text-olive-800">
-              ANALYST DATA QUALITY REVIEW GATE
+              {t('admin.dqGateBadge')}
             </div>
             <h3 className="text-lg font-bold font-serif text-deep-olive">
-              Quarantined Observations ({quarantined.length})
+              {t('admin.quarantinedTitle', { count: quarantined.length })}
             </h3>
           </div>
           <button
@@ -121,14 +123,14 @@ export default function AdminEtlPanel({ onActionBanner }) {
             className="px-3 py-1.5 rounded-xl border border-soft-olive text-xs font-mono text-olive-800 hover:bg-pale-olive inline-flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
+            <span>{t('common.refresh')}</span>
           </button>
         </div>
 
         {quarantined.length === 0 ? (
           <div className="text-xs font-mono text-muted-grey py-4 flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-olive-700" />
-            <span>No staging observations currently quarantined.</span>
+            <span>{t('admin.noQuarantined')}</span>
           </div>
         ) : (
           <div className="space-y-3">
@@ -163,7 +165,7 @@ export default function AdminEtlPanel({ onActionBanner }) {
                       className="px-3.5 py-2 rounded-xl bg-olive-800 text-white text-xs font-semibold hover:bg-olive-900 transition inline-flex items-center gap-1.5"
                     >
                       <ShieldAlert className="w-3.5 h-3.5" />
-                      <span>Review & Resolve</span>
+                      <span>{t('admin.reviewAndResolve')}</span>
                     </button>
                   </div>
                 </div>
@@ -176,17 +178,17 @@ export default function AdminEtlPanel({ onActionBanner }) {
       {/* Recent Ingestion Jobs */}
       <section className="bg-card rounded-3xl border border-soft-olive p-5 space-y-4">
         <div className="text-[10px] font-mono font-bold uppercase text-olive-800">
-          RAW INGESTION JOB HISTORY ({jobs.length})
+          {t('admin.rawJobHistory', { count: jobs.length })}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-mono">
             <thead className="border-b border-soft-olive text-[10px] text-muted-grey uppercase">
               <tr>
-                <th className="py-2 pr-3">Dataset</th>
-                <th className="py-2 pr-3">Target Hint</th>
-                <th className="py-2 pr-3">Status</th>
-                <th className="py-2 pr-3">Fetched / Passed / Quarantined</th>
-                <th className="py-2">Actions</th>
+                <th className="py-2 pr-3">{t('admin.colDataset')}</th>
+                <th className="py-2 pr-3">{t('admin.colTargetHint')}</th>
+                <th className="py-2 pr-3">{t('admin.colStatus')}</th>
+                <th className="py-2 pr-3">{t('admin.colCounts')}</th>
+                <th className="py-2">{t('admin.colActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-soft-olive/60">

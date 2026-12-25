@@ -7,6 +7,7 @@ import {
   BookOpen,
   ShieldAlert,
 } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const EVIDENCE_BADGES = {
   OBSERVED_STATISTICAL: {
@@ -32,13 +33,14 @@ const EVIDENCE_BADGES = {
 };
 
 export default function TransmissionExplorerPanel({ nodes = [] }) {
+  const { t, td } = useLanguage();
   const [selectedStep, setSelectedStep] = useState(nodes[0]?.step_order || 1);
   const activeNode = nodes.find((n) => n.step_order === selectedStep) || nodes[0];
 
   if (!nodes.length) {
     return (
       <div className="p-6 text-xs text-muted-grey font-mono">
-        No transmission pathway nodes returned for this scenario.
+        {t('scenarios.noTransmissionNodes', 'No transmission pathway nodes returned for this scenario.')}
       </div>
     );
   }
@@ -48,8 +50,8 @@ export default function TransmissionExplorerPanel({ nodes = [] }) {
       <div className="p-3.5 rounded-2xl bg-pale-olive/50 border border-soft-olive text-xs flex items-start gap-2.5">
         <GitBranch className="w-4 h-4 text-olive-800 shrink-0 mt-0.5" />
         <div className="text-charcoal leading-relaxed">
-          <strong className="font-serif text-deep-olive">Interactive Economic Transmission Explorer:</strong>{' '}
-          Inspect each mechanism link below. Observed OLS sensitivity is explicitly separated from theoretical channels and missing domestic datasets—correlation never proves causal effect.
+          <strong className="font-serif text-deep-olive">{t('scenarios.transmissionExplorerTitle', 'Interactive Economic Transmission Explorer:')}</strong>{' '}
+          {t('scenarios.transmissionExplorerDesc', 'Inspect each mechanism link below. Observed OLS sensitivity is explicitly separated from theoretical channels and missing domestic datasets—correlation never proves causal effect.')}
         </div>
       </div>
 
@@ -70,7 +72,7 @@ export default function TransmissionExplorerPanel({ nodes = [] }) {
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 text-[10px] font-mono uppercase">
-                  <span className="font-bold text-olive-800">Link {node.step_order}</span>
+                  <span className="font-bold text-olive-800">{t('scenarios.linkLabel', 'Link')} {node.step_order}</span>
                   {node.empirical_status === 'EMPIRICAL_COMPUTED' ? (
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                   ) : node.empirical_status === 'UNAVAILABLE_MISSING_DATA' ? (
@@ -80,10 +82,10 @@ export default function TransmissionExplorerPanel({ nodes = [] }) {
                   )}
                 </div>
                 <div className="text-xs font-bold font-serif text-deep-olive leading-snug">
-                  {node.node_label}
+                  {td(node.node_label)}
                 </div>
                 <div className={`inline-block px-2 py-0.5 rounded-lg border text-[9px] font-mono font-semibold ${badge.cls}`}>
-                  {badge.label}
+                  {td(badge.label)}
                 </div>
               </button>
               {idx < nodes.length - 1 && (
@@ -102,10 +104,10 @@ export default function TransmissionExplorerPanel({ nodes = [] }) {
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-soft-olive">
             <div>
               <div className="text-[10px] font-mono uppercase text-olive-800 font-bold">
-                Step {activeNode.step_order} • {activeNode.channel_role}
+                {t('scenarios.stepLabel', 'Step')} {activeNode.step_order} • {td(activeNode.channel_role)}
               </div>
               <h4 className="text-base font-bold font-serif text-deep-olive">
-                {activeNode.node_label}
+                {td(activeNode.node_label)}
               </h4>
             </div>
             <span
@@ -113,27 +115,27 @@ export default function TransmissionExplorerPanel({ nodes = [] }) {
                 (EVIDENCE_BADGES[activeNode.evidence_type] || EVIDENCE_BADGES.ECONOMIC_THEORY).cls
               }`}
             >
-              {(EVIDENCE_BADGES[activeNode.evidence_type] || EVIDENCE_BADGES.ECONOMIC_THEORY).label}
+              {td((EVIDENCE_BADGES[activeNode.evidence_type] || EVIDENCE_BADGES.ECONOMIC_THEORY).label)}
             </span>
           </div>
 
-          <p className="text-charcoal leading-relaxed">{activeNode.empirical_link_note}</p>
+          <p className="text-charcoal leading-relaxed">{td(activeNode.empirical_link_note)}</p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px]">
             <div className="p-2.5 rounded-xl bg-warm-white border border-soft-olive">
-              <div className="text-[9px] uppercase text-muted-grey">Direction</div>
-              <div className="font-bold text-charcoal uppercase">{activeNode.direction}</div>
+              <div className="text-[9px] uppercase text-muted-grey">{t('scenarios.directionLabel', 'Direction')}</div>
+              <div className="font-bold text-charcoal uppercase">{td(activeNode.direction)}</div>
             </div>
             <div className="p-2.5 rounded-xl bg-warm-white border border-soft-olive">
               <div className="text-[9px] uppercase text-muted-grey">Pearson r</div>
               <div className="font-bold text-charcoal">
                 {activeNode.pearson_r !== null && activeNode.pearson_r !== undefined
                   ? activeNode.pearson_r
-                  : 'N/A (Theory/Input)'}
+                  : t('scenarios.naTheoryInput', 'N/A (Theory/Input)')}
               </div>
             </div>
             <div className="p-2.5 rounded-xl bg-warm-white border border-soft-olive">
-              <div className="text-[9px] uppercase text-muted-grey">Fit R² / Sample n</div>
+              <div className="text-[9px] uppercase text-muted-grey">{t('scenarios.fitRSampleN', 'Fit R² / Sample n')}</div>
               <div className="font-bold text-charcoal">
                 {activeNode.r_squared !== null && activeNode.r_squared !== undefined
                   ? `R²=${activeNode.r_squared} (n=${activeNode.sample_size})`
@@ -141,21 +143,21 @@ export default function TransmissionExplorerPanel({ nodes = [] }) {
               </div>
             </div>
             <div className="p-2.5 rounded-xl bg-warm-white border border-soft-olive">
-              <div className="text-[9px] uppercase text-muted-grey">Transmission Lag</div>
-              <div className="font-bold text-charcoal">{activeNode.lag_periods} periods</div>
+              <div className="text-[9px] uppercase text-muted-grey">{t('scenarios.transmissionLag', 'Transmission Lag')}</div>
+              <div className="font-bold text-charcoal">{activeNode.lag_periods} {t('scenarios.periodsUnit', 'periods')}</div>
             </div>
           </div>
 
           {activeNode.missing_indicators?.length > 0 && (
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-mono">
-              Missing Official Indicators Preventing Empirical Verification of Link:{' '}
+              {t('scenarios.missingOfficialIndicatorsLink', 'Missing Official Indicators Preventing Empirical Verification of Link:')}{' '}
               <strong>{activeNode.missing_indicators.join(', ')}</strong>
             </div>
           )}
 
           <div className="flex items-start gap-2 text-[11px] text-muted-grey pt-1">
             <ShieldAlert className="w-3.5 h-3.5 text-olive-700 shrink-0 mt-0.5" />
-            <span>{activeNode.non_causality_note}</span>
+            <span>{td(activeNode.non_causality_note)}</span>
           </div>
         </div>
       )}

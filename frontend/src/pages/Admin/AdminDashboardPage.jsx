@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 import AdminService from '../../services/adminService';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import AdminEtlPanel from '../../components/admin/AdminEtlPanel';
@@ -56,6 +57,7 @@ function OutcomeBadge({ outcome }) {
 
 export default function AdminDashboardPage({ setCurrentTab }) {
   const { user, isAuthenticated, isAdmin, openAuthModal } = useAuth();
+  const { t } = useLanguage();
   const [activeSubTab, setActiveSubTab] = useState('users'); // 'users' | 'audit'
 
   // Stats state
@@ -176,12 +178,10 @@ export default function AdminDashboardPage({ setCurrentTab }) {
             <ShieldAlert className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-bold font-serif text-deep-olive">
-            {isAuthenticated ? 'Administrator Access Required' : 'Authentication Required'}
+            {isAuthenticated ? t('admin.accessRequired') : t('admin.authRequired')}
           </h1>
           <p className="text-xs sm:text-sm text-muted-grey max-w-md mx-auto leading-relaxed">
-            {isAuthenticated
-              ? 'Your current account role does not include administrative permissions. All Admin Console operations and APIs are strictly restricted to authorized administrators.'
-              : 'Please sign in with an administrator account to access user management, role governance, and security audit logs.'}
+            {t('admin.subtitle')}
           </p>
           <div className="flex items-center justify-center gap-3 pt-2">
             {!isAuthenticated && (
@@ -190,7 +190,7 @@ export default function AdminDashboardPage({ setCurrentTab }) {
                 onClick={() => openAuthModal('login')}
                 className="px-4 py-2 rounded-xl bg-sidebar-olive text-white text-xs font-semibold hover:bg-olive-800 transition"
               >
-                Sign In
+                {t('auth.signIn')}
               </button>
             )}
             <button
@@ -198,7 +198,7 @@ export default function AdminDashboardPage({ setCurrentTab }) {
               onClick={() => setCurrentTab?.('home')}
               className="px-4 py-2 rounded-xl border border-soft-olive bg-warm-white text-xs font-semibold text-charcoal hover:bg-pale-olive transition"
             >
-              Return to Executive Pulse
+              {t('nav.home')}
             </button>
           </div>
         </div>
@@ -312,17 +312,17 @@ export default function AdminDashboardPage({ setCurrentTab }) {
             <span>ADMINISTRATION: ACCESS GOVERNANCE & AUDIT CONSOLE</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Admin Console & Security Operations
+            {t('admin.title')}
           </h1>
           <p className="text-xs text-muted-grey mt-0.5 font-sans">
-            Live PostgreSQL telemetry, account status controls, role-based access management, and immutable security audit events.
+            {t('admin.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <div className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-card border border-soft-olive text-[11px] font-mono text-charcoal">
             <Database className="w-3.5 h-3.5 text-olive-700" />
-            <span>PostgreSQL: {stats?.database_status || 'checking...'}</span>
+            <span>PostgreSQL: {stats?.database_status || t('common.loading')}</span>
           </div>
           <button
             type="button"
@@ -330,7 +330,7 @@ export default function AdminDashboardPage({ setCurrentTab }) {
             className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-sidebar-olive hover:bg-olive-800 text-white text-xs font-semibold transition shadow-2xs"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
+            <span>{t('common.refresh')}</span>
           </button>
         </div>
       </div>
@@ -383,7 +383,7 @@ export default function AdminDashboardPage({ setCurrentTab }) {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
             <div className="card-premium p-4 space-y-1">
               <div className="flex items-center justify-between text-[10px] font-mono uppercase text-muted-grey">
-                <span>Total Users</span>
+                <span>{t('admin.totalUsers')}</span>
                 <Users className="w-3.5 h-3.5 text-olive-700" />
               </div>
               <div className="text-2xl font-bold font-serif text-deep-olive">{stats.total_users}</div>
@@ -440,7 +440,7 @@ export default function AdminDashboardPage({ setCurrentTab }) {
           }`}
         >
           <UserCog className="w-3.5 h-3.5" />
-          <span>Users & Role Management</span>
+          <span>{t('admin.usersTab')}</span>
         </button>
         <button
           type="button"
@@ -452,7 +452,7 @@ export default function AdminDashboardPage({ setCurrentTab }) {
           }`}
         >
           <FileText className="w-3.5 h-3.5" />
-          <span>Security Audit Trail</span>
+          <span>{t('admin.auditTab')}</span>
         </button>
         <button
           type="button"
@@ -464,7 +464,7 @@ export default function AdminDashboardPage({ setCurrentTab }) {
           }`}
         >
           <Database className="w-3.5 h-3.5" />
-          <span>ETL & Data Quality Review</span>
+          <span>{t('admin.etlTab')}</span>
         </button>
         <button
           type="button"
@@ -476,7 +476,7 @@ export default function AdminDashboardPage({ setCurrentTab }) {
           }`}
         >
           <Activity className="w-3.5 h-3.5" />
-          <span>ML Governance & Training</span>
+          <span>{t('admin.mlTab')}</span>
         </button>
         <button
           type="button"
@@ -488,7 +488,7 @@ export default function AdminDashboardPage({ setCurrentTab }) {
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span>System & Security Monitoring</span>
+          <span>{t('admin.monitoringTab')}</span>
         </button>
       </div>
 

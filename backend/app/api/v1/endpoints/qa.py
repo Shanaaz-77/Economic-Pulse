@@ -1,6 +1,6 @@
 """RBAC-protected RAG AI Assistant endpoints for Economic Pulse."""
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.core.permissions import (
     AuthenticatedPrincipal,
@@ -21,9 +21,10 @@ router = APIRouter()
     summary="Get curated starter questions for the Economic Pulse AI Assistant",
 )
 def get_qa_suggestions(
+    language: str = Query(default="en", pattern="^(en|hi|te)$"),
     _principal: AuthenticatedPrincipal = Depends(require_permission(Permission.ANALYTICS_USE)),
 ):
-    return RagSuggestionsResponse(suggestions=RagAssistantService.get_suggestions())
+    return RagSuggestionsResponse(suggestions=RagAssistantService.get_suggestions(language=language))
 
 
 @router.post(
@@ -38,7 +39,7 @@ def ask_rag_assistant(
 ):
     ip = extract_client_ip(request)
     auth_rate_limiter.check(f"qa:{principal.user.id}:{ip}", max_requests=30)
-    result = RagAssistantService.answer_question(payload.question)
+    result = RagAssistantService.answer_question(payload.question, language=payload.language)
     return RagAskResponse(
         answer=result.answer,
         abstained=result.abstained,

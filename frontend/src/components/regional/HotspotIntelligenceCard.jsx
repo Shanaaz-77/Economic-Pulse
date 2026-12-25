@@ -1,7 +1,9 @@
 import React from 'react';
 import { MapPin, ShieldAlert, X, Building2 } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function HotspotIntelligenceCard({ hotspot, onClose }) {
+  const { t, td } = useLanguage();
   if (!hotspot) return null;
 
   return (
@@ -10,12 +12,12 @@ export default function HotspotIntelligenceCard({ hotspot, onClose }) {
         <div>
           <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-olive-900">
             <MapPin className="w-3.5 h-3.5 text-olive-800" />
-            <span>{hotspot.category}</span>
+            <span>{td(hotspot.category)}</span>
             <span>•</span>
-            <span>{hotspot.district_hint} District</span>
+            <span>{td(hotspot.district_hint)} {t('regional.districtLabel', 'District')}</span>
           </div>
           <h4 className="text-base sm:text-lg font-bold font-serif text-deep-olive mt-1">
-            {hotspot.name}
+            {td(hotspot.name)}
           </h4>
         </div>
         {onClose && (
@@ -32,36 +34,36 @@ export default function HotspotIntelligenceCard({ hotspot, onClose }) {
 
       <div className="flex flex-wrap gap-2 text-[10px] font-mono">
         <span className="px-2 py-0.5 rounded bg-white border border-soft-olive text-charcoal font-semibold">
-          {hotspot.classification.replace(/_/g, ' ')}
+          {td(hotspot.classification.replace(/_/g, ' '))}
         </span>
         <span className="px-2 py-0.5 rounded bg-white border border-soft-olive text-muted-grey">
-          Coords: {hotspot.lat.toFixed(4)}°N, {hotspot.lon.toFixed(4)}°E
+          {t('regional.coords', 'Coords')}: {hotspot.lat.toFixed(4)}°N, {hotspot.lon.toFixed(4)}°E
         </span>
         <span className="px-2 py-0.5 rounded bg-white border border-soft-olive text-muted-grey">
-          Period: {hotspot.reference_period}
+          {t('regional.period', 'Period')}: {hotspot.reference_period}
         </span>
       </div>
 
       <div className="space-y-2 text-xs">
         <p className="text-charcoal leading-relaxed">
-          <strong className="text-deep-olive">Profile:</strong> {hotspot.factual_description}
+          <strong className="text-deep-olive">{t('regional.profile', 'Profile')}:</strong> {td(hotspot.factual_description)}
         </p>
         <p className="text-charcoal leading-relaxed">
-          <strong className="text-deep-olive">Economic Significance:</strong> {hotspot.economic_significance}
+          <strong className="text-deep-olive">{t('regional.economicSignificance', 'Economic Significance')}:</strong> {td(hotspot.economic_significance)}
         </p>
       </div>
 
       <div className="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] text-amber-950 flex items-start gap-2">
         <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
         <div>
-          <strong className="font-mono uppercase text-[10px]">Quantitative Boundary: </strong>
-          {hotspot.quantitative_note}
+          <strong className="font-mono uppercase text-[10px]">{t('regional.quantitativeBoundary', 'Quantitative Boundary')}: </strong>
+          {td(hotspot.quantitative_note)}
         </div>
       </div>
 
       <div className="text-[10px] font-mono text-muted-grey flex items-center gap-1.5 pt-1">
         <Building2 className="w-3.5 h-3.5 text-olive-700 shrink-0" />
-        <span>Supporting Source: {hotspot.supporting_source}</span>
+        <span>{t('regional.supportingSource', 'Supporting Source')}: {td(hotspot.supporting_source)}</span>
       </div>
     </div>
   );

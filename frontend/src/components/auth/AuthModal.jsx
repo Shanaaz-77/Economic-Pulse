@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Globe,
   KeyRound,
   Lock,
   LogOut,
@@ -15,28 +16,31 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 import AuthService from '../../services/authService';
 
-function getPasswordChecks(password = '', email = '') {
+function getPasswordChecks(password = '', email = '', t = null) {
   const localPart = (email || '').trim().toLowerCase().split('@')[0] || '';
+  const tr = (k, fb) => (t ? t(k) : fb);
   return [
-    { id: 'len', label: 'At least 10 characters', ok: password.length >= 10 },
-    { id: 'upper', label: 'One uppercase letter (A-Z)', ok: /[A-Z]/.test(password) },
-    { id: 'lower', label: 'One lowercase letter (a-z)', ok: /[a-z]/.test(password) },
-    { id: 'digit', label: 'One number (0-9)', ok: /[0-9]/.test(password) },
-    { id: 'special', label: 'One special character (!@#$...)', ok: /[^A-Za-z0-9\s]/.test(password) },
+    { id: 'len', label: tr('auth.pwMinLen', 'At least 10 characters'), ok: password.length >= 10 },
+    { id: 'upper', label: tr('auth.pwUpper', 'One uppercase letter (A-Z)'), ok: /[A-Z]/.test(password) },
+    { id: 'lower', label: tr('auth.pwLower', 'One lowercase letter (a-z)'), ok: /[a-z]/.test(password) },
+    { id: 'digit', label: tr('auth.pwDigit', 'One number (0-9)'), ok: /[0-9]/.test(password) },
+    { id: 'special', label: tr('auth.pwSpecial', 'One special character (!@#$...)'), ok: /[^A-Za-z0-9\s]/.test(password) },
     ...(localPart.length >= 4
-      ? [{ id: 'noemail', label: 'Does not contain your email name', ok: !password.toLowerCase().includes(localPart) }]
+      ? [{ id: 'noemail', label: tr('auth.pwNoEmail', 'Does not contain your email name'), ok: !password.toLowerCase().includes(localPart) }]
       : []),
   ];
 }
 
 function PasswordStrengthChecklist({ password, email }) {
-  const checks = useMemo(() => getPasswordChecks(password, email), [password, email]);
+  const { t } = useLanguage();
+  const checks = useMemo(() => getPasswordChecks(password, email, t), [password, email, t]);
   return (
     <div className="p-3 rounded-xl bg-pale-olive/60 border border-soft-olive space-y-1.5">
       <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
-        Password Security Policy
+        {t('auth.passwordPolicyTitle')}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
         {checks.map((c) => (
@@ -65,6 +69,7 @@ export default function AuthModal() {
     login,
     logoutAll,
   } = useAuth();
+  const { language, changeLanguage, supportedLanguages, t } = useLanguage();
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -368,12 +373,12 @@ export default function AuthModal() {
   };
 
   const titleMap = {
-    login: 'Sign In to Economic Pulse',
-    register: 'Create a Research Account',
-    'verify-email': 'Verify Email with OTP',
-    'forgot-password': 'Recover Account Access',
-    'reset-password': 'Set a New Password',
-    account: 'Account & Session Security',
+    login: t('auth.loginTitle'),
+    register: t('auth.registerTitle'),
+    'verify-email': t('auth.verifyTitle'),
+    'forgot-password': t('auth.forgotTitle'),
+    'reset-password': t('auth.resetTitle'),
+    account: t('auth.accountTitle'),
   };
 
   return (
@@ -452,7 +457,7 @@ export default function AuthModal() {
             <form onSubmit={handleLoginSubmit} className="space-y-4" noValidate>
               <div className="space-y-1.5">
                 <label htmlFor="login-email" className="block text-xs font-semibold text-charcoal">
-                  Email Address
+                  {t('auth.emailLabel')}
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-muted-grey absolute left-3 top-1/2 -translate-y-1/2" />
@@ -463,7 +468,7 @@ export default function AuthModal() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="researcher@institution.org"
+                    placeholder={t('auth.emailPlaceholder')}
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-soft-olive bg-warm-white text-xs sm:text-sm text-charcoal focus:border-olive-600 outline-none"
                   />
                 </div>
@@ -472,14 +477,14 @@ export default function AuthModal() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label htmlFor="login-password" className="block text-xs font-semibold text-charcoal">
-                    Password
+                    {t('auth.passwordLabel')}
                   </label>
                   <button
                     type="button"
                     onClick={() => setAuthModalView('forgot-password')}
                     className="text-[11px] font-medium text-olive-700 hover:text-deep-olive hover:underline"
                   >
-                    Forgot password?
+                    {t('auth.forgotPasswordLink')}
                   </button>
                 </div>
                 <div className="relative">
@@ -491,7 +496,7 @@ export default function AuthModal() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
+                    placeholder={t('auth.passwordPlaceholder')}
                     className="w-full pl-9 pr-10 py-2.5 rounded-xl border border-soft-olive bg-warm-white text-xs sm:text-sm text-charcoal focus:border-olive-600 outline-none"
                   />
                   <button
@@ -510,18 +515,18 @@ export default function AuthModal() {
                 disabled={submitting}
                 className="w-full py-2.5 rounded-xl bg-sidebar-olive hover:bg-olive-800 text-white text-xs sm:text-sm font-semibold transition shadow-xs disabled:opacity-50"
               >
-                {submitting ? 'Signing in...' : 'Sign In'}
+                {submitting ? t('auth.sending') : t('auth.signInButton')}
               </button>
 
               <div className="pt-3 border-t border-soft-olive flex flex-wrap items-center justify-between gap-2 text-xs text-muted-grey">
                 <span>
-                  New to Economic Pulse?{' '}
+                  {t('auth.noAccountPrompt')}{' '}
                   <button
                     type="button"
                     onClick={() => setAuthModalView('register')}
                     className="font-semibold text-olive-700 hover:text-deep-olive underline"
                   >
-                    Create an account
+                    {t('auth.registerButton')}
                   </button>
                 </span>
                 <button
@@ -529,7 +534,7 @@ export default function AuthModal() {
                   onClick={() => setAuthModalView('verify-email')}
                   className="font-mono text-[11px] text-olive-700 hover:underline"
                 >
-                  Verify email with OTP
+                  {t('auth.verifyEmailLink')}
                 </button>
               </div>
             </form>
@@ -540,7 +545,7 @@ export default function AuthModal() {
             <form onSubmit={handleRegisterSubmit} className="space-y-4" noValidate>
               <div className="space-y-1.5">
                 <label htmlFor="register-name" className="block text-xs font-semibold text-charcoal">
-                  Full Name
+                  {t('auth.fullNameLabel')}
                 </label>
                 <div className="relative">
                   <User className="w-4 h-4 text-muted-grey absolute left-3 top-1/2 -translate-y-1/2" />
@@ -551,7 +556,7 @@ export default function AuthModal() {
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Dr. Ananya Rao"
+                    placeholder={t('auth.fullNamePlaceholder')}
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-soft-olive bg-warm-white text-xs sm:text-sm text-charcoal focus:border-olive-600 outline-none"
                   />
                 </div>
@@ -559,7 +564,7 @@ export default function AuthModal() {
 
               <div className="space-y-1.5">
                 <label htmlFor="register-email" className="block text-xs font-semibold text-charcoal">
-                  Email Address
+                  {t('auth.emailLabel')}
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-muted-grey absolute left-3 top-1/2 -translate-y-1/2" />
@@ -570,7 +575,7 @@ export default function AuthModal() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="researcher@institution.org"
+                    placeholder={t('auth.emailPlaceholder')}
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-soft-olive bg-warm-white text-xs sm:text-sm text-charcoal focus:border-olive-600 outline-none"
                   />
                 </div>
@@ -579,7 +584,7 @@ export default function AuthModal() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label htmlFor="register-password" className="block text-xs font-semibold text-charcoal">
-                    Password
+                    {t('auth.passwordLabel')}
                   </label>
                   <div className="relative">
                     <input
@@ -589,7 +594,7 @@ export default function AuthModal() {
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Create strong password"
+                      placeholder={t('auth.passwordPlaceholder')}
                       className="w-full px-3 pr-9 py-2.5 rounded-xl border border-soft-olive bg-warm-white text-xs sm:text-sm text-charcoal focus:border-olive-600 outline-none"
                     />
                     <button
@@ -605,7 +610,7 @@ export default function AuthModal() {
 
                 <div className="space-y-1.5">
                   <label htmlFor="register-confirm" className="block text-xs font-semibold text-charcoal">
-                    Confirm Password
+                    {t('auth.confirmPasswordLabel')}
                   </label>
                   <input
                     id="register-confirm"
@@ -614,7 +619,7 @@ export default function AuthModal() {
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Repeat password"
+                    placeholder={t('auth.confirmPasswordPlaceholder')}
                     className="w-full px-3 py-2.5 rounded-xl border border-soft-olive bg-warm-white text-xs sm:text-sm text-charcoal focus:border-olive-600 outline-none"
                   />
                 </div>
@@ -622,27 +627,22 @@ export default function AuthModal() {
 
               <PasswordStrengthChecklist password={password} email={email} />
 
-              <p className="text-[11px] text-muted-grey leading-relaxed">
-                New accounts are granted the standard <strong>Registered User</strong> role and require email
-                OTP verification before signing in.
-              </p>
-
               <button
                 type="submit"
                 disabled={submitting}
                 className="w-full py-2.5 rounded-xl bg-olive-700 hover:bg-olive-800 text-white text-xs sm:text-sm font-semibold transition shadow-xs disabled:opacity-50"
               >
-                {submitting ? 'Creating account...' : 'Create Account'}
+                {submitting ? t('auth.sending') : t('auth.registerButton')}
               </button>
 
               <div className="pt-3 border-t border-soft-olive text-xs text-muted-grey text-center">
-                Already have an account?{' '}
+                {t('auth.hasAccountPrompt')}{' '}
                 <button
                   type="button"
                   onClick={() => setAuthModalView('login')}
                   className="font-semibold text-olive-700 hover:text-deep-olive underline"
                 >
-                  Sign In
+                  {t('auth.signInButton')}
                 </button>
               </div>
             </form>
@@ -654,7 +654,7 @@ export default function AuthModal() {
               <form onSubmit={handleVerifyEmailSubmit} className="space-y-3" noValidate>
                 <div className="space-y-1.5">
                   <label htmlFor="verify-token" className="block text-xs font-semibold text-charcoal">
-                    5-Digit One-Time Password (OTP)
+                    {t('auth.otpLabel')}
                   </label>
                   <input
                     id="verify-token"
@@ -665,7 +665,7 @@ export default function AuthModal() {
                     pattern="[0-9]{5}"
                     value={tokenInput}
                     onChange={(e) => setTokenInput(e.target.value.replace(/\D/g, '').slice(0, 5))}
-                    placeholder="Enter 5-digit OTP"
+                    placeholder={t('auth.otpPlaceholder')}
                     className="w-full px-3 py-2.5 rounded-xl border border-soft-olive bg-warm-white text-sm font-mono tracking-[0.25em] text-charcoal focus:border-olive-600 outline-none"
                   />
                 </div>
@@ -675,13 +675,13 @@ export default function AuthModal() {
                   disabled={submitting}
                   className="w-full py-2.5 rounded-xl bg-olive-700 hover:bg-olive-800 text-white text-xs sm:text-sm font-semibold transition shadow-xs disabled:opacity-50"
                 >
-                  {submitting ? 'Verifying OTP...' : 'Verify OTP'}
+                  {submitting ? t('auth.sending') : t('auth.verifyButton')}
                 </button>
               </form>
 
               <div className="p-3.5 rounded-xl bg-pale-olive/50 border border-soft-olive space-y-2">
                 <div className="text-[11px] font-semibold text-deep-olive">
-                  Need a new OTP?
+                  {t('auth.resendOtp')}
                 </div>
                 <div className="flex gap-2">
                   <input
@@ -691,8 +691,8 @@ export default function AuthModal() {
                       setNeedsVerificationEmail(e.target.value);
                       setEmail(e.target.value);
                     }}
-                    placeholder="Enter your registered email"
-                    aria-label="Email for resending OTP"
+                    placeholder={t('auth.emailPlaceholder')}
+                    aria-label={t('auth.emailLabel')}
                     className="flex-1 px-3 py-2 rounded-xl border border-soft-olive bg-card text-xs text-charcoal outline-none"
                   />
                   <button
@@ -701,7 +701,7 @@ export default function AuthModal() {
                     onClick={() => handleResendVerification(needsVerificationEmail || email)}
                     className="px-3 py-2 rounded-xl border border-soft-olive bg-card hover:bg-pale-olive text-xs font-semibold text-deep-olive transition shrink-0"
                   >
-                    Resend OTP
+                    {t('auth.resendOtp')}
                   </button>
                 </div>
               </div>
@@ -712,7 +712,7 @@ export default function AuthModal() {
                   onClick={() => setAuthModalView('login')}
                   className="font-semibold text-olive-700 hover:underline"
                 >
-                  Back to Sign In
+                  {t('auth.signInButton')}
                 </button>
               </div>
             </div>
@@ -868,18 +868,42 @@ export default function AuthModal() {
                 </div>
               </div>
 
+              {/* Preferred Language */}
+              <div className="space-y-2.5 pt-2 border-t border-soft-olive">
+                <div className="flex items-center space-x-2 text-xs font-bold font-serif text-deep-olive">
+                  <Globe className="w-4 h-4 text-olive-700" />
+                  <span>{t('language.currentLanguage')}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {supportedLanguages.map((lang) => (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => changeLanguage(lang.code)}
+                      className={`px-2.5 py-2 rounded-xl text-xs font-semibold border transition ${
+                        language === lang.code
+                          ? 'bg-sidebar-olive text-white border-olive-800 shadow-2xs'
+                          : 'bg-warm-white text-charcoal border-soft-olive hover:bg-pale-olive'
+                      }`}
+                    >
+                      {lang.nativeLabel}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Change Password */}
               <form onSubmit={handleChangePasswordSubmit} className="space-y-3 pt-2 border-t border-soft-olive">
                 <div className="flex items-center space-x-2 text-xs font-bold font-serif text-deep-olive">
                   <KeyRound className="w-4 h-4 text-olive-700" />
-                  <span>Change Password</span>
+                  <span>{t('auth.changePasswordButton')}</span>
                 </div>
                 <input
                   type="password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Current password"
-                  aria-label="Current password"
+                  placeholder={t('auth.currentPasswordLabel')}
+                  aria-label={t('auth.currentPasswordLabel')}
                   className="w-full px-3 py-2 rounded-xl border border-soft-olive bg-warm-white text-xs text-charcoal outline-none"
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -887,16 +911,16 @@ export default function AuthModal() {
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="New password"
-                    aria-label="New password"
+                    placeholder={t('auth.newPasswordLabel')}
+                    aria-label={t('auth.newPasswordLabel')}
                     className="w-full px-3 py-2 rounded-xl border border-soft-olive bg-warm-white text-xs text-charcoal outline-none"
                   />
                   <input
                     type="password"
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    placeholder="Confirm new password"
-                    aria-label="Confirm new password"
+                    placeholder={t('auth.confirmNewPasswordLabel')}
+                    aria-label={t('auth.confirmNewPasswordLabel')}
                     className="w-full px-3 py-2 rounded-xl border border-soft-olive bg-warm-white text-xs text-charcoal outline-none"
                   />
                 </div>
@@ -906,7 +930,7 @@ export default function AuthModal() {
                   disabled={submitting}
                   className="px-4 py-2 rounded-xl bg-olive-700 hover:bg-olive-800 text-white text-xs font-semibold transition disabled:opacity-50"
                 >
-                  {submitting ? 'Updating...' : 'Update Password'}
+                  {submitting ? t('auth.sending') : t('auth.resetPasswordButton')}
                 </button>
               </form>
 
@@ -914,7 +938,7 @@ export default function AuthModal() {
               <div className="space-y-2.5 pt-3 border-t border-soft-olive">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold font-serif text-deep-olive">
-                    Active Sessions ({sessions.length})
+                    {t('auth.activeSessionsTitle')} ({sessions.length})
                   </span>
                   <button
                     type="button"
@@ -923,7 +947,7 @@ export default function AuthModal() {
                     className="inline-flex items-center space-x-1 text-[11px] font-mono font-semibold text-red-700 dark:text-red-400 hover:underline disabled:opacity-50"
                   >
                     <LogOut className="w-3 h-3" />
-                    <span>Sign out all devices</span>
+                    <span>{t('auth.logoutAllButton')}</span>
                   </button>
                 </div>
 

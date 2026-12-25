@@ -19,6 +19,7 @@ import {
 } from 'recharts';
 import { AlertTriangle, Info } from 'lucide-react';
 import useThemeColors from '../../hooks/useThemeColors';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const COLOR_A = '#3F4A30';
 const COLOR_B = '#B67E26';
@@ -26,6 +27,7 @@ const COLOR_REG = '#8C4A2D';
 
 export default function TransmissionChartsPanel({ analysis }) {
   const themeColors = useThemeColors();
+  const { t } = useLanguage();
   const [chartTab, setChartTab] = useState('timeseries'); // 'timeseries' | 'indexed' | 'scatter' | 'stability'
 
   const serA = analysis?.series_a;
@@ -96,22 +98,22 @@ export default function TransmissionChartsPanel({ analysis }) {
         {/* 4 Analytical Visualization Tabs */}
         <div className="flex flex-wrap items-center gap-1 rounded-xl border border-soft-olive bg-warm-white p-1 text-[11px] font-mono">
           {[
-            { id: 'timeseries', label: '1. Time Series' },
-            { id: 'indexed', label: '2. Indexed (100)' },
-            { id: 'scatter', label: '3. Scatter & OLS' },
-            { id: 'stability', label: '4. Lags & Rolling' },
-          ].map((t) => (
+            { id: 'timeseries', label: `1. ${t('provenance.chartTimeSeries')}` },
+            { id: 'indexed', label: `2. ${t('provenance.chartIndexed')}` },
+            { id: 'scatter', label: `3. ${t('provenance.chartScatter')}` },
+            { id: 'stability', label: `4. ${t('provenance.chartStability')}` },
+          ].map((tabItem) => (
             <button
-              key={t.id}
+              key={tabItem.id}
               type="button"
-              onClick={() => setChartTab(t.id)}
+              onClick={() => setChartTab(tabItem.id)}
               className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                chartTab === t.id
+                chartTab === tabItem.id
                   ? 'bg-olive-800 text-white shadow-2xs'
                   : 'text-muted-grey hover:text-charcoal'
               }`}
             >
-              {t.label}
+              {tabItem.label}
             </button>
           ))}
         </div>

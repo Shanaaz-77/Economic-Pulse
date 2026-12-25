@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, Database, Info, ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 function fmtStat(val, digits = 2) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return 'N/A';
@@ -7,21 +8,22 @@ function fmtStat(val, digits = 2) {
 }
 
 function SeriesProvenanceCard({ label, series }) {
+  const { t, td } = useLanguage();
   if (!series) return null;
   const rows = [
-    ['Indicator Code', series.indicator_code],
-    ['Source Layer', series.source_layer],
-    ['Institution', series.institution_name],
-    ['Dataset Code', series.dataset_code],
-    ['Unit', series.unit_symbol || series.unit_code],
-    ['Frequency', series.frequency_name || series.freq_code],
-    ['Transform Applied', series.transform_label || series.transform_applied],
-    ['Base Year', series.base_year || 'Not Applicable / Nominal'],
-    ['Methodology', series.methodology_code || 'Official Standard'],
-    ['Alignment Convention', series.alignment_convention || 'Exact Period Match'],
-    ['Raw Observations', series.total_raw_observations != null ? String(series.total_raw_observations) : 'N/A'],
-    ['Raw Span', series.earliest_period && series.latest_period ? `${series.earliest_period} to ${series.latest_period}` : 'N/A'],
-    ['Retrieved / Cached', series.retrieved_at || 'PostgreSQL Core / Official Cache'],
+    [t('provenance.colCode'), series.indicator_code],
+    [t('provenance.colSourceLayer'), series.source_layer],
+    [t('provenance.colInstitution'), series.institution_name],
+    [t('provenance.colDatasetCode'), series.dataset_code],
+    [t('provenance.colUnit'), series.unit_symbol || series.unit_code],
+    [t('provenance.colFrequency'), series.frequency_name || series.freq_code],
+    [t('provenance.colTransform'), series.transform_label || series.transform_applied],
+    [t('provenance.colBaseYear'), td(series.base_year || 'Not Applicable / Nominal')],
+    [t('provenance.colMethodology'), td(series.methodology_code || 'Official Standard')],
+    [t('provenance.colAlignment'), td(series.alignment_convention || 'Exact Period Match')],
+    [t('provenance.colRawObs'), series.total_raw_observations != null ? String(series.total_raw_observations) : 'N/A'],
+    [t('provenance.colRawSpan'), series.earliest_period && series.latest_period ? `${series.earliest_period} – ${series.latest_period}` : 'N/A'],
+    [t('provenance.colRetrieved'), td(series.retrieved_at || 'PostgreSQL Core / Official Cache')],
   ];
 
   return (
@@ -47,6 +49,7 @@ function SeriesProvenanceCard({ label, series }) {
 }
 
 export default function HistoricalEventsAndProvenancePanel({ analysis }) {
+  const { t, td } = useLanguage();
   const [showProvenance, setShowProvenance] = useState(true);
   const [expandedEventCode, setExpandedEventCode] = useState(null);
 
@@ -68,20 +71,23 @@ export default function HistoricalEventsAndProvenancePanel({ analysis }) {
           <div>
             <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
               <Calendar className="w-3.5 h-3.5" />
-              <span>HISTORICAL REGIME &amp; SHOCK WINDOWS</span>
+              <span>{t('transmission.histBadge')}</span>
             </div>
             <h3 className="text-xl font-bold font-serif text-deep-olive mt-0.5">
-              Observed Behaviour During Verified Macro Episodes
+              {t('transmission.histHeading')}
             </h3>
           </div>
           <span className="px-3 py-1 rounded-xl text-[10px] font-mono font-bold bg-pale-olive text-olive-800 border border-soft-olive self-start">
-            {events.length} {events.length === 1 ? 'Episode Matched' : 'Episodes Matched'}
+            {events.length === 1 ? t('transmission.episodeMatched') : t('transmission.episodesMatched', { count: events.length })}
           </span>
         </div>
 
         {events.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-soft-olive bg-warm-white p-4 text-xs font-sans text-muted-grey">
-            No curated macroeconomic shock windows overlap the paired sample window ({analysis.common_start_period || 'N/A'} to {analysis.common_end_period || 'N/A'}). Widen the date filter to examine crisis and policy episodes.
+            {t('transmission.noOverlap', {
+              start: analysis.common_start_period || 'N/A',
+              end: analysis.common_end_period || 'N/A',
+            })}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -101,9 +107,9 @@ export default function HistoricalEventsAndProvenancePanel({ analysis }) {
                         n = {ev.periods_matched}
                       </span>
                     </div>
-                    <h4 className="mt-2.5 text-sm font-bold font-serif text-deep-olive">{ev.title}</h4>
+                    <h4 className="mt-2.5 text-sm font-bold font-serif text-deep-olive">{td(ev.title)}</h4>
                     <p className={`mt-1.5 text-xs font-sans leading-relaxed text-charcoal ${isExpanded ? '' : 'line-clamp-3'}`}>
-                      {ev.description}
+                      {td(ev.description)}
                     </p>
                   </div>
 
@@ -111,7 +117,7 @@ export default function HistoricalEventsAndProvenancePanel({ analysis }) {
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <div className="rounded-xl bg-card p-2.5 border border-soft-olive/80">
                         <div className="truncate text-[10px] font-mono text-muted-grey" title={labelA}>
-                          Mean {labelA}
+                          {t('transmission.meanLabel', { label: labelA })}
                         </div>
                         <div className="mt-0.5 font-mono text-xs font-bold text-deep-olive">
                           {fmtStat(ev.avg_value_a)}{ev.avg_value_a != null ? unitA : ''}
@@ -119,7 +125,7 @@ export default function HistoricalEventsAndProvenancePanel({ analysis }) {
                       </div>
                       <div className="rounded-xl bg-card p-2.5 border border-soft-olive/80">
                         <div className="truncate text-[10px] font-mono text-muted-grey" title={labelB}>
-                          Mean {labelB}
+                          {t('transmission.meanLabel', { label: labelB })}
                         </div>
                         <div className="mt-0.5 font-mono text-xs font-bold text-deep-olive">
                           {fmtStat(ev.avg_value_b)}{ev.avg_value_b != null ? unitB : ''}
@@ -139,7 +145,7 @@ export default function HistoricalEventsAndProvenancePanel({ analysis }) {
                       onClick={() => setExpandedEventCode(isExpanded ? null : ev.event_code)}
                       className="text-[11px] font-mono font-bold text-olive-700 hover:text-deep-olive hover:underline"
                     >
-                      {isExpanded ? 'Show less' : 'Read full episode context'}
+                      {isExpanded ? t('transmission.showLess') : t('transmission.readContext')}
                     </button>
                   </div>
                 </article>
@@ -159,20 +165,20 @@ export default function HistoricalEventsAndProvenancePanel({ analysis }) {
           <div>
             <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
               <Database className="w-3.5 h-3.5" />
-              <span>PROVENANCE &amp; ALIGNMENT AUDIT</span>
+              <span>{t('provenance.auditBadge')}</span>
             </div>
             <h3 className="text-xl font-bold font-serif text-deep-olive mt-0.5">
-              Alignment Methodology &amp; Official Dataset Metadata
+              {t('provenance.auditHeading')}
             </h3>
           </div>
           <span className="flex items-center gap-1.5 rounded-xl border border-soft-olive bg-pale-olive px-3 py-1.5 text-xs font-mono font-bold text-olive-800 shrink-0">
             {showProvenance ? (
               <>
-                Hide <ChevronUp className="h-3.5 w-3.5" />
+                {t('provenance.hide')} <ChevronUp className="h-3.5 w-3.5" />
               </>
             ) : (
               <>
-                Inspect <ChevronDown className="h-3.5 w-3.5" />
+                {t('provenance.inspect')} <ChevronDown className="h-3.5 w-3.5" />
               </>
             )}
           </span>
@@ -183,30 +189,30 @@ export default function HistoricalEventsAndProvenancePanel({ analysis }) {
             <div className="rounded-2xl border border-soft-olive bg-pale-olive/55 p-4 text-xs font-sans text-charcoal space-y-2">
               <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-deep-olive">
                 <ShieldCheck className="h-4 w-4 text-olive-700" />
-                <span>Pairing &amp; Alignment Protocol</span>
+                <span>{t('provenance.protocolTitle')}</span>
               </div>
               <p className="leading-relaxed">
-                {analysis.alignment_methodology || 'Strict inner join on shared observation frequency and canonical period boundaries without synthetic interpolation.'}
+                {td(analysis.alignment_methodology) || t('provenance.defaultProtocol')}
               </p>
               <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-[11px] font-mono text-olive-800">
                 <span>
-                  Shared Frequency: <strong className="text-deep-olive">{analysis.shared_frequency || 'N/A'}</strong>
+                  {t('provenance.sharedFrequency')} <strong className="text-deep-olive">{analysis.shared_frequency || 'N/A'}</strong>
                 </span>
                 <span>
-                  Paired Sample: <strong className="text-deep-olive">{analysis.sample_size ?? 0}</strong> obs
+                  {t('provenance.pairedSample')} <strong className="text-deep-olive">{analysis.sample_size ?? 0}</strong> {t('provenance.obsUnit')}
                 </span>
                 <span>
-                  Window: <strong className="text-deep-olive">{analysis.common_start_period || '—'} to {analysis.common_end_period || '—'}</strong>
+                  {t('provenance.windowLabel')} <strong className="text-deep-olive">{analysis.common_start_period || '—'} – {analysis.common_end_period || '—'}</strong>
                 </span>
                 <span>
-                  Selected Lag: <strong className="text-deep-olive">{analysis.selected_lag ?? 0} periods</strong>
+                  {t('provenance.selectedLag')} <strong className="text-deep-olive">{analysis.selected_lag ?? 0} {t('provenance.periodsUnit')}</strong>
                 </span>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <SeriesProvenanceCard label="Indicator A (Driver / X)" series={seriesA} />
-              <SeriesProvenanceCard label="Indicator B (Response / Y)" series={seriesB} />
+              <SeriesProvenanceCard label={t('provenance.driverA')} series={seriesA} />
+              <SeriesProvenanceCard label={t('provenance.responseB')} series={seriesB} />
             </div>
           </div>
         )}

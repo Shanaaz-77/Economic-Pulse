@@ -5,8 +5,10 @@ import {
 } from 'lucide-react';
 import { ABOUT_DATA } from '../../data/aboutData';
 import DemoDataBadge from '../../components/common/DemoDataBadge';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function AboutPage() {
+  const { t } = useLanguage();
   return (
     <div className="space-y-8 animate-fadeIn pb-12 max-w-5xl mx-auto">
       {/* ── Page Header ── */}
@@ -16,10 +18,10 @@ export default function AboutPage() {
           <span>MODULE 10: ABOUT ECONOMIC PULSE</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-bold font-serif text-deep-olive mt-1">
-          Mission, Architecture & Transparency Charter
+          {t('about.title')}
         </h1>
         <p className="text-sm text-charcoal/90 font-serif italic mt-1">
-          "{ABOUT_DATA.identity.tagline}"
+          {t('about.subtitle')}
         </p>
       </div>
 

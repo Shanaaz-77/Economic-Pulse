@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, MapPin, RefreshCw, AlertTriangle } from 'lucide-react';
 import useThemeColors from '../../hooks/useThemeColors';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const CANVAS_W = 580;
 const CANVAS_H = 480;
@@ -68,6 +69,7 @@ export default function StateDistrictMapCanvas({
   onBackToIndia,
 }) {
   const themeColors = useThemeColors();
+  const { t, td } = useLanguage();
   const [geoData, setGeoData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [fetchErr, setFetchErr] = useState('');
@@ -137,15 +139,15 @@ export default function StateDistrictMapCanvas({
           className="px-3 py-1.5 rounded-xl bg-olive-800 text-white text-xs font-semibold hover:bg-olive-900 inline-flex items-center gap-1.5 transition shadow-xs"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to All-India Map</span>
+          <span>{t('regional.backToAllIndia', 'Back to All-India Map')}</span>
         </button>
 
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
           <span className="px-2.5 py-1 rounded-lg bg-pale-olive text-olive-900 border border-soft-olive font-bold">
-            {features.length} Genuine Districts
+            {features.length} {t('regional.genuineDistricts', 'Genuine Districts')}
           </span>
           <span className="px-2.5 py-1 rounded-lg bg-warm-white text-charcoal border border-soft-olive font-semibold">
-            {hotspotPins.length} Economic Hotspots
+            {hotspotPins.length} {t('regional.economicHotspotsCount', 'Economic Hotspots')}
           </span>
         </div>
       </div>
@@ -159,15 +161,15 @@ export default function StateDistrictMapCanvas({
             aria-label={`Select district in ${stateMeta?.name}`}
             className="text-xs font-mono bg-warm-white border border-soft-olive rounded-xl px-3 py-1.5 text-charcoal outline-none focus:border-olive-600 w-full sm:w-64"
           >
-            <option value="">Inspect any District ({features.length})...</option>
+            <option value="">{t('regional.inspectAnyDistrict', { count: features.length })}</option>
             {features.map((f) => (
               <option key={f.name} value={f.name}>
-                {f.name}
+                {td(f.name)}
               </option>
             ))}
           </select>
           <span className="text-[10px] font-mono text-muted-grey">
-            Click district boundary to inspect data readiness • Click pin for hotspot briefing
+            {t('regional.clickDistrictHint', 'Click district boundary to inspect data readiness • Click pin for hotspot briefing')}
           </span>
         </div>
       )}
@@ -180,16 +182,16 @@ export default function StateDistrictMapCanvas({
         {loading ? (
           <div className="flex items-center gap-2 text-xs font-mono text-muted-grey">
             <RefreshCw className="w-4 h-4 animate-spin text-olive-700" />
-            <span>Loading genuine district boundaries for {stateMeta?.name}...</span>
+            <span>{t('regional.loadingDistrictBoundaries', { name: td(stateMeta?.name || '') })}</span>
           </div>
         ) : fetchErr || features.length === 0 ? (
           <div className="p-6 text-center space-y-2 max-w-sm">
             <AlertTriangle className="w-6 h-6 text-amber-600 mx-auto" />
             <div className="text-xs font-bold font-serif text-deep-olive">
-              District GeoJSON Unavailable
+              {t('regional.districtGeojsonUnavailable', 'District GeoJSON Unavailable')}
             </div>
             <p className="text-[11px] text-muted-grey">
-              {fetchErr || `No separate district geometry file indexed for ${stateMeta?.name}.`}
+              {td(fetchErr) || t('regional.noDistrictGeometry', { name: td(stateMeta?.name || '') })}
             </p>
           </div>
         ) : (
@@ -297,8 +299,8 @@ export default function StateDistrictMapCanvas({
         {/* Hover District Pill */}
         {hoveredDistrict && !loading && (
           <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1.5 rounded-xl bg-card/95 border border-soft-olive shadow-xs text-[11px] font-mono">
-            <span className="font-bold text-deep-olive">{hoveredDistrict} District</span>
-            <span className="text-muted-grey ml-2">Click to inspect</span>
+            <span className="font-bold text-deep-olive">{td(hoveredDistrict)} {t('regional.districtLabel', 'District')}</span>
+            <span className="text-muted-grey ml-2">{t('regional.clickToInspect', 'Click to inspect')}</span>
           </div>
         )}
       </div>

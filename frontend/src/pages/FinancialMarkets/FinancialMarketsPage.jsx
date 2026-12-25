@@ -15,6 +15,7 @@ import MarketsService from '../../services/marketsService';
 import useThemeColors from '../../hooks/useThemeColors';
 import { DisclosureAccordion } from '../../components/common/ProgressiveDisclosure';
 import AIInvestmentModal from '../../components/markets/AIInvestmentModal';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const TIMEFRAMES = [
   { id: 'intraday', label: 'Intraday' },
@@ -72,6 +73,7 @@ function formatInstrumentValue(val, unit = '') {
 
 export default function FinancialMarketsPage({ evidenceMode = false }) {
   const themeColors = useThemeColors();
+  const { t } = useLanguage();
   // Main view state (default to verified USD/INR official reference series)
   const [activeCategory, setActiveCategory] = useState('All Instruments');
   const [selectedAssetId, setSelectedAssetId] = useState('usdinr');
@@ -308,10 +310,10 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
             )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Financial Pulse & Macroeconomic Transmissions
+            {t('markets.title')}
           </h1>
           <p className="text-xs text-muted-grey mt-0.5">
-            Integrated intelligence monitoring Indian benchmark equities, sovereign yields, currencies, commodities, and causal real-economy transmission pipelines.
+            {t('markets.subtitle')}
           </p>
         </div>
 
@@ -345,7 +347,7 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
             title="Investigate macroeconomic drivers for this instrument"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>Investigate Investment</span>
+            <span>{t('markets.aiInvestigate')}</span>
           </button>
         </div>
       </div>
@@ -361,7 +363,7 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
             onClick={handleRefresh}
             className="px-3 py-1 rounded-lg bg-red-800 text-white font-mono"
           >
-            Retry
+            {t('common.refresh')}
           </button>
         </div>
       )}
@@ -369,10 +371,10 @@ export default function FinancialMarketsPage({ evidenceMode = false }) {
       {/* ── Section Mode Switcher ── */}
       <div className="flex items-center space-x-2 overflow-x-auto custom-scrollbar pb-1">
         {[
-          { id: 'overview', label: '1. Executive Overview & Charts', icon: Activity },
-          { id: 'compare', label: '2. Multi-Asset Comparison & Correlation', icon: GitCompare },
-          { id: 'transmissions', label: '3. Economic Transmission Analysis', icon: Cpu },
-          { id: 'intelligence', label: '4. Market Intelligence by Asset Class', icon: BookOpen }
+          { id: 'overview', label: `1. ${t('markets.overviewTab')}`, icon: Activity },
+          { id: 'compare', label: `2. ${t('markets.compareTab')}`, icon: GitCompare },
+          { id: 'transmissions', label: `3. ${t('markets.transmissionTab')}`, icon: Cpu },
+          { id: 'intelligence', label: `4. ${t('markets.title')}`, icon: BookOpen }
         ].map(tab => {
           const Icon = tab.icon;
           const isActive = activeSubSection === tab.id;

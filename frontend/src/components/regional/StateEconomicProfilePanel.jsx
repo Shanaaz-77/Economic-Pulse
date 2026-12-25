@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import useThemeColors from '../../hooks/useThemeColors';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 function fmt(v, d = 2) {
   if (v === null || v === undefined || Number.isNaN(Number(v))) return 'N/A';
@@ -39,6 +40,7 @@ export default function StateEconomicProfilePanel({
   onInspectProvenance,
 }) {
   const themeColors = useThemeColors();
+  const { t, td } = useLanguage();
   const [sectionTab, setSectionTab] = useState('trends'); // 'trends' | 'peers' | 'availability'
   const [activeTimelineCode, setActiveTimelineCode] = useState('IN_STATE_NSDP_CURRENT_INR');
 
@@ -85,7 +87,7 @@ export default function StateEconomicProfilePanel({
               </span>
             )}
             {selectedGeo.validFrom && (
-              <span className="text-muted-grey">Valid From: {selectedGeo.validFrom}</span>
+              <span className="text-muted-grey">{t('atlas.validFrom')} {selectedGeo.validFrom}</span>
             )}
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1.5">
@@ -93,8 +95,8 @@ export default function StateEconomicProfilePanel({
           </h2>
           <p className="text-xs text-muted-grey mt-0.5">
             {selectedGeo.observationCount > 0
-              ? `${selectedGeo.observationCount} verified official sub-national observations across ${timelines.length} indicator series.`
-              : `No Core observations ingested yet for ${selectedGeo.name}; genuine geographic & hotspot boundaries displayed cleanly.`}
+              ? t('atlas.verifiedObsSummary', { count: selectedGeo.observationCount, series: timelines.length })
+              : t('atlas.noCoreObsSummary', { name: selectedGeo.name })}
           </p>
         </div>
 
@@ -108,7 +110,7 @@ export default function StateEconomicProfilePanel({
           }`}
         >
           {inComparison ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-          <span>{inComparison ? 'In Comparison' : 'Add to Compare'}</span>
+          <span>{inComparison ? t('atlas.inComparison') : t('atlas.addToCompare')}</span>
         </button>
       </div>
 
@@ -116,7 +118,7 @@ export default function StateEconomicProfilePanel({
       {selectedGeo.structuralNote && (
         <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-          <span>{selectedGeo.structuralNote}</span>
+          <span>{td(selectedGeo.structuralNote)}</span>
         </div>
       )}
 
@@ -125,7 +127,7 @@ export default function StateEconomicProfilePanel({
         <div className="space-y-2">
           <div className="text-[10px] font-mono font-bold uppercase text-olive-800 flex items-center gap-1.5">
             <Compass className="w-3.5 h-3.5" />
-            <span>Contextual Discovery Prompts for {selectedGeo.name}</span>
+            <span>{t('atlas.discoveryPrompts', { name: selectedGeo.name })}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {stateProfile.discovery_prompts.map((pr) => (
@@ -141,8 +143,8 @@ export default function StateEconomicProfilePanel({
                 }}
                 className="text-left p-3 rounded-2xl bg-warm-white border border-soft-olive hover:border-olive-600 transition space-y-1"
               >
-                <div className="text-xs font-bold font-serif text-deep-olive leading-snug">{pr.title}</div>
-                <p className="text-[10px] text-muted-grey leading-snug">{pr.description}</p>
+                <div className="text-xs font-bold font-serif text-deep-olive leading-snug">{td(pr.title)}</div>
+                <p className="text-[10px] text-muted-grey leading-snug">{td(pr.description)}</p>
               </button>
             ))}
           </div>
@@ -152,24 +154,24 @@ export default function StateEconomicProfilePanel({
       {/* Section Navigation Tabs */}
       <div className="flex flex-wrap gap-1.5 pt-1">
         {[
-          { id: 'trends', label: `State Economic Timelines (${timelines.length})`, icon: BarChart3 },
-          { id: 'peers', label: `Peer Median Benchmarks (${peerBarData.length})`, icon: Scale },
-          { id: 'availability', label: 'Data Availability & Gaps Matrix', icon: Database },
-        ].map((t) => {
-          const Icon = t.icon;
+          { id: 'trends', label: t('atlas.tabTrends', { count: timelines.length }), icon: BarChart3 },
+          { id: 'peers', label: t('atlas.tabPeers', { count: peerBarData.length }), icon: Scale },
+          { id: 'availability', label: t('atlas.tabAvailability'), icon: Database },
+        ].map((tabItem) => {
+          const Icon = tabItem.icon;
           return (
             <button
-              key={t.id}
+              key={tabItem.id}
               type="button"
-              onClick={() => setSectionTab(t.id)}
+              onClick={() => setSectionTab(tabItem.id)}
               className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-semibold border transition inline-flex items-center gap-1.5 ${
-                sectionTab === t.id
+                sectionTab === tabItem.id
                   ? 'bg-olive-800 text-white border-olive-800'
                   : 'bg-warm-white text-charcoal border-soft-olive hover:border-olive-500'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
-              <span>{t.label}</span>
+              <span>{tabItem.label}</span>
             </button>
           );
         })}
@@ -177,7 +179,7 @@ export default function StateEconomicProfilePanel({
 
       {profileLoading ? (
         <div className="p-6 text-center text-xs font-mono text-muted-grey">
-          Loading {selectedGeo.name} verified state series from Core PostgreSQL...
+          {t('atlas.loadingStateSeries', { name: selectedGeo.name })}
         </div>
       ) : (
         <>
@@ -186,7 +188,7 @@ export default function StateEconomicProfilePanel({
             <div className="space-y-4">
               {timelines.length === 0 ? (
                 <div className="p-5 rounded-2xl bg-warm-white border border-soft-olive text-xs text-muted-grey">
-                  No verified state-level time series exist in Core PostgreSQL for {selectedGeo.name} ({selectedGeo.regionCode}). Check the <strong>Data Availability &amp; Gaps Matrix</strong> tab for exact institutional explanations.
+                  {t('atlas.noStateSeries', { name: selectedGeo.name, code: selectedGeo.regionCode })}
                 </div>
               ) : (
                 <>

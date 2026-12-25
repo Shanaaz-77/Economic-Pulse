@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import AccountMenu from '../auth/AccountMenu';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export const PRIMARY_SECTIONS = [
   { id: 'home', label: 'Executive Pulse', icon: Home, shortcut: 'H', desc: 'Landing dashboard & executive overview' },
@@ -41,6 +42,7 @@ const COMMAND_ITEMS = [
 ];
 
 export function CommandPalette({ onClose, onNavigate, isAdmin = false }) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const inputRef = React.useRef(null);
 
@@ -48,17 +50,32 @@ export function CommandPalette({ onClose, onNavigate, isAdmin = false }) {
     inputRef.current?.focus();
   }, []);
 
+  const localizedCommandItems = [
+    { label: `${t('nav.home')} — ${t('nav.homeDesc')}`, tab: 'home', category: t('nav.home'), keywords: ['home', 'dashboard', 'overview', 'main', 'pulse'] },
+    { label: `${t('nav.indicators')} — ${t('nav.indicatorsDesc')}`, tab: 'indicators', category: t('nav.indicators'), keywords: ['indicators', 'gdp', 'inflation', 'cpi', 'wpi', 'iip', 'debt', 'deficit', 'forex'] },
+    { label: `${t('nav.markets')} — ${t('nav.marketsDesc')}`, tab: 'markets', category: t('nav.markets'), keywords: ['markets', 'nifty', 'sensex', 'bonds', 'yield', 'usdinr', 'gold', 'crude'] },
+    { label: `${t('nav.relationships')} — ${t('nav.relationshipsDesc')}`, tab: 'relationships', category: t('nav.relationships'), keywords: ['relationships', 'explorer', 'transmission', 'causality', 'correlation', 'xray'] },
+    { label: `${t('nav.evidence')} — ${t('nav.evidenceDesc')}`, tab: 'evidence', category: t('nav.evidence'), keywords: ['evidence', 'claims', 'fact check', 'transparency', 'pipeline', 'audit'] },
+    { label: `${t('nav.forecasts')} — ${t('nav.forecastsDesc')}`, tab: 'forecasts', category: t('nav.forecasts'), keywords: ['forecast', 'predict', 'nowcast', 'uncertainty', 'fan chart', 'xgboost', 'lstm', 'observatory'] },
+    { label: `${t('nav.scenarios')} — ${t('nav.scenariosDesc')}`, tab: 'scenarios', category: t('nav.scenarios'), keywords: ['scenarios', 'simulator', 'what if', 'policy', 'stress test', 'sliders', 'laboratory'] },
+    { label: `${t('nav.regional')} — ${t('nav.regionalDesc')}`, tab: 'regional', category: t('nav.regional'), keywords: ['regional', 'state', 'india', 'map', 'heatmap', 'district', 'atlas', 'maharashtra', 'karnataka'] },
+    { label: `${t('nav.explainableAi')} — ${t('nav.explainableAiDesc')}`, tab: 'explainable-ai', category: t('nav.explainableAi'), keywords: ['ai', 'explainable', 'xai', 'shap', 'lime', 'feature importance', 'waterfall'] },
+    { label: `${t('nav.learn')} — ${t('nav.learnDesc')}`, tab: 'learn', category: t('nav.learn'), keywords: ['learn', 'literacy', 'concepts', 'storylines', 'repo rate', 'cpi wpi', 'case studies', 'quiz'] },
+    { label: `${t('nav.about')} — ${t('nav.aboutDesc')}`, tab: 'about', category: t('nav.about'), keywords: ['about', 'mission', 'methodology', 'data sources', 'team', 'transparency', 'research desk'] },
+    ...COMMAND_ITEMS.slice(11),
+  ];
+
   const availableItems = isAdmin
     ? [
-        ...COMMAND_ITEMS,
+        ...localizedCommandItems,
         {
-          label: 'Admin Console — Users, Roles, Account Status & Audit Trail',
+          label: `${t('nav.admin')} — ${t('nav.adminDesc')}`,
           tab: 'admin',
-          category: 'Administration',
+          category: t('nav.admin'),
           keywords: ['admin', 'users', 'roles', 'audit', 'security', 'status'],
         },
       ]
-    : COMMAND_ITEMS;
+    : localizedCommandItems;
 
   const filtered = query.length > 0
     ? availableItems.filter(item =>
@@ -76,7 +93,7 @@ export function CommandPalette({ onClose, onNavigate, isAdmin = false }) {
             ref={inputRef}
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Search indicators, routes, economic concepts (Ctrl+K)..."
+            placeholder={t('nav.searchPlaceholder')}
             className="flex-1 text-xs sm:text-sm text-charcoal placeholder-muted-grey outline-none bg-transparent font-sans"
             aria-label="Command palette search"
           />
@@ -85,7 +102,7 @@ export function CommandPalette({ onClose, onNavigate, isAdmin = false }) {
 
         <div className="max-h-80 overflow-y-auto custom-scrollbar py-2 bg-white">
           {filtered.length === 0 && (
-            <div className="px-4 py-8 text-center text-muted-grey text-xs">No matching sections or concepts found</div>
+            <div className="px-4 py-8 text-center text-muted-grey text-xs">{t('nav.noSearchMatches')}</div>
           )}
           {filtered.map((item, idx) => (
             <button
@@ -103,8 +120,8 @@ export function CommandPalette({ onClose, onNavigate, isAdmin = false }) {
         </div>
 
         <div className="border-t border-soft-olive px-4 py-2.5 flex items-center justify-between text-[11px] text-muted-grey font-mono bg-pale-olive">
-          <span>↑↓ navigate &nbsp; ↵ select &nbsp; ESC close</span>
-          <span>Press Ctrl+K anytime</span>
+          <span>{t('nav.paletteHint')}</span>
+          <span>{t('nav.pressCtrlK')}</span>
         </div>
       </div>
     </div>
@@ -130,19 +147,39 @@ export default function Sidebar({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const { isAuthenticated, isAdmin, user, openAuthModal, logout } = useAuth();
+  const { t } = useLanguage();
+
+  const sectionKeyMap = {
+    home: 'nav.home',
+    indicators: 'nav.indicators',
+    markets: 'nav.markets',
+    relationships: 'nav.relationships',
+    evidence: 'nav.evidence',
+    forecasts: 'nav.forecasts',
+    scenarios: 'nav.scenarios',
+    regional: 'nav.regional',
+    'explainable-ai': 'nav.explainableAi',
+    learn: 'nav.learn',
+    about: 'nav.about',
+  };
+
+  const localizedPrimary = PRIMARY_SECTIONS.map((s) => ({
+    ...s,
+    label: t(sectionKeyMap[s.id] || 'nav.home'),
+  }));
 
   const navigationSections = isAdmin
     ? [
-        ...PRIMARY_SECTIONS,
+        ...localizedPrimary,
         {
           id: 'admin',
-          label: 'Admin Console',
+          label: t('nav.admin'),
           icon: Shield,
           shortcut: 'A',
-          desc: 'Users, roles, status & security audit trail',
+          desc: t('nav.adminDesc'),
         },
       ]
-    : PRIMARY_SECTIONS;
+    : localizedPrimary;
 
   // Keyboard shortcut: Ctrl+K and 1-0 for tabs
   useEffect(() => {
@@ -214,11 +251,11 @@ export default function Sidebar({
                     ECONOMIC PULSE
                   </span>
                   <span className="hidden md:inline-block px-2 py-0.5 text-[10px] font-mono uppercase font-bold rounded bg-pale-olive text-olive-800 dark:text-[#BAC4AB] border border-soft-olive dark:border-[#2E3A27]">
-                    Intelligence Layer
+                    {t('nav.intelligenceLayer')}
                   </span>
                 </div>
                 <div className="text-[11px] text-muted-grey mt-0.5 hidden xl:block italic font-serif truncate max-w-md">
-                  Understand the Economy. Question the Claims. Explore the Trade-offs.
+                  {t('nav.tagline')}
                 </div>
               </div>
             </div>
@@ -232,8 +269,8 @@ export default function Sidebar({
               className="hidden md:flex items-center space-x-2 bg-white dark:bg-[#192015] border border-soft-olive dark:border-[#2E3A27] hover:border-olive-400 dark:hover:border-olive-500 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs text-muted-grey hover:text-charcoal transition shadow-2xs"
             >
               <Search className="w-3.5 h-3.5 text-olive-700 dark:text-[#8EA764]" />
-              <span className="hidden lg:inline">Search indicators…</span>
-              <span className="lg:hidden">Search</span>
+              <span className="hidden lg:inline">{t('nav.searchIndicatorsEllipsis')}</span>
+              <span className="lg:hidden">{t('nav.searchShort')}</span>
               <kbd className="ml-1 text-[10px] font-mono text-muted-grey border border-soft-olive dark:border-[#2E3A27] bg-warm-white dark:bg-[#222B1D] px-1.5 py-0.5 rounded">
                 Ctrl K
               </kbd>
@@ -245,20 +282,20 @@ export default function Sidebar({
                 onClick={() => setEvidenceMode(false)}
                 className={!evidenceMode ? 'active' : ''}
               >
-                Standard
+                {t('nav.standard')}
               </button>
               <button
                 onClick={() => setEvidenceMode(true)}
                 className={evidenceMode ? 'active' : ''}
               >
-                Evidence
+                {t('nav.evidenceShort')}
               </button>
             </div>
 
             {/* Benchmark Live Pulse */}
             <div className="hidden xl:flex items-center space-x-2 px-3 py-1 rounded-full border border-soft-olive dark:border-[#2E3A27] bg-white dark:bg-[#192015] text-[11px] font-mono text-charcoal shadow-2xs">
               <span className="live-pulse" />
-              <span>Sept 2026 Benchmark</span>
+              <span>{t('nav.benchmarkSept2026')}</span>
             </div>
 
             {/* Guided Tour Trigger */}
@@ -272,7 +309,7 @@ export default function Sidebar({
                 }`}
               >
                 <PlayCircle className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Tour</span>
+                <span className="hidden sm:inline">{t('nav.tour')}</span>
               </button>
             )}
 
@@ -280,8 +317,8 @@ export default function Sidebar({
             <button
               onClick={toggleTheme}
               className="flex items-center justify-center w-8 h-8 rounded-lg border border-soft-olive dark:border-[#2E3A27] bg-white dark:bg-[#192015] text-charcoal dark:text-[#EBF0E6] hover:bg-pale-olive dark:hover:bg-[#222B1D] transition shadow-2xs active:scale-95"
-              title={theme === 'dark' ? 'Switch to Bright Mode' : 'Switch to Dark Mode'}
-              aria-label={theme === 'dark' ? 'Switch to Bright Mode' : 'Switch to Dark Mode'}
+              title={theme === 'dark' ? t('common.switchToLight') : t('common.switchToDark')}
+              aria-label={theme === 'dark' ? t('common.switchToLight') : t('common.switchToDark')}
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4 text-amber-400 transition-transform rotate-0 hover:rotate-45" />
@@ -304,10 +341,10 @@ export default function Sidebar({
         {expanded && (
           <div className="px-4 py-3 border-b border-[#4A5739] bg-[#38432B]/70">
             <div className="text-[10px] font-mono uppercase tracking-widest text-[#BAC4AB] font-semibold">
-              10 PRIMARY MODULES
+              {t('nav.primaryModules')}
             </div>
             <div className="text-xs text-[#E1E5D8]/80 font-serif italic mt-0.5 line-clamp-1">
-              Evidence-based macro platform
+              {t('nav.evidenceBasedPlatform')}
             </div>
           </div>
         )}
@@ -359,7 +396,7 @@ export default function Sidebar({
         <div className="border-t border-[#4A5739] py-3 px-2 space-y-1 bg-[#37422A]/50">
           <button
             onClick={() => setCommandOpen(true)}
-            title="Quick Navigation (Ctrl+K)"
+            title={t('nav.quickJump')}
             className="w-full flex items-center px-2.5 py-2 rounded-xl text-[#BAC4AB] hover:text-white hover:bg-[#485538] transition"
           >
             <div className="w-8 h-8 flex items-center justify-center shrink-0">
@@ -367,7 +404,7 @@ export default function Sidebar({
             </div>
             {expanded && (
               <div className="ml-3 flex items-center justify-between flex-1">
-                <span className="text-xs font-medium">Quick Nav</span>
+                <span className="text-xs font-medium">{t('nav.quickNav')}</span>
                 <kbd className="text-[9px] font-mono text-[#BAC4AB] border border-[#546340] px-1.5 py-0.5 rounded bg-[#353F28]">
                   Ctrl K
                 </kbd>
@@ -426,7 +463,7 @@ export default function Sidebar({
               {isAuthenticated && user && (
                 <div className="space-y-1.5 pb-2 border-b border-[#4A5739]">
                   <div className="px-2 text-[11px] text-[#E1E5D8] font-semibold truncate">
-                    {user.full_name} ({isAdmin ? 'Admin' : 'Registered'})
+                    {user.full_name} ({isAdmin ? t('auth.roleAdmin') : t('auth.roleRegistered')})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
@@ -434,7 +471,7 @@ export default function Sidebar({
                       className="flex items-center justify-center space-x-1.5 py-2 px-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#E1E5D8] text-xs font-semibold border border-[#4A5739]"
                     >
                       <User className="w-3.5 h-3.5" />
-                      <span>Account</span>
+                      <span>{t('nav.account')}</span>
                     </button>
                     <button
                       onClick={async () => {
@@ -444,7 +481,7 @@ export default function Sidebar({
                       className="flex items-center justify-center space-x-1.5 py-2 px-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#E1E5D8] text-xs font-semibold border border-[#4A5739]"
                     >
                       <LogOut className="w-3.5 h-3.5" />
-                      <span>Sign Out</span>
+                      <span>{t('auth.signOut')}</span>
                     </button>
                   </div>
                 </div>
@@ -461,10 +498,10 @@ export default function Sidebar({
                   ) : (
                     <Moon className="w-4 h-4 text-[#CBD3BD]" />
                   )}
-                  <span>{theme === 'dark' ? 'Bright Theme' : 'Dark Theme'}</span>
+                  <span>{theme === 'dark' ? t('nav.brightTheme') : t('nav.darkTheme')}</span>
                 </div>
                 <span className="text-[10px] font-mono text-[#BAC4AB] uppercase font-bold">
-                  {theme === 'dark' ? 'Dark Active' : 'Bright Active'}
+                  {theme === 'dark' ? t('nav.darkActive') : t('nav.brightActive')}
                 </span>
               </button>
 
@@ -474,7 +511,7 @@ export default function Sidebar({
                   className="w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-xl bg-olive-700 hover:bg-olive-600 text-white text-xs font-semibold transition shadow-xs"
                 >
                   <PlayCircle className="w-3.5 h-3.5" />
-                  <span>Start 5-Min Guided Tour</span>
+                  <span>{t('nav.startGuidedTour')}</span>
                 </button>
               )}
             </div>

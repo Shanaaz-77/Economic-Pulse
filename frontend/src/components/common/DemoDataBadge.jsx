@@ -1,15 +1,16 @@
 import React from 'react';
-import { AlertCircle, ShieldAlert } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function DemoDataBadge({ inline = false, note = '' }) {
+  const { t, td } = useLanguage();
   if (inline) {
     return (
       <span
         className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-pale-olive text-olive-800 border border-soft-olive shadow-2xs"
-        title="Simulated representative benchmark data for macroeconomic research."
+        title={t('modals.demoDataBadge')}
       >
         <span className="w-1.5 h-1.5 rounded-full bg-olive-600 animate-pulse" />
-        <span>DEMO DATA — Replace with validated official data in production</span>
+        <span>{t('modals.demoDataBadge')}</span>
       </span>
     );
   }
@@ -21,14 +22,14 @@ export default function DemoDataBadge({ inline = false, note = '' }) {
     >
       <div className="flex items-center space-x-2">
         <span className="demo-banner-badge px-2 py-0.5 rounded font-bold text-[9px] uppercase tracking-wider">
-          DEMO DATA
+          {t('modals.demoDataShort')}
         </span>
         <span className="text-[11px] text-charcoal">
-          Replace with validated official data in production. {note}
+          {t('modals.demoDataNote')} {note ? td(note) : ''}
         </span>
       </div>
       <span className="text-[10px] text-muted-grey hidden sm:inline">
-        Official Provenance: MoSPI / RBI DBIE / SEBI
+        MoSPI / RBI DBIE / SEBI
       </span>
     </div>
   );

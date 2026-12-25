@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../i18n/LanguageContext';
 import QaService from '../../services/qaService';
 
 const FALLBACK_SUGGESTIONS = [
@@ -73,6 +74,7 @@ function FormattedAnswerText({ text }) {
 }
 
 function CitationDrawer({ citations, onNavigateTab }) {
+  const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   if (!Array.isArray(citations) || citations.length === 0) return null;
 
@@ -85,7 +87,7 @@ function CitationDrawer({ citations, onNavigateTab }) {
       >
         <span className="inline-flex items-center space-x-1.5">
           <BookOpen className="w-3.5 h-3.5" />
-          <span>Sources &amp; Citations ({citations.length})</span>
+          <span>{t('assistant.sourcesCount', { count: citations.length })}</span>
         </span>
         {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
       </button>
@@ -131,6 +133,7 @@ function CitationDrawer({ citations, onNavigateTab }) {
 
 export default function RagAssistant({ onNavigateTab }) {
   const { user, isAuthenticated, isAdmin } = useAuth();
+  const { language, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(false);
@@ -138,14 +141,23 @@ export default function RagAssistant({ onNavigateTab }) {
   const [suggestions, setSuggestions] = useState(FALLBACK_SUGGESTIONS);
   const [messages, setMessages] = useState([]);
 
+  const localizedStarterSuggestions = [
+    t('assistant.sugg1'),
+    t('assistant.sugg2'),
+    t('assistant.sugg3'),
+    t('assistant.sugg4'),
+    t('assistant.sugg5'),
+    t('assistant.sugg6'),
+  ];
+
   const endOfMessagesRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Load curated suggestions once authenticated
+  // Load curated suggestions once authenticated or when language changes
   useEffect(() => {
     if (!isAuthenticated) return;
     let cancelled = false;
-    QaService.getSuggestions()
+    QaService.getSuggestions(language)
       .then((res) => {
         if (!cancelled && Array.isArray(res?.suggestions) && res.suggestions.length > 0) {
           setSuggestions(res.suggestions);
@@ -157,30 +169,39 @@ export default function RagAssistant({ onNavigateTab }) {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, language]);
 
-  // Seed initial friendly greeting once when user opens panel for the first time
+  // Seed or refresh welcome message when language changes
   useEffect(() => {
     if (!isOpen) return;
-    if (messages.length === 0) {
-      const firstName = (user?.full_name || 'there').split(' ')[0];
-      setMessages([
-        {
-          id: 'welcome',
-          role: 'assistant',
-          text: `Hi ${firstName}! Ask me any question about India's economy, GDP, inflation, trade, state comparisons, forecasts, scenarios, or how to use Economic Pulse dashboards.`,
-          abstained: false,
-          citations: [],
-          limitations: [],
-          followups: suggestions.slice(0, 4),
-        },
-      ]);
-    }
+    const firstName = (user?.full_name || 'there').split(' ')[0];
+    const starterPrompts =
+      language === 'en' ? suggestions.slice(0, 4) : localizedStarterSuggestions.slice(0, 4);
+    setMessages((prev) => {
+      if (prev.length === 0) {
+        return [
+          {
+            id: 'welcome',
+            role: 'assistant',
+            text: t('assistant.welcomeText', { name: firstName }),
+            abstained: false,
+            citations: [],
+            limitations: [],
+            followups: starterPrompts,
+          },
+        ];
+      }
+      return prev.map((m) =>
+        m.id === 'welcome'
+          ? { ...m, text: t('assistant.welcomeText', { name: firstName }), followups: starterPrompts }
+          : m
+      );
+    });
     const timer = setTimeout(() => {
       inputRef.current?.focus();
     }, 120);
     return () => clearTimeout(timer);
-  }, [isOpen, messages.length, user?.full_name, suggestions]);
+  }, [isOpen, user?.full_name, suggestions, language]);
 
   // Scroll to newest message smoothly
   useEffect(() => {
@@ -208,7 +229,7 @@ export default function RagAssistant({ onNavigateTab }) {
     const q = (rawText ?? inputValue).trim();
     if (q.length < 2 || loading) {
       if (q.length > 0 && q.length < 2) {
-        setErrorMsg('Please type a complete question.');
+        setErrorMsg(t('assistant.typeCompleteQuestion'));
       }
       return;
     }
@@ -224,7 +245,7 @@ export default function RagAssistant({ onNavigateTab }) {
     setLoading(true);
 
     try {
-      const res = await QaService.ask(q);
+      const res = await QaService.ask(q, language);
       const assistantMsg = {
         id: `bot-${Date.now()}`,
         role: 'assistant',
@@ -237,7 +258,7 @@ export default function RagAssistant({ onNavigateTab }) {
       };
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
-      setErrorMsg(err.message || 'Unable to reach the AI Assistant right now. Please try again.');
+      setErrorMsg(err.message || t('assistant.errorResponse'));
     } finally {
       setLoading(false);
     }
@@ -255,8 +276,8 @@ export default function RagAssistant({ onNavigateTab }) {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          aria-label="Open Assistant"
-          title="Ask a question"
+          aria-label={t('assistant.openAssistantLabel')}
+          title={t('assistant.askQuestionTitle')}
           className="fixed bottom-5 right-5 z-40 p-3.5 rounded-2xl bg-sidebar-olive hover:bg-olive-800 text-white border border-soft-olive shadow-xl transition-all duration-200 hover:-translate-y-0.5 active:scale-95 flex items-center justify-center"
         >
           <Bot className="w-6 h-6 text-[#E1E5D8]" />
@@ -278,10 +299,10 @@ export default function RagAssistant({ onNavigateTab }) {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#E1E5D8] truncate">
-                  Ask about India&apos;s economy &amp; dashboards
+                  {t('assistant.headerAsk')}
                 </p>
                 <p className="text-[10px] font-mono text-[#BAC4AB] truncate">
-                  {isAdmin ? 'Admin' : 'Registered'} Access
+                  {t('assistant.accessLabel', { role: isAdmin ? t('auth.roleAdmin') : t('auth.roleRegistered') })}
                 </p>
               </div>
             </div>
@@ -289,8 +310,8 @@ export default function RagAssistant({ onNavigateTab }) {
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              aria-label="Close Assistant"
-              title="Close"
+              aria-label={t('assistant.closeButtonLabel')}
+              title={t('common.close')}
               className="p-1.5 rounded-lg text-[#BAC4AB] hover:text-white hover:bg-[#51603F] transition shrink-0"
             >
               <X className="w-5 h-5" />
@@ -301,7 +322,7 @@ export default function RagAssistant({ onNavigateTab }) {
           <div className="px-4 py-2 bg-pale-olive/70 border-b border-soft-olive flex items-center justify-between text-[10px] font-mono text-muted-grey shrink-0">
             <span className="inline-flex items-center space-x-1.5">
               <Sparkles className="w-3 h-3 text-olive-700" />
-              <span>Answers cited from verified Economic Pulse datasets</span>
+              <span>{t('assistant.groundedNotice')}</span>
             </span>
           </div>
 
@@ -338,7 +359,7 @@ export default function RagAssistant({ onNavigateTab }) {
                         {msg.abstained && (
                           <div className="mb-2 inline-flex items-center space-x-1 px-2 py-0.5 rounded-full bg-callout-amber-bg border border-callout-amber-border text-callout-amber-text text-[10px] font-mono font-bold uppercase">
                             <Info className="w-3 h-3" />
-                            <span>Insufficient Evidence</span>
+                            <span>{t('assistant.insufficientEvidence')}</span>
                           </div>
                         )}
 
@@ -381,7 +402,7 @@ export default function RagAssistant({ onNavigateTab }) {
                 </div>
                 <div className="px-3.5 py-2.5 rounded-2xl rounded-tl-xs bg-card border border-soft-olive text-xs text-muted-grey inline-flex items-center space-x-2">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-olive-700" />
-                  <span>Searching trusted Economic Pulse sources...</span>
+                  <span>{t('assistant.searchingSources')}</span>
                 </div>
               </div>
             )}
@@ -410,8 +431,8 @@ export default function RagAssistant({ onNavigateTab }) {
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Type your question here..."
-                aria-label="Type your question here"
+                placeholder={t('assistant.inputPlaceholder')}
+                aria-label={t('assistant.inputPlaceholder')}
                 maxLength={1000}
                 disabled={loading}
                 className="flex-1 px-3 py-2.5 rounded-xl border border-soft-olive bg-warm-white text-xs sm:text-sm text-charcoal placeholder:text-muted-grey focus:border-olive-600 outline-none disabled:opacity-60"
@@ -419,7 +440,7 @@ export default function RagAssistant({ onNavigateTab }) {
               <button
                 type="submit"
                 disabled={loading || inputValue.trim().length < 2}
-                aria-label="Send question"
+                aria-label={t('assistant.sendLabel')}
                 className="p-2.5 rounded-xl bg-sidebar-olive hover:bg-olive-800 text-white transition shadow-xs disabled:opacity-40 shrink-0"
               >
                 <Send className="w-4 h-4" />

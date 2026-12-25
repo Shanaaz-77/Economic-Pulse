@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Cpu, ShieldAlert, RefreshCw, Info } from 'lucide-react';
 import MlService from '../../services/mlService';
 import { NoDataNotice } from '../../components/common/ProvenanceMetaBar';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function ExplainableAIPage() {
+  const { t } = useLanguage();
   const [models, setModels] = useState([]);
   const [selectedIndicator, setSelectedIndicator] = useState('');
   const [selectedForecastId, setSelectedForecastId] = useState('');
@@ -92,10 +94,10 @@ export default function ExplainableAIPage() {
             <span>MODEL EXPLAINABILITY & FEATURE ATTRIBUTIONS</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Explainable AI (SHAP & Additive Lag Attributions)
+            {t('xai.title')}
           </h1>
           <p className="text-xs text-muted-grey mt-0.5 font-sans">
-            Displays exact feature contributions persisted for evaluated/deployed models, or explicitly notes when explainability is unsupported.
+            {t('xai.subtitle')}
           </p>
         </div>
       </div>

@@ -10,6 +10,7 @@ import {
   Legend,
 } from 'recharts';
 import { Scale, X, RefreshCw } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 function fmt(val, d = 3) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return 'N/A';
@@ -24,6 +25,7 @@ export default function ScenarioComparatorPanel({
   onRunCompare,
   onClearSlot,
 }) {
+  const { t, td } = useLanguage();
   if (!slotA && !slotB) return null;
 
   const comparableTargets = comparisonData?.comparable_targets || [];
@@ -39,7 +41,7 @@ export default function ScenarioComparatorPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-soft-olive">
         <div className="flex items-center gap-2 text-sm font-bold font-serif text-deep-olive">
           <Scale className="w-4 h-4 text-olive-800" />
-          <span>Multi-Scenario Side-by-Side Comparison (A vs B)</span>
+          <span>{t('scenarios.comparatorHeader', 'Multi-Scenario Side-by-Side Comparison (A vs B)')}</span>
         </div>
         {slotA && slotB && (
           <button
@@ -49,30 +51,30 @@ export default function ScenarioComparatorPanel({
             className="px-3.5 py-1.5 rounded-xl bg-olive-800 text-white text-xs font-semibold hover:bg-olive-900 disabled:opacity-50 inline-flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${comparing ? 'animate-spin' : ''}`} />
-            <span>{comparing ? 'Comparing...' : 'Compute Comparison'}</span>
+            <span>{comparing ? t('scenarios.comparingLabel', 'Comparing...') : t('scenarios.computeComparison', 'Compute Comparison')}</span>
           </button>
         )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
         {[
-          { label: 'Scenario A', slot: slotA, key: 'A' },
-          { label: 'Scenario B', slot: slotB, key: 'B' },
+          { label: t('scenarios.scenarioALabel', 'Scenario A'), slot: slotA, key: 'A' },
+          { label: t('scenarios.scenarioBLabel', 'Scenario B'), slot: slotB, key: 'B' },
         ].map(({ label, slot, key }) => (
           <div key={key} className="p-3.5 rounded-2xl bg-warm-white border border-soft-olive flex items-start justify-between gap-2">
             {slot ? (
               <div>
                 <div className="text-[10px] font-mono font-bold uppercase text-olive-800">{label}</div>
-                <div className="font-bold text-charcoal mt-0.5">{slot.title}</div>
+                <div className="font-bold text-charcoal mt-0.5">{td(slot.title)}</div>
                 <div className="text-[11px] font-mono text-muted-grey mt-1">
-                  Shock: {slot.shock_input?.shock_value} {slot.shock_input?.shock_unit} •{' '}
+                  {t('scenarios.shockLabel', 'Shock')}: {slot.shock_input?.shock_value} {slot.shock_input?.shock_unit} •{' '}
                   {slot.primary_impact?.target_indicator_code}: Δ {fmt(slot.primary_impact?.delta_in_target_units, 3)}{' '}
                   {slot.primary_impact?.target_unit}
                 </div>
               </div>
             ) : (
               <div className="text-muted-grey font-mono text-[11px]">
-                {label}: Empty — evaluate or pick a saved scenario and click "Set as {key}".
+                {t('scenarios.emptySlotPrompt', { label, key })}
               </div>
             )}
             {slot && (
@@ -94,7 +96,7 @@ export default function ScenarioComparatorPanel({
           {comparisonData.comparison_notes?.length > 0 && (
             <div className="p-3 rounded-2xl bg-pale-olive/60 border border-soft-olive text-xs space-y-1">
               {comparisonData.comparison_notes.map((n, idx) => (
-                <div key={idx} className="text-charcoal">{n}</div>
+                <div key={idx} className="text-charcoal">{td(n)}</div>
               ))}
             </div>
           )}

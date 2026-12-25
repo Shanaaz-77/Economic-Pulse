@@ -7,7 +7,9 @@ import CitizenLiteracyModal from './components/CitizenLiteracyModal';
 import ArchitectureModal from './components/ArchitectureModal';
 import AuthModal from './components/auth/AuthModal';
 import RagAssistant from './components/assistant/RagAssistant';
+import LanguageSelectorModal from './components/common/LanguageSelectorModal';
 import { useAuth } from './context/AuthContext';
+import { useLanguage } from './i18n/LanguageContext';
 
 // 10 Primary Section Pages + Admin Console
 import HomePage from './pages/Home/HomePage';
@@ -80,6 +82,12 @@ export default function App() {
     refreshSession,
     closeAuthModal,
   } = useAuth();
+  const {
+    hasSelectedLanguage,
+    manualModalOpen,
+    closeLanguageSelector,
+    t,
+  } = useLanguage();
 
   // Intro state: strictly in-memory startup lifecycle state
   // On every browser page load or refresh (F5 / Ctrl+R / reload button), this starts as true.
@@ -410,17 +418,17 @@ export default function App() {
             >
               <div className="flex items-center space-x-2">
                 <span className="px-2 py-0.5 rounded-md bg-olive-700 text-white font-bold text-[10px] tracking-wide">
-                  EVIDENCE MODE ACTIVE
+                  {t('nav.evidenceModeActive')}
                 </span>
                 <span className="text-charcoal hidden sm:inline">
-                  Primary sources, statistical confidence scores, base year vintages, and model assumptions are exposed.
+                  {t('nav.evidenceModeDesc')}
                 </span>
               </div>
               <button
                 onClick={() => setEvidenceMode(false)}
                 className="text-muted-grey hover:text-deep-olive text-xs font-medium ml-4 px-2 py-1 rounded hover:bg-light-olive transition"
               >
-                ✕ Exit Mode
+                ✕ {t('nav.exitMode')}
               </button>
             </div>
           )}
@@ -451,6 +459,14 @@ export default function App() {
           onClose={() => setArchModalOpen(false)}
         />
         <AuthModal />
+        <LanguageSelectorModal
+          isOpen={
+            (!showIntro && isAuthenticated && !authLoading && !hasSelectedLanguage) ||
+            manualModalOpen
+          }
+          allowDismiss={hasSelectedLanguage}
+          onClose={closeLanguageSelector}
+        />
       </div>
 
       {/* RAG AI Assistant (Only inside main app for signed-in Registered Users & Admins) */}

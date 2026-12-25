@@ -1,5 +1,6 @@
 import React from 'react';
 import { Play, ChevronRight, ChevronLeft, X, Sparkles, CheckCircle2 } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export const DEMO_STEPS = [
   {
@@ -90,6 +91,7 @@ export default function DemoStoryTour({
   setCurrentTab, 
   onClose 
 }) {
+  const { t, td } = useLanguage();
   const stepObj = DEMO_STEPS.find(s => s.step === currentStep) || DEMO_STEPS[0];
 
   const handleNext = () => {
@@ -123,16 +125,16 @@ export default function DemoStoryTour({
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <span className="font-bold text-sm tracking-tight font-serif text-deep-olive">{stepObj.title}</span>
+              <span className="font-bold text-sm tracking-tight font-serif text-deep-olive">{td(stepObj.title)}</span>
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-pale-olive text-olive-700 border border-olive-300 uppercase">
-                Demo Walkthrough
+                {t('modals.demoWalkthrough')}
               </span>
             </div>
             <p className="text-xs font-semibold text-charcoal mt-0.5">
-              <span className="text-olive-600 font-mono">User Question:</span> {stepObj.userQuestion}
+              <span className="text-olive-600 font-mono">{t('modals.userQuestionLabel')}</span> {td(stepObj.userQuestion)}
             </p>
             <p className="text-xs text-muted-grey mt-0.5 max-w-3xl leading-relaxed">
-              {stepObj.guidance}
+              {td(stepObj.guidance)}
             </p>
           </div>
         </div>
@@ -146,7 +148,7 @@ export default function DemoStoryTour({
             className="bg-card border border-soft-olive text-charcoal text-xs font-medium rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-olive-600 cursor-pointer"
           >
             {DEMO_STEPS.map(s => (
-              <option key={s.step} value={s.step}>Step {s.step}: {s.tab.toUpperCase()}</option>
+              <option key={s.step} value={s.step}>{t('modals.stepLabel', { step: s.step })}: {s.tab.toUpperCase()}</option>
             ))}
           </select>
 
@@ -154,7 +156,7 @@ export default function DemoStoryTour({
             onClick={handlePrev}
             disabled={currentStep === 1}
             className="p-1.5 rounded-lg bg-card border border-soft-olive text-charcoal hover:bg-pale-olive disabled:opacity-40 transition"
-            title="Previous Step"
+            title={t('modals.prevStep')}
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -164,14 +166,14 @@ export default function DemoStoryTour({
             disabled={currentStep === 10}
             className="flex items-center space-x-1 px-3.5 py-1.5 rounded-lg bg-olive-600 hover:bg-olive-700 text-white font-semibold text-xs transition shadow-sm"
           >
-            <span>{currentStep === 10 ? 'Finish Tour' : 'Next Step'}</span>
+            <span>{currentStep === 10 ? t('modals.finishTour') : t('modals.nextStep')}</span>
             <ChevronRight className="w-4 h-4" />
           </button>
 
           <button
             onClick={onClose}
             className="p-1.5 text-muted-grey hover:text-charcoal hover:bg-light-olive rounded-lg transition ml-1"
-            title="Close Demo Tour"
+            title={t('modals.closeTour')}
           >
             <X className="w-4 h-4" />
           </button>

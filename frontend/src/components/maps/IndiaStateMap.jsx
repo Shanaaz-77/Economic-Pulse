@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ZoomIn, ZoomOut, RotateCcw, Crosshair, MapPin } from 'lucide-react';
 import { INDIA_STATES_CATALOG, PRIORITY_DB_STATE_CODES } from '../../data/indiaStatesCatalog';
 import useThemeColors from '../../hooks/useThemeColors';
+import { useLanguage } from '../../i18n/LanguageContext';
 import StateDistrictMapCanvas from './StateDistrictMapCanvas';
 
 const SVG_W = 600;
@@ -61,6 +62,7 @@ export default function IndiaStateMap({
   onSelectDistrict,
 }) {
   const themeColors = useThemeColors();
+  const { t } = useLanguage();
   const [mapMode, setMapMode] = useState('auto'); // 'auto' | 'india'
   const [showAllIndiaHotspots, setShowAllIndiaHotspots] = useState(true);
   const svgRef = useRef(null);
@@ -283,10 +285,10 @@ export default function IndiaStateMap({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <span className="text-[10px] font-mono uppercase tracking-wider text-olive-700 font-bold">
-              OFFICIAL SURVEY BOUNDARIES (28 STATES &amp; 8 UNION TERRITORIES)
+              {t('atlas.boundariesBadge')}
             </span>
             <h4 className="text-base sm:text-lg font-bold font-serif text-deep-olive">
-              Interactive India Economic Atlas
+              {t('atlas.mapHeading')}
             </h4>
           </div>
 
@@ -306,7 +308,7 @@ export default function IndiaStateMap({
                       : 'text-muted-grey hover:text-charcoal'
                   }`}
                 >
-                  Sage Atlas
+                  {t('atlas.sageAtlas')}
                 </button>
                 <button
                   type="button"
@@ -317,7 +319,7 @@ export default function IndiaStateMap({
                       : 'text-muted-grey hover:text-charcoal'
                   }`}
                 >
-                  Data Gaps
+                  {t('atlas.dataGaps')}
                 </button>
               </div>
             )}
@@ -326,8 +328,8 @@ export default function IndiaStateMap({
               type="button"
               onClick={() => zoomAroundPoint(camera.scale * 1.28)}
               className="p-1.5 rounded-lg border border-soft-olive bg-warm-white hover:bg-pale-olive text-charcoal transition"
-              title="Zoom in"
-              aria-label="Zoom in map"
+              title={t('atlas.zoomIn')}
+              aria-label={t('atlas.zoomIn')}
             >
               <ZoomIn className="w-4 h-4" />
             </button>
@@ -336,8 +338,8 @@ export default function IndiaStateMap({
               onClick={() => zoomAroundPoint(camera.scale / 1.28)}
               disabled={camera.scale <= 1.02}
               className="p-1.5 rounded-lg border border-soft-olive bg-warm-white hover:bg-pale-olive disabled:opacity-40 text-charcoal transition"
-              title="Zoom out"
-              aria-label="Zoom out map"
+              title={t('atlas.zoomOut')}
+              aria-label={t('atlas.zoomOut')}
             >
               <ZoomOut className="w-4 h-4" />
             </button>
@@ -346,8 +348,8 @@ export default function IndiaStateMap({
               onClick={handleFocusSelected}
               disabled={!selectedStateId}
               className="p-1.5 rounded-lg border border-soft-olive bg-warm-white hover:bg-pale-olive disabled:opacity-40 text-charcoal transition"
-              title="Focus selected state"
-              aria-label="Focus selected state"
+              title={t('atlas.focusSelected')}
+              aria-label={t('atlas.focusSelected')}
             >
               <Crosshair className="w-4 h-4" />
             </button>
@@ -355,11 +357,11 @@ export default function IndiaStateMap({
               type="button"
               onClick={handleResetAll}
               className="px-2.5 py-1.5 rounded-lg border border-soft-olive bg-pale-olive hover:bg-light-olive text-olive-800 text-[11px] font-mono font-semibold inline-flex items-center gap-1 transition"
-              title="Reset to complete India view"
-              aria-label="Reset map to India view"
+              title={t('atlas.resetIndia')}
+              aria-label={t('atlas.resetIndia')}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset India</span>
+              <span>{t('atlas.resetIndia')}</span>
             </button>
           </div>
         </div>
@@ -375,7 +377,7 @@ export default function IndiaStateMap({
                   mapMode === 'auto' ? 'bg-olive-800 text-white' : 'text-muted-grey hover:text-charcoal'
                 }`}
               >
-                State District &amp; Hotspot View
+                {t('atlas.stateDistrictView')}
               </button>
               <button
                 type="button"
@@ -384,7 +386,7 @@ export default function IndiaStateMap({
                   mapMode === 'india' ? 'bg-olive-800 text-white' : 'text-muted-grey hover:text-charcoal'
                 }`}
               >
-                All-India National Position
+                {t('atlas.allIndiaPosition')}
               </button>
             </div>
           ) : (
@@ -399,7 +401,9 @@ export default function IndiaStateMap({
             >
               <MapPin className="w-3.5 h-3.5" />
               <span>
-                {showAllIndiaHotspots ? `Hide Hotspot Pins (${allHotspots.length})` : `Show Hotspot Pins (${allHotspots.length})`}
+                {showAllIndiaHotspots
+                  ? t('atlas.hideHotspots', { count: allHotspots.length })
+                  : t('atlas.showHotspots', { count: allHotspots.length })}
               </span>
             </button>
           )}
@@ -411,17 +415,17 @@ export default function IndiaStateMap({
             value={selectedStateId || ''}
             onChange={(e) => onSelectState && onSelectState(e.target.value || null)}
             className="text-xs font-mono font-medium text-charcoal bg-warm-white border border-soft-olive rounded-xl px-3 py-1.5 outline-none focus:border-olive-600 shadow-2xs w-full sm:w-auto"
-            aria-label="Select Indian state or union territory"
+            aria-label={t('atlas.allIndiaOption')}
           >
-            <option value="">All India Overview (Select a State / UT...)</option>
-            <optgroup label="States (28)">
+            <option value="">{t('atlas.allIndiaOption')}</option>
+            <optgroup label={t('atlas.statesGroup')}>
               {statesGroup.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.regionCode})
                 </option>
               ))}
             </optgroup>
-            <optgroup label="Union Territories (9 Survey Polygons / 8 UTs)">
+            <optgroup label={t('atlas.utsGroup')}>
               {utsGroup.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.regionCode})
@@ -713,14 +717,14 @@ export default function IndiaStateMap({
             </div>
 
             <div className="text-[10px] text-olive-700 mt-1 italic font-sans text-right">
-              {selectedStateId === hoveredInfo.id ? 'Currently selected' : 'Click to inspect state →'}
+              {selectedStateId === hoveredInfo.id ? t('atlas.currentlySelected') : t('atlas.clickToInspect')}
             </div>
           </div>
         )}
 
         {camera.scale > 1.02 && (
           <div className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-card/90 border border-soft-olive text-[10px] font-mono text-muted-grey pointer-events-none">
-            Drag to pan • Double-click or Reset India to zoom out
+            {t('atlas.dragZoomHint')}
           </div>
         )}
       </div>
@@ -736,7 +740,7 @@ export default function IndiaStateMap({
                 className="w-3.5 h-3 rounded border border-soft-olive inline-block"
                 style={{ backgroundColor: themeColors.mapSageBase }}
               />
-              <span>Sage Atlas / Base State</span>
+              <span>{t('atlas.legendSageBase')}</span>
             </div>
 
             {/* Selected State */}
@@ -748,7 +752,7 @@ export default function IndiaStateMap({
                   border: `2px solid ${themeColors.mapSelectedStroke}`,
                 }}
               />
-              <span>Selected (Forest Olive)</span>
+              <span>{t('atlas.legendSelected')}</span>
             </div>
 
             {/* Verified Scale */}
@@ -759,7 +763,7 @@ export default function IndiaStateMap({
                   <span className="w-3 h-full" style={{ backgroundColor: themeColors.mapScale.tier3 }} />
                   <span className="w-3 h-full" style={{ backgroundColor: themeColors.mapScale.tier5 }} />
                 </div>
-                <span>Verified Official Series</span>
+                <span>{t('atlas.legendVerified')}</span>
               </div>
             )}
 
@@ -769,7 +773,7 @@ export default function IndiaStateMap({
                 className="w-3.5 h-3 rounded border border-soft-olive inline-block"
                 style={{ backgroundColor: themeColors.mapUnavailable }}
               />
-              <span>Unavailable Data (Muted Grey)</span>
+              <span>{t('atlas.legendUnavailable')}</span>
             </div>
 
             {/* Compared Outline */}
@@ -778,14 +782,14 @@ export default function IndiaStateMap({
                 className="w-3.5 h-3 rounded inline-block bg-transparent"
                 style={{ border: `1.5px dashed ${themeColors.primaryOlive}` }}
               />
-              <span>Compared</span>
+              <span>{t('atlas.legendCompared')}</span>
             </div>
           </div>
 
           <span className="bg-pale-olive text-olive-800 px-2.5 py-0.5 rounded-md border border-soft-olive font-semibold">
             {activeStateInfo
-              ? `Selected: ${activeStateInfo.name} (${activeStateInfo.regionCode})`
-              : 'All-India Overview'}
+              ? `${t('atlas.selectedPrefix')} ${activeStateInfo.name} (${activeStateInfo.regionCode})`
+              : t('atlas.allIndiaOverview')}
           </span>
         </div>
       </div>

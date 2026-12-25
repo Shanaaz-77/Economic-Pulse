@@ -1,24 +1,26 @@
 import React, { useEffect } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function ConfirmDialog({
   isOpen,
   title,
   description,
   impactNote,
-  confirmLabel = 'Confirm Action',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   variant = 'warning', // 'warning' | 'danger' | 'olive'
   loading = false,
   requireReason = false,
   reason = '',
   onReasonChange,
-  reasonPlaceholder = 'Enter an audit reason (minimum 3 characters)...',
+  reasonPlaceholder,
   error = '',
   children,
   onConfirm,
   onCancel,
 }) {
+  const { t } = useLanguage();
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e) => {
@@ -97,7 +99,7 @@ export default function ConfirmDialog({
                 type="text"
                 value={reason}
                 onChange={(e) => onReasonChange?.(e.target.value)}
-                placeholder={reasonPlaceholder}
+                placeholder={reasonPlaceholder || t('cards.auditReasonPlaceholder')}
                 disabled={loading}
                 className="w-full px-3 py-2 rounded-xl border border-soft-olive bg-warm-white text-xs text-charcoal placeholder-muted-grey focus:border-olive-600 outline-none"
               />
@@ -121,7 +123,7 @@ export default function ConfirmDialog({
             disabled={loading}
             className="px-4 py-2 rounded-xl border border-soft-olive bg-card hover:bg-pale-olive text-xs font-semibold text-charcoal transition disabled:opacity-50"
           >
-            {cancelLabel}
+            {cancelLabel || t('common.cancel')}
           </button>
           <button
             type="button"
@@ -129,7 +131,7 @@ export default function ConfirmDialog({
             disabled={!canSubmit}
             className={`px-4 py-2 rounded-xl text-xs font-semibold transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed ${confirmButtonClass}`}
           >
-            {loading ? 'Applying...' : confirmLabel}
+            {loading ? t('cards.applying') : (confirmLabel || t('cards.confirmAction'))}
           </button>
         </div>
       </div>

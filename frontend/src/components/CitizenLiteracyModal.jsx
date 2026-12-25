@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, BookOpen, ChevronDown, ChevronUp, HelpCircle, CheckCircle } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const LITERACY_QUESTIONS = [
   {
@@ -45,6 +46,7 @@ const LITERACY_QUESTIONS = [
 ];
 
 export default function CitizenLiteracyModal({ isOpen, onClose }) {
+  const { t, td } = useLanguage();
   const [openIdx, setOpenIdx] = useState(0);
 
   if (!isOpen) return null;
@@ -58,7 +60,7 @@ export default function CitizenLiteracyModal({ isOpen, onClose }) {
           <div className="flex items-center space-x-2">
             <BookOpen className="w-5 h-5 text-olive-300" />
             <h2 className="text-lg font-serif font-bold tracking-tight">
-              Ordinary Citizen Economic Literacy Guide
+              {t('modals.literacyGuideTitle')}
             </h2>
           </div>
           <button 
@@ -91,14 +93,14 @@ export default function CitizenLiteracyModal({ isOpen, onClose }) {
                   >
                     <span className="flex items-center space-x-2">
                       <HelpCircle className="w-4 h-4 text-olive-600 shrink-0" />
-                      <span>{item.q}</span>
+                      <span>{td(item.q)}</span>
                     </span>
                     {isOpen ? <ChevronUp className="w-4 h-4 text-muted-grey" /> : <ChevronDown className="w-4 h-4 text-muted-grey" />}
                   </button>
 
                   {isOpen && (
                     <div className="px-4 pb-4 pt-1 text-xs text-charcoal-700 leading-relaxed border-t border-soft-olive font-sans">
-                      {item.a}
+                      {td(item.a)}
                     </div>
                   )}
                 </div>
@@ -113,7 +115,7 @@ export default function CitizenLiteracyModal({ isOpen, onClose }) {
             onClick={onClose}
             className="px-4 py-2 bg-olive-600 hover:bg-olive-700 text-white rounded-xl text-xs font-semibold transition shadow-sm"
           >
-            Got it, return to app
+            {t('common.close')}
           </button>
         </div>
       </div>

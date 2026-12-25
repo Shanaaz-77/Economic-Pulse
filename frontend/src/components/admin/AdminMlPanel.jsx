@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Cpu, CheckCircle2, RefreshCw, AlertCircle, Play, Rocket, Archive, ShieldCheck } from 'lucide-react';
 import AdminService from '../../services/adminService';
 import MlService from '../../services/mlService';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function AdminMlPanel({ onActionBanner }) {
+  const { t } = useLanguage();
   const [models, setModels] = useState([]);
   const [monitoring, setMonitoring] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -94,7 +96,7 @@ export default function AdminMlPanel({ onActionBanner }) {
     return (
       <div className="p-8 rounded-3xl border border-soft-olive bg-card text-center text-xs font-mono text-muted-grey flex items-center justify-center gap-2">
         <RefreshCw className="w-4 h-4 animate-spin text-olive-700" />
-        <span>Loading ML Model Registry & Governance...</span>
+        <span>{t('admin.loadingMl')}</span>
       </div>
     );
   }
@@ -111,7 +113,7 @@ export default function AdminMlPanel({ onActionBanner }) {
       {/* Controlled Training Trigger */}
       <section className="bg-card rounded-3xl border border-soft-olive p-5 space-y-3">
         <div className="text-[10px] font-mono font-bold uppercase text-olive-800">
-          RUN LEAKAGE-FREE TRAINING & WALK-FORWARD EVALUATION
+          {t('admin.mlTrainBadge')}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <select
@@ -151,7 +153,7 @@ export default function AdminMlPanel({ onActionBanner }) {
             className="px-4 py-2 rounded-xl bg-olive-800 text-white text-xs font-semibold hover:bg-olive-900 disabled:opacity-50 inline-flex items-center gap-1.5"
           >
             <Play className="w-3.5 h-3.5" />
-            <span>{training ? 'Training...' : 'Train & Backtest'}</span>
+            <span>{training ? t('admin.training') : t('admin.trainAndBacktest')}</span>
           </button>
         </div>
       </section>

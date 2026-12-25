@@ -16,6 +16,7 @@ import ClaimVerdictAndInterpretationPanel, {
 import ClaimEvidenceChartPanel from '../../components/evidence/ClaimEvidenceChartPanel';
 import ClaimObservationsTablePanel from '../../components/evidence/ClaimObservationsTablePanel';
 import ClaimMethodologyAndProvenancePanel from '../../components/evidence/ClaimMethodologyAndProvenancePanel';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const BASE_REGIONS = [
   { code: 'IND', name: 'India' },
@@ -26,6 +27,7 @@ const BASE_REGIONS = [
 ];
 
 export default function EvidenceRoomPage({ evidenceMode = false }) {
+  const { t } = useLanguage();
   const [claims, setClaims] = useState([]);
   const [selectedDomain, setSelectedDomain] = useState('ALL');
   const [selectedCode, setSelectedCode] = useState('');
@@ -218,10 +220,10 @@ export default function EvidenceRoomPage({ evidenceMode = false }) {
             <span>EVIDENCE ROOM — DETERMINISTIC STATISTICAL FACT-CHECKING LAB</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Claim Verification &amp; Official Data Provenance
+            {t('evidence.title')}
           </h1>
           <p className="text-xs sm:text-sm text-muted-grey mt-0.5 font-sans max-w-3xl">
-            Claims are not evidence. Inspect what a macroeconomic statement asserts, what official PostgreSQL records actually show period by period, which transitions support or contradict it, and which conclusions cannot be drawn.
+            {t('evidence.subtitle')}
           </p>
         </div>
 

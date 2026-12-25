@@ -1,22 +1,29 @@
 import React from 'react';
 import { ArrowRight, Compass, ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const NARRATIVE_STEPS = [
-  { id: 'home', label: '1. HOME', question: 'What is happening in the economy?' },
-  { id: 'indicators', label: '2. INDICATORS', question: 'How are all 16 metrics trending?' },
-  { id: 'markets', label: '3. MARKETS', question: 'How are yields, FX & stocks reacting?' },
-  { id: 'forecasts', label: '4. FORECASTS', question: 'What do models estimate will happen?' },
-  { id: 'relationships', label: '5. RELATIONSHIPS', question: 'What are the transmission channels?' },
-  { id: 'scenarios', label: '6. SCENARIOS', question: 'What if policy parameters change?' },
-  { id: 'regional', label: '7. REGIONAL', question: 'Where is growth happening across states?' },
-  { id: 'explainable-ai', label: '8. EXPLAINABLE AI', question: 'Why did the model predict that?' },
-  { id: 'learn', label: '9. LEARN', question: 'What are the core economic mechanisms?' },
-  { id: 'about', label: '10. ABOUT', question: 'What is the methodology & provenance?' }
+  { id: 'home', labelKey: 'nav.home', descKey: 'nav.homeDesc' },
+  { id: 'indicators', labelKey: 'nav.indicators', descKey: 'nav.indicatorsDesc' },
+  { id: 'markets', labelKey: 'nav.markets', descKey: 'nav.marketsDesc' },
+  { id: 'forecasts', labelKey: 'nav.forecasts', descKey: 'nav.forecastsDesc' },
+  { id: 'relationships', labelKey: 'nav.relationships', descKey: 'nav.relationshipsDesc' },
+  { id: 'scenarios', labelKey: 'nav.scenarios', descKey: 'nav.scenariosDesc' },
+  { id: 'regional', labelKey: 'nav.regional', descKey: 'nav.regionalDesc' },
+  { id: 'explainable-ai', labelKey: 'nav.explainableAi', descKey: 'nav.explainableAiDesc' },
+  { id: 'learn', labelKey: 'nav.learn', descKey: 'nav.learnDesc' },
+  { id: 'about', labelKey: 'nav.about', descKey: 'nav.aboutDesc' }
 ];
 
 export default function NarrativeChainNav({ currentTab, setCurrentTab }) {
-  const currentIndex = NARRATIVE_STEPS.findIndex(s => s.id === currentTab);
-  const nextStep = NARRATIVE_STEPS[currentIndex + 1];
+  const { t } = useLanguage();
+  const localizedSteps = NARRATIVE_STEPS.map((s, idx) => ({
+    ...s,
+    label: `${idx + 1}. ${t(s.labelKey)}`,
+    question: t(s.descKey),
+  }));
+  const currentIndex = localizedSteps.findIndex(s => s.id === currentTab);
+  const nextStep = localizedSteps[currentIndex + 1];
 
   return (
     <div className="bg-pale-olive text-charcoal mt-8 py-7 border-t border-soft-olive transition-colors duration-200">
@@ -39,7 +46,7 @@ export default function NarrativeChainNav({ currentTab, setCurrentTab }) {
               onClick={() => setCurrentTab(nextStep.id)}
               className="inline-flex items-center space-x-2 bg-olive-600 hover:bg-olive-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm group shrink-0 active:scale-95"
             >
-              <span>Next: {nextStep.question}</span>
+              <span>{t('nav.chainNext')}: {nextStep.question}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           )}
@@ -47,7 +54,7 @@ export default function NarrativeChainNav({ currentTab, setCurrentTab }) {
 
         {/* Narrative Chain Breadcrumb Bar — Responsive grid, no truncation, cursor-touch preview tooltip */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10 gap-2.5 mt-5">
-          {NARRATIVE_STEPS.map((step, idx) => {
+          {localizedSteps.map((step, idx) => {
             const isActive = step.id === currentTab;
             const isPast = idx < currentIndex;
             return (

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Calendar, Globe2, Play, RotateCcw, Search, Sparkles } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const QUICK_EXAMPLES = [
   "India's inflation has continuously increased over the last five years.",
@@ -30,6 +31,7 @@ export default function ClaimSearchAndFiltersBar({
   isDirty,
   validationError,
 }) {
+  const { t } = useLanguage();
   return (
     <section className="bg-card rounded-3xl border border-soft-olive p-4 sm:p-6 shadow-xs space-y-4">
       <form
@@ -46,8 +48,8 @@ export default function ClaimSearchAndFiltersBar({
               type="text"
               value={customClaim}
               onChange={(e) => onChangeClaim(e.target.value)}
-              placeholder="Enter an economic claim to investigate..."
-              aria-label="Enter an economic claim to investigate"
+              placeholder={t('panels.claimInputPlaceholder')}
+              aria-label={t('panels.claimInputPlaceholder')}
               className="w-full text-xs sm:text-sm bg-warm-white border border-soft-olive rounded-xl pl-10 pr-3 py-2.5 text-charcoal outline-none focus:border-olive-700"
             />
           </div>
@@ -63,7 +65,7 @@ export default function ClaimSearchAndFiltersBar({
               }`}
             >
               <Play className="w-3.5 h-3.5" />
-              <span>{loading ? 'Evaluating...' : isDirty ? 'Re-Evaluate Claim' : 'Evaluate Claim'}</span>
+              <span>{loading ? t('panels.evaluating') : isDirty ? t('panels.reEvaluateClaim') : t('panels.evaluateClaim')}</span>
             </button>
             <button
               type="button"
@@ -72,7 +74,7 @@ export default function ClaimSearchAndFiltersBar({
               className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-soft-olive bg-warm-white hover:bg-pale-olive text-xs font-mono font-semibold text-charcoal disabled:opacity-45"
             >
               <RotateCcw className="w-3.5 h-3.5 text-olive-700" />
-              <span>Clear</span>
+              <span>{t('panels.clear')}</span>
             </button>
           </div>
         </div>
@@ -82,7 +84,7 @@ export default function ClaimSearchAndFiltersBar({
           <div>
             <label className="flex items-center gap-1 text-[10px] font-bold uppercase text-olive-800 mb-1">
               <Globe2 className="w-3 h-3" />
-              <span>Geography Scope</span>
+              <span>{t('panels.geographyScope')}</span>
             </label>
             <select
               value={regionCode}

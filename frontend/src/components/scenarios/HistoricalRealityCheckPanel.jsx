@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { History, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function HistoricalRealityCheckPanel({ episodes = [] }) {
+  const { t, td } = useLanguage();
   const [selectedCode, setSelectedCode] = useState(episodes[0]?.event_code || null);
   const active = episodes.find((e) => e.event_code === selectedCode) || episodes[0];
 
   if (!episodes.length) {
     return (
       <div className="p-6 text-xs font-mono text-muted-grey">
-        No historical episodes available for comparison.
+        {t('scenarios.noHistoricalEpisodes', 'No historical episodes available for comparison.')}
       </div>
     );
   }
@@ -18,8 +20,8 @@ export default function HistoricalRealityCheckPanel({ episodes = [] }) {
       <div className="p-3.5 rounded-2xl bg-pale-olive/50 border border-soft-olive text-xs flex items-start gap-2.5">
         <History className="w-4 h-4 text-olive-800 shrink-0 mt-0.5" />
         <div className="text-charcoal leading-relaxed">
-          <strong className="font-serif text-deep-olive">Historical Reality Check:</strong>{' '}
-          Inspect how India&apos;s verified macro indicators actually behaved during past crisis and tightening episodes—preserving original units, frequencies, base years, methodologies, and data vintages. Historical correlation never proves causality.
+          <strong className="font-serif text-deep-olive">{t('scenarios.historicalRealityCheckTitle', 'Historical Reality Check:')}</strong>{' '}
+          {t('scenarios.historicalRealityCheckDesc', "Inspect how India's verified macro indicators actually behaved during past crisis and tightening episodes—preserving original units, frequencies, base years, methodologies, and data vintages. Historical correlation never proves causality.")}
         </div>
       </div>
 
@@ -39,9 +41,9 @@ export default function HistoricalRealityCheckPanel({ episodes = [] }) {
               }`}
             >
               <div className="text-[10px] font-mono font-bold text-olive-800">{ep.period_label}</div>
-              <div className="text-xs font-bold font-serif text-deep-olive mt-0.5">{ep.title}</div>
+              <div className="text-xs font-bold font-serif text-deep-olive mt-0.5">{td(ep.title)}</div>
               <div className="text-[10px] font-mono text-muted-grey mt-1">
-                {ep.observed_metrics?.length || 0} observed spans recorded
+                {ep.observed_metrics?.length || 0} {t('scenarios.observedSpansRecorded', 'observed spans recorded')}
               </div>
             </button>
           );
@@ -52,8 +54,8 @@ export default function HistoricalRealityCheckPanel({ episodes = [] }) {
         <div className="p-5 rounded-2xl bg-card border border-soft-olive space-y-4 text-xs">
           <div className="pb-2 border-b border-soft-olive">
             <div className="text-[10px] font-mono uppercase text-olive-800 font-bold">{active.period_label}</div>
-            <h4 className="text-lg font-bold font-serif text-deep-olive">{active.title}</h4>
-            <p className="text-charcoal mt-1 leading-relaxed">{active.description}</p>
+            <h4 className="text-lg font-bold font-serif text-deep-olive">{td(active.title)}</h4>
+            <p className="text-charcoal mt-1 leading-relaxed">{td(active.description)}</p>
           </div>
 
           {active.observed_metrics?.length > 0 ? (
@@ -61,22 +63,22 @@ export default function HistoricalRealityCheckPanel({ episodes = [] }) {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-soft-olive text-[10px] font-mono uppercase text-olive-800">
-                    <th className="py-2 pr-2">Indicator</th>
-                    <th className="py-2 px-2">Span (Freq)</th>
-                    <th className="py-2 px-2">Start → Extreme → End</th>
-                    <th className="py-2 px-2">Net Shift</th>
-                    <th className="py-2 pl-2">Base Year / Methodology / Vintage</th>
+                    <th className="py-2 pr-2">{t('common.indicator', 'Indicator')}</th>
+                    <th className="py-2 px-2">{t('scenarios.spanFreqCol', 'Span (Freq)')}</th>
+                    <th className="py-2 px-2">{t('scenarios.startExtremeEndCol', 'Start → Extreme → End')}</th>
+                    <th className="py-2 px-2">{t('scenarios.netShiftCol', 'Net Shift')}</th>
+                    <th className="py-2 pl-2">{t('scenarios.baseYearVintageCol', 'Base Year / Methodology / Vintage')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {active.observed_metrics.map((m) => (
                     <tr key={m.indicator_code} className="border-b border-soft-olive/50">
                       <td className="py-2.5 pr-2">
-                        <div className="font-semibold text-charcoal">{m.indicator_title}</div>
+                        <div className="font-semibold text-charcoal">{td(m.indicator_title)}</div>
                         <div className="text-[10px] font-mono text-muted-grey">{m.indicator_code} ({m.unit})</div>
                       </td>
                       <td className="py-2.5 px-2 font-mono text-[11px]">
-                        {m.period_span} • {m.frequency}
+                        {m.period_span} • {td(m.frequency)}
                       </td>
                       <td className="py-2.5 px-2 font-mono">
                         {m.start_value} → <strong>{m.peak_or_trough_value}</strong> → {m.end_value}
@@ -85,8 +87,8 @@ export default function HistoricalRealityCheckPanel({ episodes = [] }) {
                         {m.period_change >= 0 ? '+' : ''}{m.period_change} {m.unit}
                       </td>
                       <td className="py-2.5 pl-2 font-mono text-[10px] text-muted-grey">
-                        <div>{m.base_year_or_price_basis}</div>
-                        <div>{m.methodology} • {m.data_vintage}</div>
+                        <div>{td(m.base_year_or_price_basis)}</div>
+                        <div>{td(m.methodology)} • {m.data_vintage}</div>
                       </td>
                     </tr>
                   ))}
@@ -95,7 +97,7 @@ export default function HistoricalRealityCheckPanel({ episodes = [] }) {
             </div>
           ) : (
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-mono text-[11px]">
-              No overlapping observations in active dataset frequency for {active.period_label}.
+              {t('scenarios.noOverlappingObsFreq', { period: active.period_label })}
             </div>
           )}
 

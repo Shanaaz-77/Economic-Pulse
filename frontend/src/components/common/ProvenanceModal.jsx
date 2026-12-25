@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { X, ShieldCheck, CheckCircle2, AlertCircle, Database } from 'lucide-react';
 import EconomyService from '../../services/economyService';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function ProvenanceModal({ observationId, onClose }) {
+  const { t } = useLanguage();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -41,7 +43,7 @@ export default function ProvenanceModal({ observationId, onClose }) {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-olive-700" />
             <h3 className="text-lg font-bold font-serif text-deep-olive">
-              8-Hop Official Observation Lineage
+              {t('provenance.lineageModalTitle')}
             </h3>
           </div>
           <button
@@ -56,7 +58,7 @@ export default function ProvenanceModal({ observationId, onClose }) {
 
         {loading && (
           <div className="py-8 text-center text-xs font-mono text-muted-grey">
-            Verifying cryptographic checksum and database lineage...
+            {t('provenance.verifyingChecksum')}
           </div>
         )}
 

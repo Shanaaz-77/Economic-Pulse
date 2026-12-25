@@ -1,7 +1,9 @@
 import React from 'react';
 import { BookOpen, Compass, AlertCircle } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function TransmissionTheoryPanel({ analysis }) {
+  const { t, td } = useLanguage();
   if (!analysis) return null;
   const tv = analysis.theory_vs_observed || {};
 
@@ -11,15 +13,15 @@ export default function TransmissionTheoryPanel({ analysis }) {
         <div>
           <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
             <BookOpen className="w-3.5 h-3.5" />
-            <span>ECONOMIC TRANSMISSION EXPLANATION</span>
+            <span>{t('transmission.badge')}</span>
           </div>
           <h3 className="text-xl font-bold font-serif text-deep-olive mt-0.5">
-            Economic Theory vs Verified Empirical Evidence
+            {t('transmission.heading')}
           </h3>
         </div>
         {tv.verdict_label && (
           <span className="px-3 py-1 rounded-xl text-[10px] font-mono font-bold bg-pale-olive text-olive-800 border border-soft-olive self-start">
-            {tv.verdict_label}
+            {td(tv.verdict_label)}
           </span>
         )}
       </div>
@@ -27,22 +29,22 @@ export default function TransmissionTheoryPanel({ analysis }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="p-4 rounded-2xl border border-soft-olive bg-warm-white space-y-2">
           <div className="text-[10px] font-mono font-bold uppercase text-olive-800">
-            1. Economic Theory &amp; Expected Transmission Mechanism
+            {t('transmission.theoryTitle')}
           </div>
-          <p className="text-xs font-sans text-charcoal leading-relaxed">{tv.economic_theory}</p>
+          <p className="text-xs font-sans text-charcoal leading-relaxed">{td(tv.economic_theory)}</p>
           <div className="p-2.5 rounded-xl bg-pale-olive/60 border border-soft-olive text-[11px] font-mono text-deep-olive">
-            <strong>Mechanism:</strong> {tv.expected_mechanism}
+            <strong>{t('transmission.mechanismLabel')}</strong> {td(tv.expected_mechanism)}
           </div>
         </div>
 
         <div className="p-4 rounded-2xl border border-soft-olive bg-warm-white space-y-2">
           <div className="text-[10px] font-mono font-bold uppercase text-olive-800">
-            2. Actual Observed Relationship vs Theory
+            {t('transmission.observedTitle')}
           </div>
-          <p className="text-xs font-sans text-charcoal leading-relaxed">{tv.observed_vs_theory}</p>
+          <p className="text-xs font-sans text-charcoal leading-relaxed">{td(tv.observed_vs_theory)}</p>
           {tv.regime_behavior && (
             <p className="text-xs font-sans text-muted-grey leading-relaxed pt-1 border-t border-soft-olive/60">
-              {tv.regime_behavior}
+              {td(tv.regime_behavior)}
             </p>
           )}
         </div>
@@ -52,11 +54,11 @@ export default function TransmissionTheoryPanel({ analysis }) {
         <div className="p-4 rounded-2xl border border-soft-olive bg-warm-white space-y-2">
           <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-olive-800">
             <Compass className="w-3.5 h-3.5 text-olive-700" />
-            <span>3. Confounding Variables &amp; Alternative Explanations</span>
+            <span>{t('transmission.confoundingTitle')}</span>
           </div>
           <ul className="space-y-1.5 text-xs font-sans text-charcoal list-disc pl-5">
             {(tv.confounding_variables || []).map((c, idx) => (
-              <li key={idx}>{c}</li>
+              <li key={idx}>{td(c)}</li>
             ))}
           </ul>
         </div>
@@ -64,14 +66,14 @@ export default function TransmissionTheoryPanel({ analysis }) {
         <div className="p-4 rounded-2xl border border-soft-olive bg-pale-olive/45 space-y-2">
           <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-olive-800">
             <AlertCircle className="w-3.5 h-3.5 text-olive-700" />
-            <span>4. Methodological &amp; Institutional Data Boundaries</span>
+            <span>{t('transmission.boundariesTitle')}</span>
           </div>
           {tv.missing_domestic_note && (
-            <p className="text-xs font-sans text-amber-950 font-medium">{tv.missing_domestic_note}</p>
+            <p className="text-xs font-sans text-amber-950 font-medium">{td(tv.missing_domestic_note)}</p>
           )}
           <ul className="space-y-1.5 text-xs font-sans text-charcoal list-disc pl-5">
             {(analysis.limitations || []).map((l, idx) => (
-              <li key={idx}>{l}</li>
+              <li key={idx}>{td(l)}</li>
             ))}
           </ul>
         </div>

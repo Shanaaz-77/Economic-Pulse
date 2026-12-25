@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { Info } from 'lucide-react';
 import useThemeColors from '../../hooks/useThemeColors';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { formatSeriesValue } from './comparisonPresets';
 
 const COLOR_A = '#3F4A30'; // Deep forest olive (solid)
@@ -20,6 +21,7 @@ const COLOR_B = '#B67E26'; // Warm ochre-gold (distinct dashed contrast)
 
 export default function ComparisonDualChart({ relationship, viewMode = 'actual', onChangeViewMode }) {
   const themeColors = useThemeColors();
+  const { t } = useLanguage();
 
   const metaA = relationship?.indicator_a;
   const metaB = relationship?.indicator_b;
@@ -55,7 +57,7 @@ export default function ComparisonDualChart({ relationship, viewMode = 'actual',
     return (
       <div className="bg-card/95 backdrop-blur-md border border-soft-olive p-3.5 rounded-xl shadow-lg text-xs font-mono space-y-2 max-w-[330px]">
         <div className="text-deep-olive font-bold pb-1 border-b border-soft-olive flex items-center justify-between gap-2">
-          <span>Period: {label}</span>
+          <span>{t('cards.periodLabel')} {label}</span>
           <span className="text-[10px] text-muted-grey">{relationship?.shared_frequency || ''}</span>
         </div>
 

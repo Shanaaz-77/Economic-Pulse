@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import introIndiaGateSunset from '../assets/intro_india_gate_sunset.jpg';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import AuthService from '../services/authService';
 import EconomyService from '../services/economyService';
 import { ABOUT_DATA } from '../data/aboutData';
@@ -110,6 +111,7 @@ function getPasswordChecks(password = '', email = '') {
 }
 
 export default function CinematicIntro({ onComplete, theme = 'light', toggleTheme }) {
+  const { t, td } = useLanguage();
   const {
     user,
     isAuthenticated,
@@ -489,7 +491,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                   {item.showIcon && (
                     <Home className="w-3.5 h-3.5 text-[#143B20] dark:text-[#8EA764]" />
                   )}
-                  <span>{item.label}</span>
+                  <span>{td(item.label)}</span>
                   {isActive && (
                     <span className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#194A28] dark:bg-[#8EA764]" />
                   )}
@@ -562,7 +564,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                   }`}
                 >
                   {item.showIcon && <Home className="w-4 h-4" />}
-                  <span>{item.label}</span>
+                  <span>{td(item.label)}</span>
                 </button>
               );
             })}
@@ -580,7 +582,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
               {/* Top Pill Badge */}
               <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-[#E6EDD9]/90 dark:bg-[#222B1D]/90 border border-[#C6D2B2] dark:border-[#3A4A2E] text-[#223C20] dark:text-[#CBE0B5] text-xs font-medium shadow-2xs backdrop-blur-xs">
                 <TrendingUp className="w-3.5 h-3.5 text-[#3F5E2A] dark:text-[#8EA764]" />
-                <span>India&apos;s Economic Intelligence Platform</span>
+                <span>{t('intro.indiaPlatformBadge', "India's Economic Intelligence Platform")}</span>
               </div>
 
               {/* Large Serif Title + ECG Waveform Line */}
@@ -618,14 +620,13 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                   className="text-lg sm:text-xl font-serif italic text-[#233E24] dark:text-[#D5E2C8] pt-1"
                   style={{ fontFamily: 'Newsreader, Georgia, serif' }}
                 >
-                  Explore <span className="mx-1.5">•</span> Analyze <span className="mx-1.5">•</span> Predict
+                  {t('intro.exploreAnalyzePredict', 'Explore • Analyze • Predict')}
                 </p>
               </div>
 
               {/* Intro Paragraph */}
               <p className="text-sm sm:text-[15px] text-[#283329] dark:text-[#D5DDD0] font-sans leading-relaxed max-w-md font-medium">
-                A smart platform to explore India&apos;s economic trends, understand key indicators and
-                discover insights with the power of AI &amp; Data.
+                {t('intro.heroDescription', "A smart platform to explore India's economic trends, understand key indicators and discover insights with the power of AI & Data.")}
               </p>
 
               {/* 4 Feature Highlight Tiles */}
@@ -643,7 +644,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                         <Icon className="w-6 h-6 stroke-[1.9]" />
                       </div>
                       <span className="mt-2 text-[11px] sm:text-xs font-medium text-[#1F2C20] dark:text-[#E1E8DA] whitespace-pre-line leading-tight">
-                        {item.label}
+                        {td(item.label)}
                       </span>
                     </button>
                   );
@@ -656,9 +657,9 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                   className="text-base sm:text-lg italic font-serif text-[#203322] dark:text-[#E2EAD8] leading-snug"
                   style={{ fontFamily: 'Newsreader, Georgia, serif' }}
                 >
-                  Building a Smarter
+                  {t('intro.buildingSmarterIndiaLine1', 'Building a Smarter')}
                   <br />
-                  and Stronger India
+                  {t('intro.buildingSmarterIndiaLine2', 'and Stronger India')}
                 </p>
                 <svg
                   width="150"
@@ -910,7 +911,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                             onClick={() => switchAuthTab('register')}
                             className="font-semibold text-[#163F22] dark:text-[#8EA764] underline hover:opacity-80"
                           >
-                            Create an account
+                            {t('auth.createAccount', 'Create an account')}
                           </button>
                         </div>
 
@@ -919,7 +920,7 @@ export default function CinematicIntro({ onComplete, theme = 'light', toggleThem
                           onClick={handleEnterApp}
                           className="w-full py-2 rounded-xl border border-[#D4DEC2] dark:border-[#34442C] bg-[#F2F4EC]/80 dark:bg-[#222B1D]/80 hover:bg-[#E7ECE0] dark:hover:bg-[#2A3524] text-xs font-semibold text-[#233E24] dark:text-[#D5E2C8] transition flex items-center justify-center space-x-1.5"
                         >
-                          <span>Explore Dashboard as Guest</span>
+                          <span>{t('intro.exploreAsGuest', 'Explore Dashboard as Guest')}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </form>

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import EconomyService from '../../services/economyService';
 import useThemeColors from '../../hooks/useThemeColors';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { LEVEL_COMPARISON_PRESETS, formatSeriesValue } from './comparisonPresets';
 
 const PALETTE = [
@@ -39,6 +40,7 @@ const PALETTE = [
 
 export default function LevelComparisonWorkspace({ indicators, regionOptions, onInspectProvenance }) {
   const themeColors = useThemeColors();
+  const { t, td } = useLanguage();
 
   // Draft parameters
   const [draftIndicatorCode, setDraftIndicatorCode] = useState('IN_STATE_PC_NSDP_CURRENT_INR');
@@ -227,15 +229,15 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
             <div key={reg.region_code} className="flex items-center justify-between gap-3">
               <span className="truncate text-charcoal">
                 <span className="inline-block w-2 h-2 rounded-full mr-1.5" style={{ backgroundColor: color }} />
-                {reg.region_name}
+                {td(reg.region_name)}
               </span>
               <span className="font-bold text-deep-olive shrink-0">
                 {val === null || val === undefined
                   ? reg.status === 'AVAILABLE'
-                    ? 'Missing (NULL)'
-                    : 'No Data'
+                    ? t('indicators.missingNull', 'Missing (NULL)')
+                    : t('common.noData', 'No Data')
                   : viewMode === 'indexed'
-                    ? `${Number(val).toFixed(2)} (idx)`
+                    ? `${Number(val).toFixed(2)} (${t('indicators.idxAbbr', 'idx')})`
                     : formatSeriesValue(val, levelData.unit_code, levelData.unit_symbol)}
               </span>
             </div>
@@ -253,7 +255,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
           {/* Searchable Indicator Picker */}
           <div className="lg:col-span-5 relative space-y-1.5">
             <label className="block text-[10px] font-mono font-bold uppercase text-olive-800">
-              1. Indicator to Compare Across Levels
+              {t('indicators.levelCompareStep1', '1. Indicator to Compare Across Levels')}
             </label>
             <button
               type="button"
@@ -262,12 +264,12 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
             >
               <div className="min-w-0">
                 <div className="text-sm font-bold font-serif text-deep-olive truncate">
-                  {selectedIndicatorMeta ? selectedIndicatorMeta.title : 'Choose indicator...'}
+                  {selectedIndicatorMeta ? td(selectedIndicatorMeta.title) : t('indicators.chooseIndicatorPlaceholder', 'Choose indicator...')}
                 </div>
                 <div className="text-[11px] font-mono text-muted-grey truncate">
                   {selectedIndicatorMeta
-                    ? `${selectedIndicatorMeta.canonical_unit_symbol} • ${selectedIndicatorMeta.frequency_name} • Scope: ${selectedIndicatorMeta.geographic_scope}`
-                    : 'Search national & state indicators'}
+                    ? `${selectedIndicatorMeta.canonical_unit_symbol} • ${td(selectedIndicatorMeta.frequency_name)} • ${t('indicators.scopeLabel', 'Scope')}: ${td(selectedIndicatorMeta.geographic_scope)}`
+                    : t('indicators.searchNationalStateHint', 'Search national & state indicators')}
                 </div>
               </div>
               <Search className="w-4 h-4 text-olive-700 shrink-0" />
@@ -279,7 +281,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                   type="text"
                   value={indQuery}
                   onChange={(e) => setIndQuery(e.target.value)}
-                  placeholder="Search e.g. Per Capita NSDP, LFPR, GDP Growth..."
+                  placeholder={t('indicators.levelSearchPlaceholder', 'Search e.g. Per Capita NSDP, LFPR, GDP Growth...')}
                   className="w-full text-xs bg-warm-white border border-soft-olive rounded-xl px-3 py-2 outline-none focus:border-olive-600"
                   autoFocus
                 />
@@ -302,11 +304,11 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                     >
                       <div className="flex items-center justify-between text-[10px] font-mono">
                         <span className="font-bold uppercase text-olive-700">
-                          {ind.domain_category} • {ind.geographic_scope}
+                          {td(ind.domain_category)} • {td(ind.geographic_scope)}
                         </span>
-                        <span className="text-muted-grey">{ind.frequency_name}</span>
+                        <span className="text-muted-grey">{td(ind.frequency_name)}</span>
                       </div>
-                      <div className="text-xs font-serif font-bold truncate">{ind.title}</div>
+                      <div className="text-xs font-serif font-bold truncate">{td(ind.title)}</div>
                       <div className="text-[10px] font-mono text-muted-grey truncate">
                         {ind.institution_code} • {ind.canonical_unit_symbol}
                       </div>
@@ -321,10 +323,10 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
           <div className="lg:col-span-7 space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-[10px] font-mono font-bold uppercase text-olive-800">
-                2. Select Geographies (2 to 6 Regions: India, States/UTs, Benchmarks)
+                {t('indicators.levelCompareStep2', '2. Select Geographies (2 to 6 Regions: India, States/UTs, Benchmarks)')}
               </label>
               <span className="text-[10px] font-mono text-muted-grey">
-                Selected: {draftRegionCodes.length}/6
+                {t('indicators.selectedCountLabel', 'Selected')}: {draftRegionCodes.length}/6
               </span>
             </div>
 
@@ -337,7 +339,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                     key={rc}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-olive-800 text-white text-[11px] font-mono"
                   >
-                    <span>{reg ? `${reg.name} (${rc})` : rc}</span>
+                    <span>{reg ? `${td(reg.name)} (${rc})` : rc}</span>
                     <button
                       type="button"
                       onClick={() => handleToggleRegion(rc)}
@@ -359,7 +361,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                   type="text"
                   value={geoSearchQuery}
                   onChange={(e) => setGeoSearchQuery(e.target.value)}
-                  placeholder="Search India, Telangana, Andhra Pradesh, Maharashtra, USA..."
+                  placeholder={t('indicators.geoSearchPlaceholder', 'Search India, Telangana, Andhra Pradesh, Maharashtra, USA...')}
                   className="w-full text-xs bg-warm-white border border-soft-olive rounded-xl pl-8 pr-3 py-1.5 outline-none focus:border-olive-600"
                 />
               </div>
@@ -378,7 +380,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                       }`}
                     >
                       {selected && <Check className="w-3 h-3 text-olive-800" />}
-                      <span>{reg.name.replace(' (State/UT)', '')}</span>
+                      <span>{td(reg.name.replace(' (State/UT)', ''))}</span>
                       <span className="text-muted-grey">({reg.code})</span>
                     </button>
                   );
@@ -392,12 +394,12 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-2 border-t border-soft-olive">
           <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
             <div>
-              <span className="text-[10px] uppercase font-bold text-olive-800 mr-2">Year Window:</span>
+              <span className="text-[10px] uppercase font-bold text-olive-800 mr-2">{t('indicators.yearWindow', 'Year Window')}:</span>
               <input
                 type="text"
                 inputMode="numeric"
                 maxLength={4}
-                placeholder="Start Yr"
+                placeholder={t('indicators.startYr', 'Start Yr')}
                 value={draftStartYear}
                 onChange={(e) => {
                   invalidateDraft();
@@ -410,7 +412,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                 type="text"
                 inputMode="numeric"
                 maxLength={4}
-                placeholder="End Yr"
+                placeholder={t('indicators.endYr', 'End Yr')}
                 value={draftEndYear}
                 onChange={(e) => {
                   invalidateDraft();
@@ -435,7 +437,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
               }`}
             >
               <Play className="w-3.5 h-3.5" />
-              <span>{loading ? 'Comparing Levels...' : 'Compare Levels'}</span>
+              <span>{loading ? t('indicators.comparingLevels', 'Comparing Levels...') : t('indicators.compareLevels', 'Compare Levels')}</span>
             </button>
             <button
               type="button"
@@ -443,7 +445,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-soft-olive bg-warm-white hover:bg-pale-olive text-xs font-mono font-semibold text-muted-grey hover:text-charcoal"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Clear</span>
+              <span>{t('common.clear', 'Clear')}</span>
             </button>
           </div>
         </div>
@@ -452,7 +454,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
         <div className="pt-2 border-t border-soft-olive space-y-2">
           <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-olive-800">
             <Sparkles className="w-3.5 h-3.5 text-olive-700" />
-            <span>SUGGESTED GEOGRAPHIC LEVEL COMPARISONS</span>
+            <span>{t('indicators.suggestedGeoComparisons', 'SUGGESTED GEOGRAPHIC LEVEL COMPARISONS')}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {LEVEL_COMPARISON_PRESETS.map((p) => (
@@ -466,14 +468,14 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                     : 'bg-warm-white text-charcoal border-soft-olive hover:bg-pale-olive'
                 }`}
               >
-                {p.label}
+                {td(p.label)}
               </button>
             ))}
           </div>
           {activePreset?.note && (
             <div className="text-[11px] font-sans text-muted-grey flex items-start gap-1.5">
               <Info className="w-3.5 h-3.5 text-olive-700 shrink-0 mt-0.5" />
-              <span>{activePreset.note}</span>
+              <span>{td(activePreset.note)}</span>
             </div>
           )}
         </div>
@@ -482,14 +484,14 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
         {validationError && (
           <div className="p-3 rounded-xl border border-red-200 bg-red-50 text-xs text-red-900 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
-            <span>{validationError}</span>
+            <span>{td(validationError)}</span>
           </div>
         )}
         {!validationError && isDirty && (
           <div className="p-3 rounded-xl border border-amber-300 bg-amber-50/75 text-xs text-amber-950 flex items-center gap-2">
             <Info className="w-4 h-4 text-amber-700 shrink-0" />
             <span>
-              Geographic selection changed — stale results cleared. Click <strong>Compare Levels</strong> to fetch verified data.
+              {t('indicators.geoSelectionChangedNotice', 'Geographic selection changed — stale results cleared. Click Compare Levels to fetch verified data.')}
             </span>
           </div>
         )}
@@ -499,7 +501,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
       {loading && (
         <div className="p-10 rounded-3xl border border-soft-olive bg-card flex items-center justify-center gap-3 text-xs font-mono text-muted-grey">
           <RefreshCw className="w-4 h-4 animate-spin text-olive-700" />
-          <span>Querying Core PostgreSQL across selected geographic levels...</span>
+          <span>{t('indicators.queryingLevels', 'Querying Core PostgreSQL across selected geographic levels...')}</span>
         </div>
       )}
 
@@ -507,7 +509,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
         <div className="p-5 rounded-2xl border border-red-200 bg-red-50 text-xs text-red-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{apiError}</span>
+            <span>{td(apiError)}</span>
           </div>
           <button
             type="button"
@@ -516,7 +518,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
             }
             className="px-3 py-1 rounded-lg bg-red-800 text-white font-mono"
           >
-            Retry
+            {t('common.retry', 'Retry')}
           </button>
         </div>
       )}
@@ -530,14 +532,14 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                 <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-olive-700">
                   <Globe2 className="w-3.5 h-3.5" />
                   <span>
-                    LEVEL COMPARISON ({levelData.status}) • {levelData.dataset_code}
+                    {t('indicators.levelComparisonLabel', 'LEVEL COMPARISON')} ({levelData.status}) • {levelData.dataset_code}
                   </span>
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold font-serif text-deep-olive mt-0.5">
-                  {levelData.indicator_title}
+                  {td(levelData.indicator_title)}
                 </h2>
                 <p className="text-xs font-mono text-muted-grey mt-0.5">
-                  {levelData.shared_frequency_name} • Unit: {levelData.unit_symbol} • Source: {levelData.institution_name}
+                  {td(levelData.shared_frequency_name)} • {t('common.unit', 'Unit')}: {levelData.unit_symbol} • {t('common.source', 'Source')}: {td(levelData.institution_name)}
                 </p>
               </div>
 
@@ -549,7 +551,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                     viewMode === 'actual' ? 'bg-olive-800 text-white' : 'text-muted-grey hover:text-charcoal'
                   }`}
                 >
-                  A. Actual Values
+                  {t('indicators.actualValuesTab', 'A. Actual Values')}
                 </button>
                 <button
                   type="button"
@@ -558,7 +560,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                     viewMode === 'indexed' ? 'bg-olive-800 text-white' : 'text-muted-grey hover:text-charcoal'
                   }`}
                 >
-                  B. Indexed (100)
+                  {t('indicators.indexedTab', 'B. Indexed (100)')}
                 </button>
               </div>
             </div>
@@ -566,15 +568,15 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
             {viewMode === 'indexed' && (
               <div className="p-3 rounded-xl bg-pale-olive/60 border border-soft-olive text-xs font-sans text-charcoal">
                 <strong className="font-mono text-[11px] uppercase text-olive-800 mr-1.5">
-                  Indexed Level Trajectory:
+                  {t('indicators.indexedLevelTrajectory', 'Indexed Level Trajectory:')}
                 </strong>
-                <span>{levelData.index_methodology_note}</span>
+                <span>{td(levelData.index_methodology_note)}</span>
               </div>
             )}
 
             {chartRows.length === 0 ? (
               <div className="p-8 rounded-2xl border border-soft-olive bg-warm-white text-center text-xs font-mono text-muted-grey">
-                No compatible multi-geography observations exist for the selected indicator and region combination.
+                {t('indicators.noCompatibleMultiGeo', 'No compatible multi-geography observations exist for the selected indicator and region combination.')}
               </div>
             ) : (
               <div className="w-full h-[380px] bg-warm-white rounded-2xl border border-soft-olive p-3 sm:p-4">
@@ -614,7 +616,7 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                           key={reg.region_code}
                           type="monotone"
                           dataKey={reg.region_code}
-                          name={`${reg.region_name} (${reg.region_code})`}
+                          name={`${td(reg.region_name)} (${reg.region_code})`}
                           stroke={stroke}
                           strokeWidth={2.4}
                           dot={{ r: 3, fill: stroke }}
@@ -635,10 +637,10 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
             {levelData.summary_facts?.length > 0 && (
               <div className="p-4 rounded-2xl bg-warm-white border border-soft-olive space-y-1.5 text-xs font-sans text-charcoal">
                 <div className="text-[10px] font-mono font-bold uppercase text-olive-800">
-                  Cross-Geography Evidence Summary
+                  {t('indicators.crossGeoEvidenceSummary', 'Cross-Geography Evidence Summary')}
                 </div>
                 {levelData.summary_facts.map((f, i) => (
-                  <div key={i}>• {f}</div>
+                  <div key={i}>• {td(f)}</div>
                 ))}
               </div>
             )}
@@ -661,14 +663,14 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 font-serif font-bold text-deep-olive">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                      <span>{reg.region_name}</span>
+                      <span>{td(reg.region_name)}</span>
                     </div>
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
                         isAvail ? 'bg-pale-olive text-olive-800' : 'bg-amber-100 text-amber-900'
                       }`}
                     >
-                      {reg.status}
+                      {td(reg.status)}
                     </span>
                   </div>
 
@@ -679,16 +681,16 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                       </div>
                       <div className="text-[11px] font-mono text-muted-grey space-y-0.5">
                         <div>
-                          Window: <strong>{reg.earliest_period} – {reg.latest_period}</strong> ({reg.observation_count} obs)
+                          {t('indicators.windowLabel', 'Window')}: <strong>{reg.earliest_period} – {reg.latest_period}</strong> ({reg.observation_count} {t('indicators.obsAbbr', 'obs')})
                         </div>
                         {reg.period_change !== null && (
                           <div>
-                            Net Change: <strong>{reg.period_change >= 0 ? '+' : ''}{reg.period_change.toFixed(2)}</strong>
+                            {t('indicators.netChangeLabel', 'Net Change')}: <strong>{reg.period_change >= 0 ? '+' : ''}{reg.period_change.toFixed(2)}</strong>
                           </div>
                         )}
                         {reg.quarantined_count > 0 && (
                           <div className="text-amber-800">
-                            {reg.quarantined_count} quarantined row(s) held as NULL gap
+                            {reg.quarantined_count} {t('indicators.quarantinedRowsGap', 'quarantined row(s) held as NULL gap')}
                           </div>
                         )}
                       </div>
@@ -698,13 +700,13 @@ export default function LevelComparisonWorkspace({ indicators, regionOptions, on
                           onClick={() => onInspectProvenance?.(reg.latest_observation_id)}
                           className="text-[10px] font-mono font-bold text-olive-800 hover:underline pt-1"
                         >
-                          Inspect Latest Provenance &amp; SHA-256 →
+                          {t('indicators.inspectLatestProvenance', 'Inspect Latest Provenance & SHA-256 →')}
                         </button>
                       )}
                     </>
                   ) : (
                     <p className="text-xs font-sans text-amber-950 leading-relaxed">
-                      {reg.unavailable_reason}
+                      {td(reg.unavailable_reason)}
                     </p>
                   )}
                 </div>

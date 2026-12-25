@@ -8,6 +8,7 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const TRANSFORMS = [
   { id: 'level', label: 'Raw Level' },
@@ -28,6 +29,7 @@ function SearchableSeriesDropdown({
   otherCode,
   freqFilter,
 }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
 
@@ -186,6 +188,7 @@ export default function RelationshipExplorerBar({
   isDirty,
   validationError,
 }) {
+  const { t } = useLanguage();
   return (
     <section className="space-y-4">
       {/* Curated Official Relationship Templates Strip */}
@@ -373,7 +376,7 @@ export default function RelationshipExplorerBar({
               }`}
             >
               <Play className="w-3.5 h-3.5" />
-              <span>{loading ? 'Analyzing...' : isDirty ? 'Run Analysis' : 'Analyze Relationship'}</span>
+              <span>{loading ? t('common.loading') : t('relationships.runAnalysis')}</span>
             </button>
             <button
               type="button"
@@ -382,7 +385,7 @@ export default function RelationshipExplorerBar({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-soft-olive bg-warm-white hover:bg-pale-olive text-xs font-mono font-semibold text-charcoal disabled:opacity-45"
             >
               <ArrowLeftRight className="w-3.5 h-3.5 text-olive-700" />
-              <span>Swap</span>
+              <span>{t('panels.swapIndicators')}</span>
             </button>
           </div>
         </div>

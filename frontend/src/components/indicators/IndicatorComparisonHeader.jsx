@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { COMPARISON_PRESETS } from './comparisonPresets';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 function SearchableIndicatorPicker({
   label,
@@ -23,6 +24,7 @@ function SearchableIndicatorPicker({
   regionCode,
   freqFilter,
 }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [compatibleOnly, setCompatibleOnly] = useState(false);
@@ -75,8 +77,8 @@ function SearchableIndicatorPicker({
         {selected && (
           <span className="text-[10px] font-mono text-muted-grey">
             {selected.data_available
-              ? `Verified (${regionCode})`
-              : selected.availability_status || 'Awaiting Data'}
+              ? t('panels.verifiedRegion', { region: regionCode })
+              : selected.availability_status || t('panels.awaitingData')}
           </span>
         )}
       </div>
@@ -251,6 +253,7 @@ export default function IndicatorComparisonHeader({
   isDirty,
   validationError,
 }) {
+  const { t } = useLanguage();
   const activePreset = useMemo(
     () => COMPARISON_PRESETS.find((p) => p.id === activePresetId) || null,
     [activePresetId]
@@ -377,7 +380,7 @@ export default function IndicatorComparisonHeader({
               }`}
             >
               <Play className="w-3.5 h-3.5" />
-              <span>{loading ? 'Comparing...' : isDirty ? 'Run Compare' : 'Compare'}</span>
+              <span>{loading ? t('common.loading') : t('panels.compareNow')}</span>
             </button>
             <button
               type="button"
@@ -386,7 +389,7 @@ export default function IndicatorComparisonHeader({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-soft-olive bg-warm-white hover:bg-pale-olive disabled:opacity-45 text-xs font-mono font-semibold text-charcoal transition"
             >
               <ArrowLeftRight className="w-3.5 h-3.5 text-olive-700" />
-              <span>Swap A ↔ B</span>
+              <span>{t('panels.swapIndicators')}</span>
             </button>
             <button
               type="button"
@@ -394,7 +397,7 @@ export default function IndicatorComparisonHeader({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-soft-olive bg-warm-white hover:bg-pale-olive text-xs font-mono font-semibold text-muted-grey hover:text-charcoal transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Clear</span>
+              <span>{t('panels.clear')}</span>
             </button>
           </div>
         </div>

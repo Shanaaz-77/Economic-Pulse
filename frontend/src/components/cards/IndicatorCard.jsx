@@ -1,25 +1,26 @@
 import React from 'react';
 import { TrendingUp, TrendingDown, Minus, ChevronRight, ShieldCheck, AlertTriangle, Clock } from 'lucide-react';
 import Sparkline from '../Sparkline';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const AVAILABILITY_PILLS = {
   AVAILABLE: {
-    label: 'AVAILABLE',
+    labelKey: 'cards.availAvailable',
     cls: 'text-olive-800 bg-pale-olive border-soft-olive',
     Icon: ShieldCheck,
   },
   QUARANTINED: {
-    label: 'QUARANTINED',
+    labelKey: 'cards.availQuarantined',
     cls: 'text-amber-900 bg-amber-50 border-amber-300',
     Icon: AlertTriangle,
   },
   SOURCE_NOT_ONBOARDED: {
-    label: 'SOURCE_NOT_ONBOARDED',
+    labelKey: 'cards.availNotOnboarded',
     cls: 'text-muted-grey bg-warm-white border-soft-olive',
     Icon: Clock,
   },
   AWAITING_OFFICIAL_DATA: {
-    label: 'AWAITING_OFFICIAL_DATA',
+    labelKey: 'cards.availAwaiting',
     cls: 'text-muted-grey bg-warm-white border-soft-olive',
     Icon: Clock,
   },
@@ -30,6 +31,7 @@ export default function IndicatorCard({
   onClick,
   evidenceMode = false
 }) {
+  const { t, td } = useLanguage();
   const isUp = indicator.direction === 'up';
   const isDown = indicator.direction === 'down';
   const isNeutral = indicator.direction === 'neutral';
@@ -61,25 +63,25 @@ export default function IndicatorCard({
         <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="chip-category text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700 bg-pale-olive px-2 py-0.5 rounded border border-soft-olive">
-              {indicator.category || 'Macro Metric'}
+              {td(indicator.category) || t('cards.macroMetric')}
             </span>
             {indicator.scopeBadge && (
               <span className="text-[10px] font-mono text-olive-800 bg-warm-white px-1.5 py-0.5 rounded border border-soft-olive truncate">
-                {indicator.scopeBadge}
+                {td(indicator.scopeBadge)}
               </span>
             )}
           </div>
           <span className={`inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${availMeta.cls}`}>
             <StatusIcon className="w-2.5 h-2.5 shrink-0" />
-            <span>{availMeta.label}</span>
+            <span>{t(availMeta.labelKey)}</span>
           </span>
         </div>
 
-        <h4 className="text-base font-bold font-serif text-deep-olive group-hover:text-olive-800 transition-colors line-clamp-1" title={indicator.name}>
-          {indicator.name}
+        <h4 className="text-base font-bold font-serif text-deep-olive group-hover:text-olive-800 transition-colors line-clamp-1" title={td(indicator.name)}>
+          {td(indicator.name)}
         </h4>
         <p className="text-xs text-muted-grey mt-0.5 line-clamp-2 font-sans">
-          {indicator.shortExplanation || indicator.shortDesc}
+          {td(indicator.shortExplanation || indicator.shortDesc)}
         </p>
       </div>
 
@@ -93,19 +95,19 @@ export default function IndicatorCard({
                 : 'text-sm font-semibold font-sans text-muted-grey italic py-1'
             }`}
           >
-            {indicator.displayValue || indicator.current}
+            {td(indicator.displayValue || indicator.current)}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 mt-1 text-xs font-mono">
             <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border ${directionClass}`}>
               {isUp && <TrendingUp className="w-3 h-3 mr-1 inline" />}
               {isDown && <TrendingDown className="w-3 h-3 mr-1 inline" />}
               {isNeutral && <Minus className="w-3 h-3 mr-1 inline" />}
-              {indicator.change}
+              {td(indicator.change)}
             </span>
             <span className="text-muted-grey text-[10px] truncate">
               {isAvailable
-                ? `${indicator.previousValue}${indicator.unitSymbol ? ` • ${indicator.unitSymbol}` : ''} • ${indicator.frequency}`
-                : `${indicator.frequency}${indicator.unitSymbol ? ` • ${indicator.unitSymbol}` : ''}`}
+                ? `${td(indicator.previousValue)}${indicator.unitSymbol ? ` • ${indicator.unitSymbol}` : ''} • ${td(indicator.frequency)}`
+                : `${td(indicator.frequency)}${indicator.unitSymbol ? ` • ${indicator.unitSymbol}` : ''}`}
             </span>
           </div>
         </div>
@@ -121,7 +123,7 @@ export default function IndicatorCard({
       {/* Quarantine transparency tag if newer rows sit in staging */}
       {indicator.quarantinedCount > 0 && (
         <div className="mb-2.5 text-[10px] font-mono text-amber-900 bg-amber-50/70 border border-amber-200 rounded-lg px-2 py-1">
-          {indicator.quarantinedCount} staged period(s) quarantined in DQ review
+          {t('cards.quarantinedNotice', { count: indicator.quarantinedCount })}
         </div>
       )}
 
@@ -131,7 +133,7 @@ export default function IndicatorCard({
           {indicator.source || 'MoSPI / World Bank'}
         </span>
         <span className="text-olive-700 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center shrink-0">
-          Explore <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
+          {t('cards.explore')} <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
         </span>
       </div>
 
@@ -139,14 +141,14 @@ export default function IndicatorCard({
       {evidenceMode && (
         <div className="mt-3 pt-2.5 border-t border-dashed border-olive-300 text-[10px] font-mono text-charcoal bg-pale-olive/70 p-2.5 rounded-lg space-y-1 animate-fadeIn">
           <div className="flex items-center justify-between text-olive-800 font-bold">
-            <span>VERIFICATION:</span>
+            <span>{t('cards.verification')}</span>
             <span>{indicator.confidenceScore || 'Official_Verified'}</span>
           </div>
           <div className="text-muted-grey line-clamp-2">
-            <strong>Methodology:</strong> {indicator.methodologyNote}
+            <strong>{t('cards.methodology')}</strong> {indicator.methodologyNote}
           </div>
           <div className="text-[9px] text-olive-700">
-            Base: {indicator.baseYear || 'Current / Unindexed'} • Vintage: {indicator.lastPublished || 'N/A'}
+            {t('cards.base')} {indicator.baseYear || 'Current / Unindexed'} • {t('cards.vintage')} {indicator.lastPublished || 'N/A'}
           </div>
         </div>
       )}

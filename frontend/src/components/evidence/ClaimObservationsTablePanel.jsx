@@ -1,7 +1,9 @@
 import React from 'react';
 import { CheckCircle2, FileSearch, Table2, XCircle } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function ClaimObservationsTablePanel({ claim, onInspectObservation }) {
+  const { t, td } = useLanguage();
   if (!claim) return null;
 
   const periodRows = Array.isArray(claim.period_rows) ? claim.period_rows : [];
@@ -17,16 +19,16 @@ export default function ClaimObservationsTablePanel({ claim, onInspectObservatio
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-soft-olive">
             <span className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-emerald-900">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Supporting Evidence ({supporting.length})</span>
+              <span>{t('evidence.supportingEvidence', { count: supporting.length })}</span>
             </span>
           </div>
           {supporting.length === 0 ? (
-            <div className="text-muted-grey font-mono text-[11px]">No supporting transitions or periods in this window.</div>
+            <div className="text-muted-grey font-mono text-[11px]">{t('evidence.noSupporting')}</div>
           ) : (
             <div className="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar pr-1">
               {supporting.map((line, i) => (
                 <div key={i} className="font-mono text-[11px] text-charcoal bg-emerald-50/40 border border-emerald-200/70 rounded-xl px-2.5 py-1.5">
-                  {line}
+                  {td(line)}
                 </div>
               ))}
             </div>
@@ -37,16 +39,16 @@ export default function ClaimObservationsTablePanel({ claim, onInspectObservatio
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-soft-olive">
             <span className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-amber-950">
               <XCircle className="w-3.5 h-3.5 text-amber-700" />
-              <span>Contradicting &amp; Missing Evidence ({contradicting.length})</span>
+              <span>{t('evidence.contradictingEvidence', { count: contradicting.length })}</span>
             </span>
           </div>
           {contradicting.length === 0 ? (
-            <div className="text-muted-grey font-mono text-[11px]">No contradicting transitions or missing gaps in this window.</div>
+            <div className="text-muted-grey font-mono text-[11px]">{t('evidence.noContradicting')}</div>
           ) : (
             <div className="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar pr-1">
               {contradicting.map((line, i) => (
                 <div key={i} className="font-mono text-[11px] text-charcoal bg-amber-50/50 border border-amber-200/70 rounded-xl px-2.5 py-1.5">
-                  {line}
+                  {td(line)}
                 </div>
               ))}
             </div>
@@ -61,14 +63,14 @@ export default function ClaimObservationsTablePanel({ claim, onInspectObservatio
             <div>
               <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
                 <Table2 className="w-3.5 h-3.5" />
-                <span>WHAT THE OFFICIAL DATA SHOWS</span>
+                <span>{t('evidence.whatDataShowsBadge')}</span>
               </div>
               <h3 className="text-lg font-bold font-serif text-deep-olive mt-0.5">
-                Traceable Period-by-Period Official Observations ({periodRows.length || obsList.length})
+                {t('evidence.traceableObsHeading', { count: periodRows.length || obsList.length })}
               </h3>
             </div>
             <span className="text-[10px] font-mono text-muted-grey">
-              Click Inspect Lineage on any row to verify raw SHA-256 &amp; vintage history
+              {t('evidence.inspectLineageHint')}
             </span>
           </div>
 

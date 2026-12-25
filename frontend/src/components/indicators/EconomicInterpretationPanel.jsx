@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CalendarSearch, Compass, Microscope, AlertCircle } from 'lucide-react';
 import { formatSeriesValue } from './comparisonPresets';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function EconomicInterpretationPanel({ relationship }) {
+  const { t, td } = useLanguage();
   const spotlights = relationship?.historical_spotlights || [];
   const aligned = relationship?.aligned_points || [];
   const metaA = relationship?.indicator_a;
@@ -41,23 +43,23 @@ export default function EconomicInterpretationPanel({ relationship }) {
   const sixQuestions = [
     {
       num: '1',
-      title: `What happened to ${metaA?.short_label || 'Indicator A'}?`,
-      body: interp.summary_a || 'No verified observations available.',
+      title: t('provenance.qWhatHappened', { label: metaA?.short_label || 'Indicator A' }),
+      body: td(interp.summary_a) || t('common.noDataAvailable'),
     },
     {
       num: '2',
-      title: `What happened to ${metaB?.short_label || 'Indicator B'}?`,
-      body: interp.summary_b || 'No verified observations available.',
+      title: t('provenance.qWhatHappened', { label: metaB?.short_label || 'Indicator B' }),
+      body: td(interp.summary_b) || t('common.noDataAvailable'),
     },
     {
       num: '3',
-      title: 'When did they move together?',
-      body: interp.co_movement_summary || 'Insufficient aligned transitions.',
+      title: t('provenance.qMoveTogether'),
+      body: td(interp.co_movement_summary) || t('common.noDataAvailable'),
     },
     {
       num: '4',
-      title: 'When did they diverge?',
-      body: interp.divergence_summary || 'No divergence data available.',
+      title: t('provenance.qDiverge'),
+      body: td(interp.divergence_summary) || t('common.noDataAvailable'),
     },
   ];
 
@@ -68,13 +70,13 @@ export default function EconomicInterpretationPanel({ relationship }) {
         <div className="pb-3 border-b border-soft-olive">
           <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
             <BookOpen className="w-3.5 h-3.5" />
-            <span>EVIDENCE-GROUNDED INTERPRETATION</span>
+            <span>{t('provenance.interpBadge')}</span>
           </div>
           <h3 className="text-xl sm:text-2xl font-bold font-serif text-deep-olive mt-0.5">
-            What Does the Verified Evidence Show?
+            {t('provenance.interpHeading')}
           </h3>
           <p className="text-xs font-sans text-muted-grey mt-0.5">
-            Every statement below is computed directly from verified Core PostgreSQL observations—distinguishing empirical facts from economic hypotheses and causal evidence gaps.
+            {t('provenance.interpSubtitle')}
           </p>
         </div>
 
@@ -94,20 +96,20 @@ export default function EconomicInterpretationPanel({ relationship }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="p-4 rounded-2xl border border-soft-olive bg-warm-white space-y-2">
             <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
-              5. Periods of Unusual Movement (|z| ≥ 1.75σ)
+              {t('provenance.qUnusual')}
             </div>
             {(interp.unusual_periods || []).length > 0 ? (
               <ul className="space-y-1.5 text-xs font-sans text-charcoal leading-relaxed">
                 {interp.unusual_periods.map((u, idx) => (
                   <li key={idx} className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-600 mt-1.5 shrink-0" />
-                    <span>{u}</span>
+                    <span>{td(u)}</span>
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="text-xs font-sans text-muted-grey">
-                No extreme single-period outliers (≥ 1.75 standard deviations from mean) detected in overlapping observations.
+                {t('common.noDataAvailable')}
               </p>
             )}
           </div>
@@ -115,13 +117,13 @@ export default function EconomicInterpretationPanel({ relationship }) {
           <div className="p-4 rounded-2xl border border-soft-olive bg-pale-olive/45 space-y-2">
             <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
               <AlertCircle className="w-3.5 h-3.5 text-olive-700" />
-              <span>6. Limitations Affecting Interpretation</span>
+              <span>{t('provenance.qLimitations')}</span>
             </div>
             <ul className="space-y-1.5 text-xs font-sans text-charcoal leading-relaxed">
               {(interp.interpretation_limitations || relationship.limitations || []).map((lim, idx) => (
                 <li key={idx} className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-charcoal/60 mt-1.5 shrink-0" />
-                  <span>{lim}</span>
+                  <span>{td(lim)}</span>
                 </li>
               ))}
             </ul>
@@ -133,19 +135,19 @@ export default function EconomicInterpretationPanel({ relationship }) {
           <div className="p-4 rounded-2xl border border-soft-olive bg-warm-white space-y-2">
             <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
               <Compass className="w-3.5 h-3.5 text-olive-700" />
-              <span>Possible Economic Mechanisms (Hypotheses)</span>
+              <span>{t('provenance.qMechanisms')}</span>
             </div>
             <ul className="space-y-2 text-xs font-sans text-charcoal leading-relaxed">
               {(interp.possible_mechanisms || []).length > 0 ? (
                 interp.possible_mechanisms.map((mech, idx) => (
                   <li key={idx} className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-olive-700 mt-1.5 shrink-0" />
-                    <span>{mech}</span>
+                    <span>{td(mech)}</span>
                   </li>
                 ))
               ) : (
                 <li className="text-muted-grey italic">
-                  Mechanisms omitted until overlapping compatible periods are available.
+                  {t('common.noDataAvailable')}
                 </li>
               )}
             </ul>
@@ -154,13 +156,13 @@ export default function EconomicInterpretationPanel({ relationship }) {
           <div className="p-4 rounded-2xl border border-soft-olive bg-warm-white space-y-2">
             <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800">
               <Microscope className="w-3.5 h-3.5 text-olive-700" />
-              <span>Evidence Needed Before Causal Claims</span>
+              <span>{t('provenance.qCausalNeeded')}</span>
             </div>
             <ul className="space-y-2 text-xs font-sans text-charcoal leading-relaxed">
               {(interp.causal_evidence_required || []).map((req, idx) => (
                 <li key={idx} className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-charcoal/60 mt-1.5 shrink-0" />
-                  <span>{req}</span>
+                  <span>{td(req)}</span>
                 </li>
               ))}
             </ul>
@@ -175,10 +177,10 @@ export default function EconomicInterpretationPanel({ relationship }) {
             <div>
               <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
                 <CalendarSearch className="w-3.5 h-3.5" />
-                <span>HISTORICAL PERIOD INVESTIGATION</span>
+                <span>{t('provenance.periodInvBadge')}</span>
               </div>
               <h3 className="text-xl font-bold font-serif text-deep-olive mt-0.5">
-                Inspect Both Indicators in a Specific Period
+                {t('provenance.periodInvHeading')}
               </h3>
             </div>
 
@@ -258,15 +260,15 @@ export default function EconomicInterpretationPanel({ relationship }) {
 
               <div className="p-4 rounded-2xl border border-soft-olive bg-pale-olive/50 space-y-1.5">
                 <div className="text-[10px] font-mono uppercase text-olive-800 font-bold">
-                  Period Observation Context
+                  {t('provenance.periodObsContext')}
                 </div>
                 <div className="text-xs font-sans text-charcoal leading-relaxed">
-                  {activeSpotlight?.note ||
-                    `Observed values for ${activePoint.period_label} in ${relationship.region_name}.`}
+                  {td(activeSpotlight?.note) ||
+                    `${activePoint.period_label} • ${relationship.region_name}`}
                 </div>
                 {activePoint.index_a !== null && activePoint.index_b !== null && (
                   <div className="text-[11px] font-mono text-deep-olive font-semibold pt-1">
-                    Relative Indexed Spread: {Math.abs(activePoint.index_a - activePoint.index_b).toFixed(2)} index pts
+                    {t('provenance.relativeSpread')} {Math.abs(activePoint.index_a - activePoint.index_b).toFixed(2)}
                   </div>
                 )}
               </div>

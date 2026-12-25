@@ -10,6 +10,7 @@ import {
   Clock,
   Lock,
 } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function SavedScenariosWorkspace({
   isAuthenticated,
@@ -20,6 +21,7 @@ export default function SavedScenariosWorkspace({
   onDelete,
   onCompareAsB,
 }) {
+  const { t, td } = useLanguage();
   const [editingId, setEditingId] = useState(null);
   const [draftName, setDraftName] = useState('');
 
@@ -28,10 +30,10 @@ export default function SavedScenariosWorkspace({
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-soft-olive">
         <div>
           <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-olive-800">
-            Personal Scenario Workspace ({savedScenarios.length})
+            {t('scenarios.personalWorkspace', 'Personal Scenario Workspace')} ({savedScenarios.length})
           </div>
           <p className="text-[11px] text-muted-grey">
-            PostgreSQL-persisted scenarios tied strictly to your authenticated account. Reopen, rename, duplicate, compare, or delete.
+            {t('scenarios.personalWorkspaceDesc', 'PostgreSQL-persisted scenarios tied strictly to your authenticated account. Reopen, rename, duplicate, compare, or delete.')}
           </p>
         </div>
       </div>
@@ -40,12 +42,12 @@ export default function SavedScenariosWorkspace({
         <div className="p-4 rounded-2xl bg-warm-white border border-soft-olive text-xs text-muted-grey flex items-center gap-2.5">
           <Lock className="w-4 h-4 text-olive-700 shrink-0" />
           <span>
-            Guest users can explore and simulate freely. Sign in via the top-right account menu to save, rename, duplicate, and manage persistent scenarios.
+            {t('scenarios.guestSavedPrompt', 'Guest users can explore and simulate freely. Sign in via the top-right account menu to save, rename, duplicate, and manage persistent scenarios.')}
           </span>
         </div>
       ) : savedScenarios.length === 0 ? (
         <div className="p-4 rounded-2xl bg-warm-white border border-soft-olive text-xs text-muted-grey font-mono">
-          No saved scenarios yet. Run a computable simulation and click "Save Scenario" to archive it here.
+          {t('scenarios.noSavedScenarios', 'No saved scenarios yet. Run a computable simulation and click "Save Scenario" to archive it here.')}
         </div>
       ) : (
         <div className="space-y-2">
@@ -97,7 +99,7 @@ export default function SavedScenariosWorkspace({
 
                   <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-muted-grey">
                     <span className="px-1.5 py-0.5 rounded bg-pale-olive text-olive-900">
-                      {item.category_label}
+                      {td(item.category_label)}
                     </span>
                     <span>
                       {pSum.driver_code} → {pSum.target_code}
@@ -122,15 +124,15 @@ export default function SavedScenariosWorkspace({
                     onClick={() => onReopen(item)}
                     className="px-2.5 py-1.5 rounded-xl bg-olive-800 text-white text-[11px] font-semibold hover:bg-olive-900 inline-flex items-center gap-1"
                   >
-                    <FolderOpen className="w-3 h-3" /> Reopen
+                    <FolderOpen className="w-3 h-3" /> {t('scenarios.reopenBtn', 'Reopen')}
                   </button>
                   <button
                     type="button"
                     onClick={() => onCompareAsB(item)}
                     className="px-2.5 py-1.5 rounded-xl border border-soft-olive bg-white text-[11px] font-mono text-charcoal hover:border-olive-600 inline-flex items-center gap-1"
-                    title="Load into Scenario B comparator slot"
+                    title={t('scenarios.loadScenarioBTooltip', 'Load into Scenario B comparator slot')}
                   >
-                    <Scale className="w-3 h-3" /> Compare
+                    <Scale className="w-3 h-3" /> {t('scenarios.compareBtn', 'Compare')}
                   </button>
                   <button
                     type="button"
@@ -139,8 +141,8 @@ export default function SavedScenariosWorkspace({
                       setDraftName(item.scenario_name);
                     }}
                     className="p-1.5 rounded-xl border border-soft-olive bg-white text-muted-grey hover:text-charcoal"
-                    title="Rename"
-                    aria-label="Rename saved scenario"
+                    title={t('common.rename', 'Rename')}
+                    aria-label={t('scenarios.renameSavedAria', 'Rename saved scenario')}
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -148,8 +150,8 @@ export default function SavedScenariosWorkspace({
                     type="button"
                     onClick={() => onDuplicate(item.id)}
                     className="p-1.5 rounded-xl border border-soft-olive bg-white text-muted-grey hover:text-charcoal"
-                    title="Duplicate"
-                    aria-label="Duplicate saved scenario"
+                    title={t('common.duplicate', 'Duplicate')}
+                    aria-label={t('scenarios.duplicateSavedAria', 'Duplicate saved scenario')}
                   >
                     <Copy className="w-3.5 h-3.5" />
                   </button>
@@ -157,8 +159,8 @@ export default function SavedScenariosWorkspace({
                     type="button"
                     onClick={() => onDelete(item.id)}
                     className="p-1.5 rounded-xl border border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
-                    title="Delete"
-                    aria-label="Delete saved scenario"
+                    title={t('common.delete', 'Delete')}
+                    aria-label={t('scenarios.deleteSavedAria', 'Delete saved scenario')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

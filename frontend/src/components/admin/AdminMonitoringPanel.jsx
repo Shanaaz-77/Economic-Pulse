@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck, Database, Activity, RefreshCw, AlertCircle, Cpu, Lock } from 'lucide-react';
 import AdminService from '../../services/adminService';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function AdminMonitoringPanel() {
+  const { t } = useLanguage();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,7 +50,7 @@ export default function AdminMonitoringPanel() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div className="text-[10px] font-mono font-bold uppercase text-olive-800">
-          PRODUCTION INFRASTRUCTURE, API LATENCY & SECURITY POSTURE ({data.environment})
+          {t('admin.infraTitle', { env: data.environment })}
         </div>
         <button
           type="button"
@@ -56,7 +58,7 @@ export default function AdminMonitoringPanel() {
           className="px-3 py-1 rounded-xl border border-soft-olive text-xs font-mono hover:bg-pale-olive inline-flex items-center gap-1.5"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>Refresh Telemetry</span>
+          <span>{t('admin.refreshTelemetry')}</span>
         </button>
       </div>
 
@@ -71,7 +73,7 @@ export default function AdminMonitoringPanel() {
 
         <div className="p-4 rounded-2xl bg-card border border-soft-olive space-y-1">
           <div className="text-[10px] text-muted-grey uppercase flex items-center gap-1.5">
-            <Activity className="w-3.5 h-3.5 text-olive-700" /> API Latency & Errors
+            <Activity className="w-3.5 h-3.5 text-olive-700" /> {t('admin.apiLatencyErrors')}
           </div>
           <div className="text-lg font-bold text-deep-olive">p95 {data.api_metrics?.latency_p95_ms} ms</div>
           <div className="text-[11px] text-muted-grey">
@@ -81,7 +83,7 @@ export default function AdminMonitoringPanel() {
 
         <div className="p-4 rounded-2xl bg-card border border-soft-olive space-y-1">
           <div className="text-[10px] text-muted-grey uppercase flex items-center gap-1.5">
-            <Cpu className="w-3.5 h-3.5 text-olive-700" /> ML Portfolio & Drift
+            <Cpu className="w-3.5 h-3.5 text-olive-700" /> {t('admin.mlPortfolioDrift')}
           </div>
           <div className="text-lg font-bold text-deep-olive">
             {data.ml_monitoring?.production_count} Prod / {data.ml_monitoring?.total_models} Total
@@ -93,7 +95,7 @@ export default function AdminMonitoringPanel() {
 
         <div className="p-4 rounded-2xl bg-card border border-soft-olive space-y-1">
           <div className="text-[10px] text-muted-grey uppercase flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-olive-700" /> Security Posture
+            <Lock className="w-3.5 h-3.5 text-olive-700" /> {t('admin.securityPosture')}
           </div>
           <div className="text-lg font-bold text-deep-olive">SameSite={data.security_posture?.cookie_samesite}</div>
           <div className="text-[11px] text-muted-grey">

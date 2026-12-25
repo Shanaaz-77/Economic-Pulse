@@ -15,6 +15,7 @@ import TransmissionChartsPanel from '../../components/relationships/Transmission
 import StatisticalDiagnosticsPanel from '../../components/relationships/StatisticalDiagnosticsPanel';
 import TransmissionTheoryPanel from '../../components/relationships/TransmissionTheoryPanel';
 import HistoricalEventsAndProvenancePanel from '../../components/relationships/HistoricalEventsAndProvenancePanel';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const DEFAULT_REGION_OPTIONS = [
   { code: 'IND', name: 'India' },
@@ -25,6 +26,7 @@ const DEFAULT_REGION_OPTIONS = [
 ];
 
 export default function RelationshipsPage({ evidenceMode = false }) {
+  const { t } = useLanguage();
   // Catalog & region options
   const [regionOptions, setRegionOptions] = useState(DEFAULT_REGION_OPTIONS);
   const [indicators, setIndicators] = useState([]);
@@ -333,10 +335,10 @@ export default function RelationshipsPage({ evidenceMode = false }) {
             <span>ECONOMIC TRANSMISSION &amp; RELATIONSHIPS INTELLIGENCE</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Macroeconomic Transmission &amp; Relationship Analysis
+            {t('relationships.title')}
           </h1>
           <p className="text-xs sm:text-sm text-muted-grey mt-0.5 font-sans max-w-3xl">
-            Examine how official Indian and global macroeconomic indicators co-move, lead, lag, and shift across policy regimes—combining live monthly official feeds (CPI, call/policy rate, 10Y G-Sec, Brent, USD/INR) with multi-decade PostgreSQL Core series.
+            {t('relationships.subtitle')}
           </p>
         </div>
 

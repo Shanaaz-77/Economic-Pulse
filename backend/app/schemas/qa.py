@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 
 class RagAskRequest(BaseModel):
     question: str = Field(..., min_length=2, max_length=1000)
+    language: str = Field(default="en", pattern="^(en|hi|te)$")
 
     @field_validator("question", mode="before")
     @classmethod

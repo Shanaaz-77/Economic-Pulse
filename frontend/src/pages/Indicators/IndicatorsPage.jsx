@@ -9,6 +9,7 @@ import RelationshipAnalysisPanel from '../../components/indicators/RelationshipA
 import EconomicInterpretationPanel from '../../components/indicators/EconomicInterpretationPanel';
 import ComparisonProvenanceAccordion from '../../components/indicators/ComparisonProvenanceAccordion';
 import LevelComparisonWorkspace from '../../components/indicators/LevelComparisonWorkspace';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const COUNTRY_OPTIONS = [
   { code: 'IND', name: 'India' },
@@ -23,6 +24,7 @@ export default function IndicatorsPage({
   selectedIndicator = null,
   setSelectedIndicator,
 }) {
+  const { t } = useLanguage();
   const [workspaceMode, setWorkspaceMode] = useState('relationship'); // 'relationship' | 'levels'
 
   // Draft selector state (requires clicking Compare when user edits draft inputs)
@@ -237,10 +239,10 @@ export default function IndicatorsPage({
             <span>ECONOMIC INDICATOR RELATIONSHIP &amp; LEVEL COMPARISON WORKSPACE</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-deep-olive mt-1">
-            Compare Economic Indicators &amp; Geographic Levels
+            {t('indicators.title')}
           </h1>
           <p className="text-xs sm:text-sm text-muted-grey mt-0.5 font-sans max-w-3xl">
-            Investigate how verified macroeconomic series co-move, diverge, or lead/lag over time—or compare an indicator directly across India, Indian States, and global benchmarks without mixing incompatible methodologies or substituting missing records.
+            {t('indicators.subtitle')}
           </p>
         </div>
 
@@ -262,7 +264,7 @@ export default function IndicatorsPage({
             }`}
           >
             <Scale className="w-3.5 h-3.5" />
-            <span>Two-Indicator Relationship</span>
+            <span>{t('indicators.tabCompare')}</span>
           </button>
           <button
             type="button"
@@ -276,7 +278,7 @@ export default function IndicatorsPage({
             }`}
           >
             <Globe2 className="w-3.5 h-3.5" />
-            <span>Geographic Level Comparison</span>
+            <span>{t('indicators.tabLevels')}</span>
           </button>
         </div>
       </div>

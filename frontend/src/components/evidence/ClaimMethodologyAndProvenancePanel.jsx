@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Database, Info, ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function ClaimMethodologyAndProvenancePanel({ claim }) {
+  const { t, td } = useLanguage();
   const [showProvenance, setShowProvenance] = useState(true);
   if (!claim) return null;
 
@@ -17,13 +19,13 @@ export default function ClaimMethodologyAndProvenancePanel({ claim }) {
       <section className="bg-card rounded-3xl border border-soft-olive p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-800 pb-2 border-b border-soft-olive">
           <Info className="w-3.5 h-3.5 text-olive-700" />
-          <span>SECTION F — METHODOLOGY, COMPATIBILITY SAFEGUARDS &amp; LIMITATIONS</span>
+          <span>{t('evidence.secFHeading')}</span>
         </div>
 
         {checks.length > 0 && (
           <div className="space-y-2">
             <div className="text-[10px] font-mono font-bold uppercase text-muted-grey">
-              Critical Statistical Compatibility Checks
+              {t('evidence.compatChecksTitle')}
             </div>
             <div className="space-y-1.5">
               {checks.map((chk, idx) => {
@@ -37,7 +39,7 @@ export default function ClaimMethodologyAndProvenancePanel({ claim }) {
                         : 'bg-pale-olive/50 border-soft-olive text-deep-olive'
                     }`}
                   >
-                    {chk}
+                    {td(chk)}
                   </div>
                 );
               })}
@@ -48,10 +50,10 @@ export default function ClaimMethodologyAndProvenancePanel({ claim }) {
         {limits.length > 0 && (
           <div className="space-y-1.5 text-xs text-charcoal">
             <div className="text-[10px] font-mono font-bold uppercase text-muted-grey">
-              Assumptions, Quarantine Flags &amp; Coverage Limitations
+              {t('evidence.assumptionsTitle')}
             </div>
             {limits.map((l, i) => (
-              <div key={i} className="font-sans leading-relaxed">• {l}</div>
+              <div key={i} className="font-sans leading-relaxed">• {td(l)}</div>
             ))}
           </div>
         )}
@@ -67,10 +69,10 @@ export default function ClaimMethodologyAndProvenancePanel({ claim }) {
           <div>
             <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
               <Database className="w-3.5 h-3.5" />
-              <span>SECTION G — COMPLETE SOURCE PROVENANCE &amp; REVISION VINTAGES</span>
+              <span>{t('evidence.secGBadge')}</span>
             </div>
             <h3 className="text-lg font-bold font-serif text-deep-olive mt-0.5">
-              Institutional Origin, Vintage Audit &amp; Raw Payload Checksums
+              {t('evidence.secGHeading')}
             </h3>
           </div>
           <span className="inline-flex items-center gap-1 rounded-xl border border-soft-olive bg-pale-olive px-3 py-1.5 text-xs font-mono font-bold text-olive-800 shrink-0">

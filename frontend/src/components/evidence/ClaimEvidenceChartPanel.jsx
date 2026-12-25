@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { BarChart3 } from 'lucide-react';
 import useThemeColors from '../../hooks/useThemeColors';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 function fmtAxis(val) {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return '';
@@ -29,6 +30,7 @@ function fmtAxis(val) {
 
 export default function ClaimEvidenceChartPanel({ claim }) {
   const themeColors = useThemeColors();
+  const { t, td } = useLanguage();
   if (!claim) return null;
 
   const periodRows = Array.isArray(claim.period_rows) ? claim.period_rows : [];
@@ -53,14 +55,14 @@ export default function ClaimEvidenceChartPanel({ claim }) {
         <div>
           <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-olive-700">
             <BarChart3 className="w-3.5 h-3.5" />
-            <span>HISTORICAL EVIDENCE VISUALIZATION ({chartType.toUpperCase()})</span>
+            <span>{t('evidence.historicalVisualization', 'HISTORICAL EVIDENCE VISUALIZATION')} ({chartType.toUpperCase()})</span>
           </div>
           <h3 className="text-lg font-bold font-serif text-deep-olive mt-0.5">
-            {claim.indicator_title || claim.claim_code} {unitLabel ? `(${unitLabel})` : ''}
+            {td(claim.indicator_title || claim.claim_code)} {unitLabel ? `(${unitLabel})` : ''}
           </h3>
         </div>
         <span className="text-[10px] font-mono text-muted-grey">
-          Missing periods shown as gaps (never interpolated)
+          {t('evidence.missingPeriodsGap', 'Missing periods shown as gaps (never interpolated)')}
         </span>
       </div>
 
@@ -118,8 +120,8 @@ export default function ClaimEvidenceChartPanel({ claim }) {
                 formatter={(v) => [Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 }), unitLabel]}
               />
               <Legend wrapperStyle={{ fontSize: '11px' }} />
-              <Bar dataKey="min_value" name="Lowest Reporting State" fill="#A5B391" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="max_value" name="Highest Reporting State" fill="#3F4A30" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="min_value" name={t('evidence.lowestReportingState', 'Lowest Reporting State')} fill="#A5B391" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="max_value" name={t('evidence.highestReportingState', 'Highest Reporting State')} fill="#3F4A30" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         ) : chartType === 'continuous' ? (
@@ -139,7 +141,7 @@ export default function ClaimEvidenceChartPanel({ claim }) {
               />
               <Legend wrapperStyle={{ fontSize: '11px' }} />
               <ReferenceLine yAxisId="chg" y={0} stroke="#888" strokeDasharray="3 3" />
-              <Bar yAxisId="chg" dataKey="abs_change" name={`Period Change (${claim.change_unit_label || ''})`} barSize={22}>
+              <Bar yAxisId="chg" dataKey="abs_change" name={`${t('evidence.periodChange', 'Period Change')} (${claim.change_unit_label || ''})`} barSize={22}>
                 {periodRows.map((entry, idx) => (
                   <Cell
                     key={idx}
@@ -157,7 +159,7 @@ export default function ClaimEvidenceChartPanel({ claim }) {
                 yAxisId="val"
                 type="monotone"
                 dataKey="value"
-                name={`Observed Level (${unitLabel})`}
+                name={`${t('evidence.observedLevel', 'Observed Level')} (${unitLabel})`}
                 stroke="#3F4A30"
                 strokeWidth={2.5}
                 dot={{ r: 3.5 }}
@@ -186,7 +188,7 @@ export default function ClaimEvidenceChartPanel({ claim }) {
                   y={Number(claim.threshold_min)}
                   stroke="#B67E26"
                   strokeDasharray="4 4"
-                  label={{ value: `Lower ${claim.threshold_min}%`, position: 'insideBottomLeft', fontSize: 10, fill: '#B67E26' }}
+                  label={{ value: `${t('evidence.lower', 'Lower')} ${claim.threshold_min}%`, position: 'insideBottomLeft', fontSize: 10, fill: '#B67E26' }}
                 />
               )}
               {claim.threshold_max !== null && claim.threshold_max !== undefined && (
@@ -194,13 +196,13 @@ export default function ClaimEvidenceChartPanel({ claim }) {
                   y={Number(claim.threshold_max)}
                   stroke="#B94A48"
                   strokeDasharray="4 4"
-                  label={{ value: `Ceiling ${claim.threshold_max}%`, position: 'insideTopLeft', fontSize: 10, fill: '#B94A48' }}
+                  label={{ value: `${t('evidence.ceiling', 'Ceiling')} ${claim.threshold_max}%`, position: 'insideTopLeft', fontSize: 10, fill: '#B94A48' }}
                 />
               )}
               <Line
                 type="monotone"
                 dataKey="value"
-                name={`${claim.indicator_title || claim.indicator_code} (${unitLabel})`}
+                name={`${td(claim.indicator_title || claim.indicator_code)} (${unitLabel})`}
                 stroke="#3F4A30"
                 strokeWidth={2.5}
                 dot={{ r: 3.5 }}
@@ -212,7 +214,7 @@ export default function ClaimEvidenceChartPanel({ claim }) {
       </div>
 
       <div className="text-[11px] font-mono text-muted-grey pt-1 border-t border-soft-olive/60">
-        Source: {sourceCaption} · Frequency: {claim.frequency_code || 'Annual'}
+        {t('common.source', 'Source')}: {td(sourceCaption)} · {t('common.frequency', 'Frequency')}: {td(claim.frequency_code || 'Annual')}
       </div>
     </section>
   );

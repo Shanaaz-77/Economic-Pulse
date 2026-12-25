@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, FileSearch, ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 function SeriesEvidenceCard({ label, meta, onInspectProvenance }) {
+  const { t } = useLanguage();
   if (!meta) return null;
   return (
     <div className="p-4 rounded-2xl border border-soft-olive bg-warm-white space-y-2 text-xs font-mono">
@@ -58,7 +60,7 @@ function SeriesEvidenceCard({ label, meta, onInspectProvenance }) {
             className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-pale-olive hover:bg-light-olive border border-soft-olive text-[11px] font-semibold text-olive-800 transition"
           >
             <FileSearch className="w-3.5 h-3.5" />
-            <span>Inspect Raw Provenance &amp; SHA-256</span>
+            <span>{t('provenance.inspectRawSha')}</span>
           </button>
         </div>
       )}
@@ -71,6 +73,7 @@ export default function ComparisonProvenanceAccordion({
   onInspectProvenance,
   defaultOpen = false,
 }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(defaultOpen);
 
   if (!relationship) return null;
@@ -87,10 +90,10 @@ export default function ComparisonProvenanceAccordion({
           <ShieldCheck className="w-4 h-4 text-olive-700 shrink-0" />
           <div>
             <div className="text-xs font-mono font-bold uppercase tracking-wider text-olive-800">
-              EVIDENCE, METHODOLOGY &amp; DATA QUALITY LIMITATIONS
+              {t('provenance.evidenceAccTitle')}
             </div>
             <div className="text-xs font-sans text-muted-grey">
-              Inspect original sources, dataset identifiers, base years, publication dates, vintages, and quarantined counts for both indicators
+              {t('provenance.evidenceAccSubtitle')}
             </div>
           </div>
         </div>
@@ -105,12 +108,12 @@ export default function ComparisonProvenanceAccordion({
         <div className="px-5 sm:px-7 pb-6 pt-2 border-t border-soft-olive space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <SeriesEvidenceCard
-              label="Indicator A"
+              label={t('indicators.indicatorA')}
               meta={relationship.indicator_a}
               onInspectProvenance={onInspectProvenance}
             />
             <SeriesEvidenceCard
-              label="Indicator B"
+              label={t('indicators.indicatorB')}
               meta={relationship.indicator_b}
               onInspectProvenance={onInspectProvenance}
             />
